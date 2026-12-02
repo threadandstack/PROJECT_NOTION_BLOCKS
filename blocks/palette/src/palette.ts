@@ -17,6 +17,17 @@ export const LAYOUTS: { value: Layout; label: string }[] = [
   { value: "pill", label: "Pill" },
 ]
 
+/**
+ * How big the palette is drawn. Large suits a page section; Small sits under
+ * a small heading in a busy document.
+ */
+export type Size = "large" | "small"
+
+export const SIZES: { value: Size; label: string }[] = [
+  { value: "small", label: "Small" },
+  { value: "large", label: "Large" },
+]
+
 /** Where a swatch's name and hex sit inside it, across and down. */
 export type AlignX = "left" | "centre" | "right"
 export type AlignY = "top" | "middle" | "bottom"
@@ -39,6 +50,8 @@ export type Colour = {
 /** What the block keeps in the Title row's Notes. */
 export type Settings = {
   layout: Layout
+  /** Large unless chosen, so palettes made before the setting look the same. */
+  size: Size
   /** Show each swatch's contrast against white and black. Off unless chosen. */
   contrast: boolean
   /** Show each colour's role (Primary, Accent…) as a tag on its swatch. Off unless chosen. */
@@ -50,7 +63,7 @@ export type Settings = {
   heading?: string
 }
 
-export const DEFAULT_SETTINGS: Settings = { layout: "cards", contrast: false, roles: false, alignX: "left", alignY: "bottom" }
+export const DEFAULT_SETTINGS: Settings = { layout: "cards", size: "large", contrast: false, roles: false, alignX: "left", alignY: "bottom" }
 
 function oneOf<T extends string>(value: unknown, options: readonly T[], fallback: T): T {
   return options.includes(value as T) ? (value as T) : fallback
@@ -75,6 +88,7 @@ export function readSettings(value: unknown): Settings | null {
     const parsed = JSON.parse(text) as {
       v?: unknown
       layout?: unknown
+      size?: unknown
       contrast?: unknown
       roles?: unknown
       alignX?: unknown
@@ -84,6 +98,7 @@ export function readSettings(value: unknown): Settings | null {
     if (parsed.v !== 1) return null
     return {
       layout: oneOf(parsed.layout, LAYOUTS.map((option) => option.value), DEFAULT_SETTINGS.layout),
+      size: oneOf(parsed.size, SIZES.map((option) => option.value), DEFAULT_SETTINGS.size),
       contrast: parsed.contrast === true,
       roles: parsed.roles === true,
       alignX: oneOf(parsed.alignX, ALIGN_X, DEFAULT_SETTINGS.alignX),
@@ -99,6 +114,7 @@ export function writeSettings(settings: Settings): string {
   return JSON.stringify({
     v: 1,
     layout: settings.layout,
+    ...(settings.size !== DEFAULT_SETTINGS.size ? { size: settings.size } : {}),
     ...(settings.contrast ? { contrast: true } : {}),
     ...(settings.roles ? { roles: true } : {}),
     ...(settings.alignX !== DEFAULT_SETTINGS.alignX ? { alignX: settings.alignX } : {}),
@@ -176,6 +192,7 @@ export function viewOf({ heading: _heading, ...view }: Settings): View {
 export function sameView(a: View, b: View): boolean {
   return (
     a.layout === b.layout &&
+    a.size === b.size &&
     a.contrast === b.contrast &&
     a.roles === b.roles &&
     a.alignX === b.alignX &&

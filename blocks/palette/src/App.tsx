@@ -10,6 +10,7 @@ import {
   DEFAULT_SETTINGS,
   findTitleRow,
   LAYOUTS,
+  SIZES,
   roleChoices,
   nextPosition,
   readSettings,
@@ -75,7 +76,7 @@ export function App() {
   const [pendingView, setPendingView] = useState<View | null>(null)
   const [pendingHeading, setPendingHeading] = useState<Segment[] | null>(null)
   const view: View = pendingView ?? viewOf(savedSettings)
-  const { layout, contrast: showContrast, roles: showRoles, alignX, alignY } = view
+  const { layout, size, contrast: showContrast, roles: showRoles, alignX, alignY } = view
   const heading = pendingHeading ?? savedHeading
 
   useEffect(() => {
@@ -245,7 +246,7 @@ export function App() {
   const progress = busy?.startsWith("add:") ? busy.slice(4).replace("/", " of ") : null
 
   return (
-    <main ref={setRoot} className={`palette-root ${editable ? "is-editable" : ""}`}>
+    <main ref={setRoot} className={`palette-root size-${size} ${editable ? "is-editable" : ""}`}>
       {/*
         The heading and the controls share a row, so the controls never sit on
         top of the heading. At rest the controls are hidden; hovering the block
@@ -275,6 +276,20 @@ export function App() {
                       aria-pressed={layout === option.value}
                       disabled={busy === "title"}
                       onClick={() => option.value !== layout && saveTitleRow({ layout: option.value })}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="segmented" role="group" aria-label="Size">
+                  {SIZES.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      className={size === option.value ? "is-active" : ""}
+                      aria-pressed={size === option.value}
+                      disabled={busy === "title"}
+                      onClick={() => option.value !== size && saveTitleRow({ size: option.value })}
                     >
                       {option.label}
                     </button>

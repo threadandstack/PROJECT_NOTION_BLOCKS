@@ -240,12 +240,13 @@ test("finds the Title row even when the bridge dropped its Row type", () => {
 
 test("reads and writes the Title row's settings", () => {
   const heading = '{"v":1,"r":[{"t":"Brand","b":1}]}'
-  const settings = { layout: "pill", contrast: true, roles: true, alignX: "centre", alignY: "top", heading }
+  const settings = { layout: "pill", size: "small", contrast: true, roles: true, alignX: "centre", alignY: "top", heading }
   assert.deepEqual(readSettings(writeSettings(settings)), settings)
   assert.equal(readSettings("not json"), null)
   assert.equal(readSettings('{"v":2}'), null)
   assert.deepEqual(readSettings('{"v":1,"layout":"nonsense","alignX":"diagonal","alignY":7}'), {
     layout: "cards",
+    size: "large",
     contrast: false,
     roles: false,
     alignX: "left",
@@ -258,12 +259,13 @@ test("palettes saved before newer settings keep their old look", () => {
   // No contrast or alignment keys: contrast off, text at the bottom left.
   const old = readSettings('{"v":1,"layout":"strip"}')
   assert.equal(old.layout, "strip")
+  assert.equal(old.size, "large")
   assert.equal(old.contrast, false)
   assert.equal(old.roles, false)
   assert.equal(old.alignX, "left")
   assert.equal(old.alignY, "bottom")
   assert.equal(
-    writeSettings({ layout: "cards", contrast: false, roles: false, alignX: "left", alignY: "bottom" }),
+    writeSettings({ layout: "cards", size: "large", contrast: false, roles: false, alignX: "left", alignY: "bottom" }),
     '{"v":1,"layout":"cards"}'
   )
 })
@@ -357,4 +359,23 @@ test("Pill is one bar like Strip, rounded fully at its ends", async () => {
   assert.match(css, /\.tile-pill:last-child \.tile-fill \{[^}]*border-radius: 0 9999px 9999px 0;/)
   // No per-swatch outline inside a bar: doubled edges read as gaps.
   assert.match(css, /\.tile-strip \.tile-fill,\s*\.tile-pill \.tile-fill \{[^}]*box-shadow: none;/)
+})
+
+test("Small redraws the palette at a smaller scale, through the same variables", async () => {
+  const css = await readFile(new URL("index.css", blockDir), "utf8")
+  assert.match(css, /\.palette-root\.size-small \{[^}]*--title-size: 1em;[^}]*--bar-height: 56px;/)
+  // Swatches size from the variables, so Small reaches every layout.
+  assert.match(css, /\.tile-strip \.tile-fill,\s*\.tile-pill \.tile-fill \{[^}]*min-height: var\(--bar-height\);/)
+  // Cards keep two columns even when a narrow column can't fit two at full size.
+  assert.match(css, /\.tiles-cards \{[^}]*minmax\(min\(var\(--tile-min\), calc\(50% - var\(--tile-gap\)\)\), 1fr\)/)
+})
+
+test("holds together in a narrow column or callout", async () => {
+  const css = await readFile(new URL("index.css", blockDir), "utf8")
+  // The heading's controls wrap beneath it rather than squeezing it.
+  assert.match(css, /\.palette-header \{[^}]*flex-wrap: wrap;/)
+  // Thin swatches drop their text instead of cutting it off.
+  assert.match(css, /\.tile-fill \{[^}]*container-type: inline-size;/)
+  // .tile-fill in the selector so it outweighs the plain .tile-label rule later in the file.
+  assert.match(css, /@container \(max-width: 46px\) \{\s*\.tile-fill \.tile-label \{\s*display: none;/)
 })
