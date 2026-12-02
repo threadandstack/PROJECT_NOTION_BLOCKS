@@ -141,3 +141,68 @@ worker.customBlock("tiltingCallout", {
     },
   },
 })
+
+// ─── Palette ────────────────────────────────────────────────────────────────
+//
+// A colour palette defined from hex codes. One Colours database is one palette:
+// each colour is a row, and one row whose Row type is "Title" holds the
+// palette's heading and layout. To show the same palette on another page,
+// insert the block there and bind it to the same database.
+//
+// Colours pasted without a name are named from a bundled copy of the open
+// Color Name List, so the block needs no network access.
+worker.customBlock("palette", {
+  name: "Palette",
+  description:
+    "A colour palette from hex codes. Paste codes to add colours, click a swatch to copy it, and check contrast at a glance.",
+  icon: { type: "emoji", emoji: "🎨" },
+  slashCommand: "palette",
+  path: "./blocks/palette",
+  command: "npx vite build",
+  output: "dist",
+  version: 1,
+  // Read, add, edit and remove colours. Each viewer approves this once.
+  grants: [{ action: "page", resource: "data_source:colours" }],
+  dataSources: {
+    colours: {
+      name: "Colours",
+      description: "One row per colour, in order, plus one Title row for the palette's heading.",
+      icon: { type: "emoji", emoji: "🎨" },
+      properties: {
+        name: {
+          name: "Name",
+          description: "The colour's name. On the Title row, the palette's heading.",
+          type: "title",
+        },
+        hex: {
+          name: "Hex",
+          description: "The colour as #RRGGBB. The block always saves it in this form.",
+          type: "rich_text",
+        },
+        position: {
+          name: "Position",
+          description: "Order. Lower numbers come first; rows without one go last.",
+          type: "number",
+        },
+        // Text rather than Select: the bridge silently drops a select value
+        // that isn't already an option, so free-typed roles would vanish.
+        role: {
+          name: "Role",
+          description: "Optional: Primary, Accent, Background and so on.",
+          type: "rich_text",
+        },
+        notes: {
+          name: "Notes",
+          description:
+            "Optional usage note, shown in the swatch's menu. On the Title row the block keeps its settings here; don't edit that one.",
+          type: "rich_text",
+        },
+        kind: {
+          name: "Row type",
+          description: "Colour for a colour. Set by the block to \"Title\" on the row that holds the heading.",
+          type: "select",
+        },
+      },
+    },
+  },
+})

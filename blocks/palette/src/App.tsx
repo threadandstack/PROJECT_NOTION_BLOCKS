@@ -1,0 +1,394 @@
+import type { NotionPagePropertyInputMap } from "@notionhq/custom-blocks/pages"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { copyText } from "./clipboard"
+import { cssVariables, duplicateHexes, formatColour, type Format, type ParsedColour } from "./colour"
+import { ColourRow, type ColourEdit } from "./ColourRow"
+import { InlineText } from "./InlineText"
+import { suggestName } from "./names"
+import {
+  COLOUR_ROW_TYPE,
+  DEFAULT_SETTINGS,
+  findTitleRow,
+  LAYOUTS,
+  nextPosition,
+  readSettings,
+  TITLE_ROW_TYPE,
+  toColours,
+  writeSettings,
+  type Colour,
+  type Layout,
+  type Settings,
+} from "./palette"
+import { PasteBox } from "./PasteBox"
+import { fromPlainText, fromStored, plainText, sameSegments, toNotionRichText, toStored, type Segment } from "./richText"
+import { createRow, useRows, type Row, type WriteResult } from "./rows"
+import { Swatch } from "./Swatch"
+
+const DATA_SOURCE_KEY = "colours"
+const ROW_LIMIT = 200
+
+/**
+ * How long to wait for Notion to answer a write. The bridge never answers a
+ * message it rejects, so without a deadline one bad write hangs the block.
+ */
+const WRITE_TIMEOUT_MS = 10_000
+
+type Toast = { text: string } | { manual: string } | null
+
+/**
+ * A colour palette. Each colour is a row in the bound Colours database; one
+ * more row holds the heading and the layout. Click a swatch to copy it.
+ */
+export function App() {
+  const [root, setRoot] = useState<HTMLElement | null>(null)
+  const [editable, setEditable] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [writeError, setWriteError] = useState<string | null>(null)
+  const [toast, setToast] = useState<Toast>(null)
+
+  const { rows, isLoading, hasMore, error } = useRows(DATA_SOURCE_KEY, { limit: ROW_LIMIT })
+  const colours = useMemo(() => toColours(rows), [rows])
+  const shown = useMemo(() => colours.filter((colour): colour is Colour & { hex: string } => colour.hex !== null), [colours])
+  const broken = colours.length - shown.length
+  const duplicates = useMemo(() => duplicateHexes(shown), [shown])
+
+  // ── Settings and heading, kept on the Title row ──────────────────────────
+  const titleRow = useMemo(() => findTitleRow(rows), [rows])
+  const savedSettings = useMemo<Settings>(
+    () => (titleRow ? readSettings(titleRow.propertiesByKey.notes) ?? DEFAULT_SETTINGS : DEFAULT_SETTINGS),
+    [titleRow]
+  )
+  const savedHeading = useMemo(() => {
+    if (!titleRow) return []
+    const words = typeof titleRow.propertiesByKey.name === "string" ? titleRow.propertiesByKey.name : ""
+    const stored = fromStored(savedSettings.heading)
+    return stored && plainText(stored) === words ? stored : fromPlainText(words)
+  }, [titleRow, savedSettings.heading])
+
+  const [pendingSettings, setPendingSettings] = useState<Settings | null>(null)
+  const [pendingHeading, setPendingHeading] = useState<Segment[] | null>(null)
+  const layout: Layout = pendingSettings?.layout ?? savedSettings.layout
+  const heading = pendingHeading ?? savedHeading
+
+  useEffect(() => {
+    setPendingHeading((pending) => (pending && sameSegments(pending, savedHeading) ? null : pending))
+  }, [savedHeading])
+  useEffect(() => {
+    setPendingSettings((pending) => (pending && pending.layout === savedSettings.layout ? null : pending))
+  }, [savedSettings])
+
+  /** Run a write with a deadline, marking what it affects and showing any failure. */
+  const write = useCallback(async (id: string, run: () => Promise<WriteResult>) => {
+    setBusy(id)
+    setWriteError(null)
+    const result = await withTimeout(run)
+    if (result.status === "error") setWriteError(result.error.message)
+    setBusy(null)
+    return result.status === "success"
+  }, [])
+
+  // Title-row writes run one at a time, and a second made before the new row
+  // shows up in the query updates that row instead of creating another.
+  const titleQueue = useRef<Promise<unknown>>(Promise.resolve())
+  const createdTitle = useRef<Row | null>(null)
+  const latest = useRef({ titleRow, heading, layout })
+  latest.current = { titleRow, heading, layout }
+
+  function saveTitleRow(change: { heading?: Segment[]; layout?: Layout }) {
+    if (change.heading) setPendingHeading(change.heading)
+    if (change.layout) setPendingSettings({ ...savedSettings, layout: change.layout })
+    titleQueue.current = titleQueue.current.then(() =>
+      write("title", async () => {
+        const now = latest.current
+        const words = change.heading ?? now.heading
+        const settings: Settings = {
+          layout: change.layout ?? now.layout,
+          heading: words.length ? toStored(words) : undefined,
+        }
+        const properties: NotionPagePropertyInputMap = {
+          name: { type: "title", title: toNotionRichText(words) },
+          notes: { type: "rich_text", rich_text: toNotionRichText(fromPlainText(writeSettings(settings))) },
+        }
+        const row = now.titleRow ?? createdTitle.current
+        if (row) return row.update({ properties })
+        const created = await createRow(DATA_SOURCE_KEY, {
+          ...properties,
+          kind: { type: "select", select: { name: TITLE_ROW_TYPE } },
+          position: { type: "number", number: 0 },
+        })
+        if (created.status === "success") createdTitle.current = created.row
+        return created
+      })
+    )
+  }
+
+  // ── Colours ──────────────────────────────────────────────────────────────
+
+  /** Save pasted colours one row at a time, in order. Each write gets its own deadline. */
+  async function addColours(parsed: ParsedColour[]) {
+    setWriteError(null)
+    let position = nextPosition(colours)
+    for (const [index, colour] of parsed.entries()) {
+      setBusy(`add:${index + 1}/${parsed.length}`)
+      const name = colour.name || (await suggestName(colour.hex)) || colour.hex
+      const result = await withTimeout(() =>
+        createRow(DATA_SOURCE_KEY, {
+          name: { type: "title", title: [{ type: "text", text: { content: name } }] },
+          hex: { type: "rich_text", rich_text: [{ type: "text", text: { content: colour.hex } }] },
+          position: { type: "number", number: position },
+          kind: { type: "select", select: { name: COLOUR_ROW_TYPE } },
+        })
+      )
+      if (result.status === "error") {
+        setWriteError(`Saved ${index} of ${parsed.length} colours. ${result.error.message}`)
+        setBusy(null)
+        return
+      }
+      position += 1
+    }
+    setBusy(null)
+    setAdding(false)
+  }
+
+  function saveColour(colour: Colour, edit: ColourEdit) {
+    const properties: NotionPagePropertyInputMap = {}
+    if (edit.name !== undefined && edit.name !== colour.name) {
+      properties.name = { type: "title", title: [{ type: "text", text: { content: edit.name } }] }
+    }
+    if (edit.hex !== undefined && edit.hex !== colour.hex) {
+      properties.hex = { type: "rich_text", rich_text: [{ type: "text", text: { content: edit.hex } }] }
+    }
+    if (edit.role !== undefined && edit.role !== colour.role) {
+      properties.role = {
+        type: "rich_text",
+        rich_text: edit.role ? [{ type: "text", text: { content: edit.role } }] : [],
+      }
+    }
+    if (Object.keys(properties).length === 0) return
+    void write(colour.id, () => colour.row.update({ properties }))
+  }
+
+  /** Swap with a neighbour. Unpositioned colours take their index, so order settles on first move. */
+  function move(index: number, direction: -1 | 1) {
+    const colour = colours[index]
+    const neighbour = colours[index + direction]
+    if (!colour || !neighbour) return
+    const here = colour.position ?? index + 1
+    const there = neighbour.position ?? index + direction + 1
+    void write(colour.id, async () => {
+      const moved = await colour.row.update({ properties: { position: { type: "number", number: there } } })
+      if (moved.status === "error") return moved
+      return neighbour.row.update({ properties: { position: { type: "number", number: here } } })
+    })
+  }
+
+  function remove(colour: Colour) {
+    void write(colour.id, () => colour.row.archive())
+  }
+
+  // ── Copying ──────────────────────────────────────────────────────────────
+
+  async function copy(text: string, what: string) {
+    if (await copyText(text)) setToast({ text: `Copied ${what}` })
+    else setToast({ manual: text })
+  }
+
+  function copySwatch(colour: Colour & { hex: string }, format: Format) {
+    const text = formatColour(colour.hex, format)
+    void copy(text, text)
+  }
+
+  function copyAll() {
+    void copy(
+      cssVariables(shown.map((colour) => ({ name: colour.name, hex: colour.hex }))),
+      "the palette as CSS variables"
+    )
+  }
+
+  useEffect(() => {
+    if (!toast || "manual" in toast) return
+    const timer = setTimeout(() => setToast(null), 1800)
+    return () => clearTimeout(timer)
+  }, [toast])
+
+  // ── Render ───────────────────────────────────────────────────────────────
+
+  if (error && rows.length === 0) {
+    return (
+      <div className="notice notice-error" role="alert">
+        Couldn't load the palette: {error.message}
+      </div>
+    )
+  }
+
+  if (isLoading && rows.length === 0) {
+    return (
+      <div className="notice" aria-busy="true">
+        Loading palette…
+      </div>
+    )
+  }
+
+  const empty = colours.length === 0
+  const showPaste = adding || empty
+  const saving = busy?.startsWith("add") ?? false
+  const progress = busy?.startsWith("add:") ? busy.slice(4).replace("/", " of ") : null
+
+  return (
+    <main ref={setRoot} className={`palette-root ${editable ? "is-editable" : ""}`}>
+      {!empty ? (
+        <div className="palette-toolbar">
+          <div className="segmented" role="group" aria-label="Layout">
+            {LAYOUTS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={layout === option.value ? "is-active" : ""}
+                aria-pressed={layout === option.value}
+                disabled={busy === "title"}
+                onClick={() => option.value !== layout && saveTitleRow({ layout: option.value })}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="ghost-button" onClick={copyAll} disabled={shown.length === 0}>
+            Copy CSS
+          </button>
+          <button
+            type="button"
+            className={editable ? "primary-button" : "ghost-button"}
+            onClick={() => {
+              setEditable((current) => !current)
+              setAdding(false)
+            }}
+          >
+            {editable ? "Done" : "Edit palette"}
+          </button>
+        </div>
+      ) : null}
+
+      <div className="palette-title" role="heading" aria-level={3}>
+        <InlineText
+          segments={heading}
+          placeholder="Untitled palette"
+          container={root}
+          onEditingChange={() => undefined}
+          onCommit={(segments) => saveTitleRow({ heading: segments })}
+        />
+      </div>
+
+      {writeError ? (
+        <div className="notice notice-error" role="alert">
+          {writeError}
+        </div>
+      ) : null}
+
+      {editable && !empty ? (
+        <ol className="colour-rows">
+          {colours.map((colour, index) => (
+            <ColourRow
+              key={colour.id}
+              colour={colour}
+              duplicate={colour.hex !== null && duplicates.has(colour.hex)}
+              busy={busy === colour.id}
+              canMoveUp={index > 0}
+              canMoveDown={index < colours.length - 1}
+              onSave={(edit) => saveColour(colour, edit)}
+              onMove={(direction) => move(index, direction)}
+              onRemove={() => remove(colour)}
+            />
+          ))}
+        </ol>
+      ) : null}
+
+      {!editable && shown.length > 0 ? (
+        <ul className={`tiles tiles-${layout}`}>
+          {shown.map((colour) => (
+            <Swatch
+              key={colour.id}
+              colour={colour}
+              layout={layout}
+              duplicate={duplicates.has(colour.hex)}
+              container={root}
+              onCopy={(format) => copySwatch(colour, format)}
+            />
+          ))}
+        </ul>
+      ) : null}
+
+      {!editable && broken > 0 ? (
+        <p className="field-note">
+          {broken === 1 ? "One colour has" : `${broken} colours have`} a hex code that isn't valid. Choose “Edit
+          palette” to fix {broken === 1 ? "it" : "them"}.
+        </p>
+      ) : null}
+
+      {showPaste ? (
+        <PasteBox
+          first={empty}
+          saving={saving}
+          progress={progress}
+          onSave={(parsed) => void addColours(parsed)}
+          onCancel={empty ? undefined : () => setAdding(false)}
+        />
+      ) : null}
+
+      {editable && !adding ? (
+        <div className="palette-footer">
+          <button type="button" className="add-button" disabled={busy !== null} onClick={() => setAdding(true)}>
+            + Add colours
+          </button>
+        </div>
+      ) : null}
+
+      {hasMore ? (
+        <p className="field-note">Showing the first {ROW_LIMIT} colours. This palette has more.</p>
+      ) : null}
+
+      {toast ? (
+        "manual" in toast ? (
+          <div className="toast toast-manual" role="dialog" aria-label="Copy manually">
+            <span>Notion blocked copying. Select and copy:</span>
+            <input
+              readOnly
+              value={toast.manual}
+              ref={(input) => input?.select()}
+              onFocus={(event) => event.currentTarget.select()}
+              aria-label="Text to copy"
+            />
+            <button type="button" className="ghost-button" onClick={() => setToast(null)}>
+              Close
+            </button>
+          </div>
+        ) : (
+          <div className="toast" role="status">
+            {toast.text}
+          </div>
+        )
+      ) : null}
+    </main>
+  )
+}
+
+async function withTimeout(run: () => Promise<WriteResult>): Promise<WriteResult> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<WriteResult>((resolve) => {
+    timer = setTimeout(
+      () =>
+        resolve({
+          status: "error",
+          error: { message: "Notion didn't respond to that change. It may not have been saved." },
+        }),
+      WRITE_TIMEOUT_MS
+    )
+  })
+  try {
+    return await Promise.race([run(), timeout])
+  } catch (cause) {
+    return { status: "error", error: { message: cause instanceof Error ? cause.message : String(cause) } }
+  } finally {
+    clearTimeout(timer)
+  }
+}

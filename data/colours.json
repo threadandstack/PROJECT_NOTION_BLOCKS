@@ -1,0 +1,29 @@
+{
+  "type": "worker",
+  "key": "colours",
+  "name": "Colours (sample)",
+  "icon": "🎨",
+  "schema": {
+    "name": { "name": "Name", "type": "title" },
+    "hex": { "name": "Hex", "type": "rich_text" },
+    "position": { "name": "Position", "type": "number" },
+    "role": { "name": "Role", "type": "rich_text" },
+    "notes": { "name": "Notes", "type": "rich_text" },
+    "kind": { "name": "Row type", "type": "select" }
+  },
+  "rows": [
+    {
+      "id": "colours-title",
+      "name": "Sample brand palette",
+      "kind": "Title",
+      "position": 0,
+      "notes": "{\"v\":1,\"layout\":\"cards\"}"
+    },
+    { "id": "colours-1", "name": "Ink", "hex": "#0B1020", "position": 1, "role": "Text", "notes": "Body copy and headings.", "kind": "Colour" },
+    { "id": "colours-2", "name": "Indigo", "hex": "#1026D6", "position": 2, "role": "Primary", "kind": "Colour" },
+    { "id": "colours-3", "name": "Ember", "hex": "#FF6A3D", "position": 3, "role": "Accent", "notes": "Calls to action only. Never for body text.", "kind": "Colour" },
+    { "id": "colours-4", "name": "Butter", "hex": "#FFE58A", "position": 4, "kind": "Colour" },
+    { "id": "colours-5", "name": "Sage", "hex": "#7FA88B", "position": 5, "kind": "Colour" },
+    { "id": "colours-6", "name": "Paper", "hex": "#FAF7F0", "position": 6, "role": "Background", "kind": "Colour" }
+  ]
+}

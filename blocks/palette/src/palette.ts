@@ -1,0 +1,129 @@
+import type { Row as NotionDataSourcePage } from "./rows.ts"
+import { normaliseHex } from "./colour.ts"
+
+/**
+ * The rows of a Colours database, read as a palette.
+ *
+ * One database is one palette. Each colour is a row. One extra row, whose Row
+ * type is "Title", holds the palette's heading (in Name) and its settings (in
+ * Notes, as JSON the block writes).
+ */
+
+export type Layout = "cards" | "strip"
+
+export const LAYOUTS: { value: Layout; label: string }[] = [
+  { value: "cards", label: "Cards" },
+  { value: "strip", label: "Strip" },
+]
+
+export type Colour = {
+  row: NotionDataSourcePage
+  id: string
+  name: string
+  /** `#RRGGBB`, or null when the row's Hex isn't a valid colour. */
+  hex: string | null
+  /** The Hex property as typed, so an invalid one can be shown and fixed. */
+  rawHex: string
+  role: string
+  notes: string
+  position?: number
+}
+
+/** What the block keeps in the Title row's Notes. */
+export type Settings = {
+  layout: Layout
+  /** The heading's formatting, as the text editor stores it. */
+  heading?: string
+}
+
+export const DEFAULT_SETTINGS: Settings = { layout: "cards" }
+
+export const TITLE_ROW_TYPE = "Title"
+export const COLOUR_ROW_TYPE = "Colour"
+
+function asText(value: unknown): string {
+  return typeof value === "string" ? value : ""
+}
+
+function asNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined
+}
+
+/** Read the Title row's settings. Anything unreadable falls back to the defaults. */
+export function readSettings(value: unknown): Settings | null {
+  const text = asText(value).trim()
+  if (!text.startsWith("{")) return null
+  try {
+    const parsed = JSON.parse(text) as { v?: unknown; layout?: unknown; heading?: unknown }
+    if (parsed.v !== 1) return null
+    return {
+      layout: parsed.layout === "strip" ? "strip" : "cards",
+      heading: typeof parsed.heading === "string" ? parsed.heading : undefined,
+    }
+  } catch {
+    return null
+  }
+}
+
+export function writeSettings(settings: Settings): string {
+  return JSON.stringify({ v: 1, layout: settings.layout, ...(settings.heading ? { heading: settings.heading } : {}) })
+}
+
+/**
+ * Whether a row holds the palette's heading rather than a colour: its Row type
+ * is Title, or its Notes hold the block's settings.
+ *
+ * The second test matters. Notion's bridge silently drops a select value that
+ * isn't already an option, so in a database with no "Title" option yet, the
+ * row the block creates arrives with Row type empty.
+ */
+export function isTitleRow(row: NotionDataSourcePage): boolean {
+  if (asText(row.propertiesByKey.kind).trim().toLowerCase() === TITLE_ROW_TYPE.toLowerCase()) return true
+  return !asText(row.propertiesByKey.hex).trim() && readSettings(row.propertiesByKey.notes) !== null
+}
+
+/** The heading row: the first one marked Title, by ID so every viewer agrees. */
+export function findTitleRow(rows: NotionDataSourcePage[]): NotionDataSourcePage | undefined {
+  return rows.filter(isTitleRow).sort((a, b) => a.id.localeCompare(b.id))[0]
+}
+
+/**
+ * Turn rows into colours, in order. Rows with no position fall to the end in a
+ * stable order, as in the Steplist.
+ */
+export function toColours(rows: NotionDataSourcePage[]): Colour[] {
+  return rows
+    .filter((row) => !isTitleRow(row))
+    .map((row) => {
+      const rawHex = asText(row.propertiesByKey.hex).trim()
+      return {
+        row,
+        id: row.id,
+        name: asText(row.propertiesByKey.name).trim(),
+        hex: normaliseHex(rawHex),
+        rawHex,
+        role: asText(row.propertiesByKey.role).trim(),
+        notes: asText(row.propertiesByKey.notes).trim(),
+        position: asNumber(row.propertiesByKey.position),
+      }
+    })
+    .sort((a, b) => {
+      const left = a.position ?? Number.POSITIVE_INFINITY
+      const right = b.position ?? Number.POSITIVE_INFINITY
+      if (left !== right) return left - right
+      return a.id.localeCompare(b.id)
+    })
+}
+
+/** The next free position, after every colour already placed. */
+export function nextPosition(colours: { position?: number }[]): number {
+  const positions = colours
+    .map((colour) => colour.position)
+    .filter((position): position is number => position !== undefined)
+  return positions.length ? Math.max(...positions) + 1 : 1
+}
+
+/** What a swatch is called: its name, or its hex until someone names it. */
+export function label(colour: Pick<Colour, "name" | "hex" | "rawHex">): string {
+  return colour.name || colour.hex || colour.rawHex || "Untitled"
+}
