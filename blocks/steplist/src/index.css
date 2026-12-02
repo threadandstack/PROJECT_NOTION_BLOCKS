@@ -5,6 +5,9 @@
  */
 
 #root {
+  /* Inter, bundled with the block (the sandbox can't load web fonts). Notion
+     uses its own build of Inter, which isn't available, so this is the nearest. */
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
   font-family: var(--font-sans);
   color: var(--content-primary);
   background: var(--bg-base);

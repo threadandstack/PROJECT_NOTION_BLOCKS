@@ -1,3 +1,5 @@
+import "@fontsource-variable/inter/wght.css"
+import "@fontsource-variable/inter/wght-italic.css"
 import "@notionhq/custom-blocks/nds.css"
 import { NotionCustomBlock } from "@notionhq/custom-blocks/react"
 import ReactDOM from "react-dom/client"
