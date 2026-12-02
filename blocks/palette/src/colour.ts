@@ -178,6 +178,49 @@ export function textOn(hex: string): "#000000" | "#FFFFFF" {
   return contrastRatio(hex, "#000000") >= contrastRatio(hex, "#FFFFFF") ? "#000000" : "#FFFFFF"
 }
 
+export function hslToHex({ h, s, l }: Hsl): string {
+  const sat = s / 100
+  const light = l / 100
+  const k = (n: number) => (n + h / 30) % 12
+  const a = sat * Math.min(light, 1 - light)
+  const f = (n: number) => light - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))
+  return `#${[f(0), f(8), f(4)]
+    .map((value) => Math.round(value * 255).toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase()}`
+}
+
+/** WCAG AA for large text and interface marks. */
+export const AA_LARGE = 3
+
+/**
+ * Text colour for writing on a swatch: the swatch's own hue, made light or
+ * dark enough to read, rather than plain white or black. A lilac gets a dark
+ * lilac; an indigo gets a pale indigo.
+ *
+ * It takes the most tinted shade that passes AA for body text (4.5:1). On
+ * mid-tone colours, such as a strong red, only pure white or black passes
+ * that, which loses the tint entirely; there it settles for the most tinted
+ * shade that passes 3:1 instead.
+ */
+export function inkFor(hex: string): string {
+  const base = rgbToHsl(hexToRgb(hex))
+  const lighter = textOn(hex) === "#FFFFFF"
+  const extreme = lighter ? "#FFFFFF" : "#000000"
+  const shade = (target: number): string => {
+    let best = extreme
+    for (let step = 0; step <= 50; step++) {
+      const l = lighter ? 100 - step : step
+      const candidate = hslToHex({ h: base.h, s: Math.min(base.s, 85), l })
+      if (contrastRatio(candidate, hex) < target) break
+      best = candidate
+    }
+    return best
+  }
+  const body = shade(AA_BODY)
+  return body === extreme ? shade(AA_LARGE) : body
+}
+
 /** Contrast against white and black, rounded to one decimal place as WCAG tools show it. */
 export function contrastSummary(hex: string): {
   white: number

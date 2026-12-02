@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react"
-import { contrastSummary, formatColour, textOn, type Format } from "./colour"
+import { contrastSummary, formatColour, inkFor, type Format } from "./colour"
 import type { Colour, Layout } from "./palette"
 import { usePopoverSpace } from "./usePopoverSpace"
 
 type Props = {
   colour: Colour & { hex: string }
   layout: Layout
-  duplicate: boolean
+  showContrast: boolean
   container: HTMLElement | null
   onCopy: (format: Format) => void
 }
@@ -18,15 +18,17 @@ const FORMATS: { value: Format; label: string }[] = [
 ]
 
 /**
- * One colour. Clicking the colour copies its hex; the small menu beside the
- * name copies RGB or HSL and shows any usage note.
+ * One colour: the swatch, with its name and hex written inside it in a tint
+ * of its own hue (see `inkFor`). Clicking the swatch copies its hex; the small
+ * button in its corner, shown on hover, copies RGB or HSL and shows any role
+ * or usage note.
  */
-export function Swatch({ colour, layout, duplicate, container, onCopy }: Props) {
+export function Swatch({ colour, layout, showContrast, container, onCopy }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuNode, setMenuNode] = useState<HTMLDivElement | null>(null)
   usePopoverSpace(container, menuOpen ? menuNode : null)
 
-  const ink = textOn(colour.hex)
+  const ink = inkFor(colour.hex)
   const contrast = contrastSummary(colour.hex)
   const name = colour.name || colour.hex
 
@@ -38,46 +40,45 @@ export function Swatch({ colour, layout, duplicate, container, onCopy }: Props) 
   }, [menuOpen])
 
   return (
-    <li className={`tile tile-${layout}`}>
+    <li className={`tile tile-${layout} ${menuOpen ? "is-menu-open" : ""}`} style={{ color: ink }}>
       <button
         type="button"
         className="tile-fill"
-        style={{ background: colour.hex, color: ink }}
+        style={{ background: colour.hex }}
         title={colour.notes ? `${colour.notes}\n\nClick to copy ${colour.hex}` : `Click to copy ${colour.hex}`}
         aria-label={`${name}, ${colour.hex}. Copy hex`}
         onClick={() => onCopy("hex")}
       >
-        {layout === "cards" ? <span className="tile-copy-hint">Copy</span> : null}
+        <span className="tile-label">
+          {colour.name ? <span className="tile-name">{colour.name}</span> : null}
+          <span className="tile-hex">{colour.hex}</span>
+          {showContrast ? (
+            <span className="tile-contrast">
+              <ContrastMark against="white" ratio={contrast.white} passes={contrast.whitePasses} />
+              <ContrastMark against="black" ratio={contrast.black} passes={contrast.blackPasses} />
+            </span>
+          ) : null}
+        </span>
       </button>
 
-      <div className="tile-meta">
-        <div className="tile-name-row">
-          <span className="tile-name">{name}</span>
-          <button
-            type="button"
-            className="tile-more"
-            aria-label={`More ways to copy ${name}`}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <MoreGlyph />
-          </button>
-        </div>
-        <span className="tile-hex">{colour.hex}</span>
-        {colour.role ? <span className="tile-role">{colour.role}</span> : null}
-        {layout === "cards" ? (
-          <span className="tile-contrast">
-            <ContrastMark against="white" ratio={contrast.white} passes={contrast.whitePasses} />
-            <ContrastMark against="black" ratio={contrast.black} passes={contrast.blackPasses} />
-          </span>
-        ) : null}
-        {duplicate ? <span className="tag">Duplicate</span> : null}
-      </div>
+      <button
+        type="button"
+        className="tile-more"
+        aria-label={`More ways to copy ${name}`}
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen((open) => !open)}
+      >
+        <MoreGlyph />
+      </button>
 
       {menuOpen ? (
         <>
           <div className="menu-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />
           <div ref={setMenuNode} className="menu tile-menu" role="menu">
+            <p className="menu-heading">
+              {name}
+              {colour.role ? <span className="menu-role">{colour.role}</span> : null}
+            </p>
             {FORMATS.map((format) => (
               <button
                 key={format.value}

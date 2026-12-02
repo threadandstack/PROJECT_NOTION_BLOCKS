@@ -32,11 +32,13 @@ export type Colour = {
 /** What the block keeps in the Title row's Notes. */
 export type Settings = {
   layout: Layout
+  /** Show each swatch's contrast against white and black. Off unless chosen. */
+  contrast: boolean
   /** The heading's formatting, as the text editor stores it. */
   heading?: string
 }
 
-export const DEFAULT_SETTINGS: Settings = { layout: "cards" }
+export const DEFAULT_SETTINGS: Settings = { layout: "cards", contrast: false }
 
 export const TITLE_ROW_TYPE = "Title"
 export const COLOUR_ROW_TYPE = "Colour"
@@ -54,10 +56,11 @@ export function readSettings(value: unknown): Settings | null {
   const text = asText(value).trim()
   if (!text.startsWith("{")) return null
   try {
-    const parsed = JSON.parse(text) as { v?: unknown; layout?: unknown; heading?: unknown }
+    const parsed = JSON.parse(text) as { v?: unknown; layout?: unknown; contrast?: unknown; heading?: unknown }
     if (parsed.v !== 1) return null
     return {
       layout: parsed.layout === "strip" ? "strip" : "cards",
+      contrast: parsed.contrast === true,
       heading: typeof parsed.heading === "string" ? parsed.heading : undefined,
     }
   } catch {
@@ -66,7 +69,12 @@ export function readSettings(value: unknown): Settings | null {
 }
 
 export function writeSettings(settings: Settings): string {
-  return JSON.stringify({ v: 1, layout: settings.layout, ...(settings.heading ? { heading: settings.heading } : {}) })
+  return JSON.stringify({
+    v: 1,
+    layout: settings.layout,
+    ...(settings.contrast ? { contrast: true } : {}),
+    ...(settings.heading ? { heading: settings.heading } : {}),
+  })
 }
 
 /**

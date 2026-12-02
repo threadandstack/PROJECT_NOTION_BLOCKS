@@ -7,7 +7,11 @@ import {
   cssVariables,
   duplicateHexes,
   formatColour,
+  hexToRgb,
+  hslToHex,
   indexNames,
+  inkFor,
+  rgbToHsl,
   nearestName,
   normaliseHex,
   parsePalette,
@@ -232,11 +236,55 @@ test("finds the Title row even when the bridge dropped its Row type", () => {
 })
 
 test("reads and writes the Title row's settings", () => {
-  const written = writeSettings({ layout: "strip", heading: '{"v":1,"r":[{"t":"Brand","b":1}]}' })
-  assert.deepEqual(readSettings(written), { layout: "strip", heading: '{"v":1,"r":[{"t":"Brand","b":1}]}' })
+  const heading = '{"v":1,"r":[{"t":"Brand","b":1}]}'
+  const written = writeSettings({ layout: "strip", contrast: true, heading })
+  assert.deepEqual(readSettings(written), { layout: "strip", contrast: true, heading })
   assert.equal(readSettings("not json"), null)
   assert.equal(readSettings('{"v":2}'), null)
-  assert.deepEqual(readSettings('{"v":1,"layout":"nonsense"}'), { layout: "cards", heading: undefined })
+  assert.deepEqual(readSettings('{"v":1,"layout":"nonsense"}'), {
+    layout: "cards",
+    contrast: false,
+    heading: undefined,
+  })
+})
+
+test("contrast information is off unless someone turns it on", () => {
+  // Palettes saved before the setting existed have no contrast key.
+  assert.equal(readSettings('{"v":1,"layout":"cards"}').contrast, false)
+  assert.doesNotMatch(writeSettings({ layout: "cards", contrast: false }), /contrast/)
+})
+
+// ── Text on a swatch ───────────────────────────────────────────────────────
+
+test("text on a swatch is a tint of its own hue, not plain white or black", () => {
+  // Brendan's examples: a lilac gets a dark lilac, a strong red a light red.
+  for (const hex of ["#D7C0D0", "#D33F49", "#1026D6", "#FFE58A", "#7FA88B"]) {
+    const ink = inkFor(hex)
+    assert.notEqual(ink, "#FFFFFF", `${hex} got plain white`)
+    assert.notEqual(ink, "#000000", `${hex} got plain black`)
+    const swatchHue = rgbToHsl(hexToRgb(hex)).h
+    const inkHue = rgbToHsl(hexToRgb(ink)).h
+    const apart = Math.min(Math.abs(swatchHue - inkHue), 360 - Math.abs(swatchHue - inkHue))
+    assert.ok(apart <= 6, `${hex} → ${ink} changed hue by ${apart}°`)
+  }
+  assert.ok(rgbToHsl(hexToRgb(inkFor("#D7C0D0"))).l < 50, "lilac should get a dark ink")
+  assert.ok(rgbToHsl(hexToRgb(inkFor("#D33F49"))).l > 50, "red should get a light ink")
+})
+
+test("swatch text passes AA where a tint can, and never drops below 3:1", () => {
+  for (const hex of ["#D7C0D0", "#1026D6", "#FFE58A", "#7FA88B", "#0B1020", "#FAF7F0"]) {
+    assert.ok(contrastRatio(inkFor(hex), hex) >= 4.5, `${hex} should pass AA`)
+  }
+  // Mid-tones only reach AA with pure white or black; they keep a tint at 3:1.
+  for (const hex of ["#D33F49", "#808080", "#FF6A3D"]) {
+    assert.ok(contrastRatio(inkFor(hex), hex) >= 3, `${hex} fell below 3:1`)
+  }
+})
+
+test("converts HSL back to hex", () => {
+  assert.equal(hslToHex({ h: 0, s: 0, l: 100 }), "#FFFFFF")
+  assert.equal(hslToHex({ h: 0, s: 100, l: 50 }), "#FF0000")
+  assert.equal(hslToHex(rgbToHsl(hexToRgb("#1026D6"))).length, 7)
 })
 
 test("labels a colour by name, or by hex until it is named", () => {

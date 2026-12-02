@@ -69,13 +69,18 @@ export function App() {
   const [pendingSettings, setPendingSettings] = useState<Settings | null>(null)
   const [pendingHeading, setPendingHeading] = useState<Segment[] | null>(null)
   const layout: Layout = pendingSettings?.layout ?? savedSettings.layout
+  const showContrast = pendingSettings?.contrast ?? savedSettings.contrast
   const heading = pendingHeading ?? savedHeading
 
   useEffect(() => {
     setPendingHeading((pending) => (pending && sameSegments(pending, savedHeading) ? null : pending))
   }, [savedHeading])
   useEffect(() => {
-    setPendingSettings((pending) => (pending && pending.layout === savedSettings.layout ? null : pending))
+    setPendingSettings((pending) =>
+      pending && pending.layout === savedSettings.layout && pending.contrast === savedSettings.contrast
+        ? null
+        : pending
+    )
   }, [savedSettings])
 
   /** Run a write with a deadline, marking what it affects and showing any failure. */
@@ -92,18 +97,24 @@ export function App() {
   // shows up in the query updates that row instead of creating another.
   const titleQueue = useRef<Promise<unknown>>(Promise.resolve())
   const createdTitle = useRef<Row | null>(null)
-  const latest = useRef({ titleRow, heading, layout })
-  latest.current = { titleRow, heading, layout }
+  const latest = useRef({ titleRow, heading, layout, showContrast })
+  latest.current = { titleRow, heading, layout, showContrast }
 
-  function saveTitleRow(change: { heading?: Segment[]; layout?: Layout }) {
+  function saveTitleRow(change: { heading?: Segment[]; layout?: Layout; contrast?: boolean }) {
     if (change.heading) setPendingHeading(change.heading)
-    if (change.layout) setPendingSettings({ ...savedSettings, layout: change.layout })
+    if (change.layout !== undefined || change.contrast !== undefined) {
+      setPendingSettings({
+        layout: change.layout ?? layout,
+        contrast: change.contrast ?? showContrast,
+      })
+    }
     titleQueue.current = titleQueue.current.then(() =>
       write("title", async () => {
         const now = latest.current
         const words = change.heading ?? now.heading
         const settings: Settings = {
           layout: change.layout ?? now.layout,
+          contrast: change.contrast ?? now.showContrast,
           heading: words.length ? toStored(words) : undefined,
         }
         const properties: NotionPagePropertyInputMap = {
@@ -237,52 +248,92 @@ export function App() {
 
   return (
     <main ref={setRoot} className={`palette-root ${editable ? "is-editable" : ""}`}>
-      {!empty ? (
-        <div className="palette-toolbar">
-          <div className="segmented" role="group" aria-label="Layout">
-            {LAYOUTS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className={layout === option.value ? "is-active" : ""}
-                aria-pressed={layout === option.value}
-                disabled={busy === "title"}
-                onClick={() => option.value !== layout && saveTitleRow({ layout: option.value })}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-          <button type="button" className="ghost-button" onClick={copyAll} disabled={shown.length === 0}>
-            Copy CSS
-          </button>
-          <button
-            type="button"
-            className={editable ? "primary-button" : "ghost-button"}
-            onClick={() => {
-              setEditable((current) => !current)
-              setAdding(false)
-            }}
-          >
-            {editable ? "Done" : "Edit palette"}
-          </button>
+      {/*
+        The heading and the controls share a row, so the controls never sit on
+        top of the heading. At rest the controls are hidden; hovering the block
+        (or tabbing into it) brings them in. In edit mode they stay put.
+      */}
+      <div className="palette-header">
+        <div className="palette-title" role="heading" aria-level={3}>
+          <InlineText
+            segments={heading}
+            placeholder="Untitled palette"
+            container={root}
+            onEditingChange={() => undefined}
+            onCommit={(segments) => saveTitleRow({ heading: segments })}
+          />
         </div>
-      ) : null}
 
-      <div className="palette-title" role="heading" aria-level={3}>
-        <InlineText
-          segments={heading}
-          placeholder="Untitled palette"
-          container={root}
-          onEditingChange={() => undefined}
-          onCommit={(segments) => saveTitleRow({ heading: segments })}
-        />
+        {!empty ? (
+          <div className="palette-toolbar">
+            {editable ? (
+              <>
+                <div className="segmented" role="group" aria-label="Layout">
+                  {LAYOUTS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      className={layout === option.value ? "is-active" : ""}
+                      aria-pressed={layout === option.value}
+                      disabled={busy === "title"}
+                      onClick={() => option.value !== layout && saveTitleRow({ layout: option.value })}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className={`toggle-button ${showContrast ? "is-on" : ""}`}
+                  aria-pressed={showContrast}
+                  disabled={busy === "title"}
+                  title="Show each colour's contrast against white and black"
+                  onClick={() => saveTitleRow({ contrast: !showContrast })}
+                >
+                  <span className="toggle-track" aria-hidden="true">
+                    <span className="toggle-thumb" />
+                  </span>
+                  Contrast
+                </button>
+              </>
+            ) : (
+              <button type="button" className="ghost-button" onClick={copyAll} disabled={shown.length === 0}>
+                Copy CSS
+              </button>
+            )}
+            <button
+              type="button"
+              className={editable ? "primary-button" : "ghost-button"}
+              onClick={() => {
+                setEditable((current) => !current)
+                setAdding(false)
+              }}
+            >
+              {editable ? "Done" : "Edit palette"}
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {writeError ? (
         <div className="notice notice-error" role="alert">
           {writeError}
         </div>
+      ) : null}
+
+      {shown.length > 0 ? (
+        <ul className={`tiles tiles-${layout}`}>
+          {shown.map((colour) => (
+            <Swatch
+              key={colour.id}
+              colour={colour}
+              layout={layout}
+              showContrast={showContrast}
+              container={root}
+              onCopy={(format) => copySwatch(colour, format)}
+            />
+          ))}
+        </ul>
       ) : null}
 
       {editable && !empty ? (
@@ -303,20 +354,6 @@ export function App() {
         </ol>
       ) : null}
 
-      {!editable && shown.length > 0 ? (
-        <ul className={`tiles tiles-${layout}`}>
-          {shown.map((colour) => (
-            <Swatch
-              key={colour.id}
-              colour={colour}
-              layout={layout}
-              duplicate={duplicates.has(colour.hex)}
-              container={root}
-              onCopy={(format) => copySwatch(colour, format)}
-            />
-          ))}
-        </ul>
-      ) : null}
 
       {!editable && broken > 0 ? (
         <p className="field-note">
