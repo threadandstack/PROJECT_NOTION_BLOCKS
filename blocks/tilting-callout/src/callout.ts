@@ -1,4 +1,4 @@
-import type { NotionDataSourcePage } from "@notionhq/custom-blocks"
+import type { Row as NotionDataSourcePage } from "./rows.ts"
 
 /**
  * The colours a Notion callout (and any span of Notion text) can take: a plain

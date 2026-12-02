@@ -29,6 +29,8 @@ worker.customBlock("timeline", {
   command: "npx vite build",
   output: "dist",
   version: 1,
+  // Read, add, edit and remove steps. Each viewer approves this once.
+  grants: [{ action: "page", resource: "data_source:steps" }],
   dataSources: {
     steps: {
       name: "Steps",
@@ -93,6 +95,12 @@ worker.customBlock("tiltingCallout", {
   command: "npx vite build",
   output: "dist",
   version: 1,
+  // Read its row, create it on first save, and update it. Never archives.
+  grants: [
+    { action: "page.read", resource: "data_source:callouts" },
+    { action: "page.insert", resource: "data_source:callouts" },
+    { action: "page.update", resource: "data_source:callouts" },
+  ],
   dataSources: {
     callouts: {
       name: "Callouts",

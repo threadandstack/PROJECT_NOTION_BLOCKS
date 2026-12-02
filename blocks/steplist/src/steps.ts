@@ -1,10 +1,6 @@
-import type {
-  NotionDataSourcePage,
-  NotionDataSourceValue,
-  NotionPropertyOption,
-  NotionPropertySchema,
-} from "@notionhq/custom-blocks"
+import type { NotionPropertyOption, NotionPropertySchema } from "@notionhq/custom-blocks"
 import { fromStored } from "./richText.ts"
+import type { Row as NotionDataSourcePage, RowValue as NotionDataSourceValue } from "./rows.ts"
 
 /**
  * How a step's status reads visually on the rail. Derived from the bound Status
