@@ -10,6 +10,7 @@ import {
   DEFAULT_SETTINGS,
   findTitleRow,
   LAYOUTS,
+  roleChoices,
   nextPosition,
   readSettings,
   TITLE_ROW_TYPE,
@@ -55,6 +56,7 @@ export function App() {
   const shown = useMemo(() => colours.filter((colour): colour is Colour & { hex: string } => colour.hex !== null), [colours])
   const broken = colours.length - shown.length
   const duplicates = useMemo(() => duplicateHexes(shown), [shown])
+  const roles = useMemo(() => roleChoices(colours), [colours])
 
   // ── Settings and heading, kept on the Title row ──────────────────────────
   const titleRow = useMemo(() => findTitleRow(rows), [rows])
@@ -73,7 +75,7 @@ export function App() {
   const [pendingView, setPendingView] = useState<View | null>(null)
   const [pendingHeading, setPendingHeading] = useState<Segment[] | null>(null)
   const view: View = pendingView ?? viewOf(savedSettings)
-  const { layout, contrast: showContrast, alignX, alignY } = view
+  const { layout, contrast: showContrast, roles: showRoles, alignX, alignY } = view
   const heading = pendingHeading ?? savedHeading
 
   useEffect(() => {
@@ -284,19 +286,20 @@ export function App() {
                   disabled={busy === "title"}
                   onChange={(next) => saveTitleRow({ alignX: next.x, alignY: next.y })}
                 />
-                <button
-                  type="button"
-                  className={`toggle-button ${showContrast ? "is-on" : ""}`}
-                  aria-pressed={showContrast}
+                <Toggle
+                  label="Roles"
+                  title="Show each colour's role, such as Primary or Accent, on its swatch"
+                  on={showRoles}
                   disabled={busy === "title"}
+                  onChange={(on) => saveTitleRow({ roles: on })}
+                />
+                <Toggle
+                  label="Contrast"
                   title="Show each colour's contrast against white and black"
-                  onClick={() => saveTitleRow({ contrast: !showContrast })}
-                >
-                  <span className="toggle-track" aria-hidden="true">
-                    <span className="toggle-thumb" />
-                  </span>
-                  Contrast
-                </button>
+                  on={showContrast}
+                  disabled={busy === "title"}
+                  onChange={(on) => saveTitleRow({ contrast: on })}
+                />
               </>
             ) : (
               <button type="button" className="ghost-button" onClick={copyAll} disabled={shown.length === 0}>
@@ -331,6 +334,7 @@ export function App() {
               colour={colour}
               layout={layout}
               showContrast={showContrast}
+              showRole={showRoles}
               container={root}
               onCopy={(format) => copySwatch(colour, format)}
             />
@@ -345,6 +349,7 @@ export function App() {
               key={colour.id}
               colour={colour}
               duplicate={colour.hex !== null && duplicates.has(colour.hex)}
+              roles={roles}
               busy={busy === colour.id}
               canMoveUp={index > 0}
               canMoveDown={index < colours.length - 1}
@@ -430,4 +435,35 @@ async function withTimeout(run: () => Promise<WriteResult>): Promise<WriteResult
   } finally {
     clearTimeout(timer)
   }
+}
+
+/** An on/off switch with its label, drawn like Notion's own toggles. */
+function Toggle({
+  label,
+  title,
+  on,
+  disabled,
+  onChange,
+}: {
+  label: string
+  title: string
+  on: boolean
+  disabled: boolean
+  onChange: (on: boolean) => void
+}) {
+  return (
+    <button
+      type="button"
+      className={`toggle-button ${on ? "is-on" : ""}`}
+      aria-pressed={on}
+      disabled={disabled}
+      title={title}
+      onClick={() => onChange(!on)}
+    >
+      <span className="toggle-track" aria-hidden="true">
+        <span className="toggle-thumb" />
+      </span>
+      {label}
+    </button>
+  )
 }

@@ -20,6 +20,8 @@ import {
 import {
   findTitleRow,
   LAYOUTS,
+  roleChoices,
+  ROLES,
   isTitleRow,
   label,
   nextPosition,
@@ -238,13 +240,14 @@ test("finds the Title row even when the bridge dropped its Row type", () => {
 
 test("reads and writes the Title row's settings", () => {
   const heading = '{"v":1,"r":[{"t":"Brand","b":1}]}'
-  const settings = { layout: "pill", contrast: true, alignX: "centre", alignY: "top", heading }
+  const settings = { layout: "pill", contrast: true, roles: true, alignX: "centre", alignY: "top", heading }
   assert.deepEqual(readSettings(writeSettings(settings)), settings)
   assert.equal(readSettings("not json"), null)
   assert.equal(readSettings('{"v":2}'), null)
   assert.deepEqual(readSettings('{"v":1,"layout":"nonsense","alignX":"diagonal","alignY":7}'), {
     layout: "cards",
     contrast: false,
+    roles: false,
     alignX: "left",
     alignY: "bottom",
     heading: undefined,
@@ -256,10 +259,11 @@ test("palettes saved before newer settings keep their old look", () => {
   const old = readSettings('{"v":1,"layout":"strip"}')
   assert.equal(old.layout, "strip")
   assert.equal(old.contrast, false)
+  assert.equal(old.roles, false)
   assert.equal(old.alignX, "left")
   assert.equal(old.alignY, "bottom")
   assert.equal(
-    writeSettings({ layout: "cards", contrast: false, alignX: "left", alignY: "bottom" }),
+    writeSettings({ layout: "cards", contrast: false, roles: false, alignX: "left", alignY: "bottom" }),
     '{"v":1,"layout":"cards"}'
   )
 })
@@ -337,4 +341,20 @@ test("the block makes no network requests", async () => {
     const code = (await readFile(new URL(file, blockDir), "utf8")).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")
     assert.doesNotMatch(code, /\bfetch\(|XMLHttpRequest|https?:\/\//, `${file} reaches the network`)
   }
+})
+
+test("offers the standard roles, then this palette's own, each once", () => {
+  assert.ok(ROLES.includes("Primary") && ROLES.includes("Accent") && ROLES.includes("Background"))
+  const choices = roleChoices([{ role: "primary" }, { role: "Brand glow" }, { role: " Brand glow " }, { role: "" }])
+  assert.deepEqual(choices, [...ROLES, "Brand glow"])
+})
+
+test("Pill is one bar like Strip, rounded fully at its ends", async () => {
+  const css = await readFile(new URL("index.css", blockDir), "utf8")
+  // Laid out as a bar with no gaps, not as separate tiles.
+  assert.match(css, /\.tiles-strip,\s*\.tiles-pill \{[^}]*grid-auto-flow: column;[^}]*gap: 0;/)
+  assert.match(css, /\.tile-pill:first-child \.tile-fill \{[^}]*border-radius: 9999px 0 0 9999px;/)
+  assert.match(css, /\.tile-pill:last-child \.tile-fill \{[^}]*border-radius: 0 9999px 9999px 0;/)
+  // No per-swatch outline inside a bar: doubled edges read as gaps.
+  assert.match(css, /\.tile-strip \.tile-fill,\s*\.tile-pill \.tile-fill \{[^}]*box-shadow: none;/)
 })

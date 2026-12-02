@@ -41,6 +41,8 @@ export type Settings = {
   layout: Layout
   /** Show each swatch's contrast against white and black. Off unless chosen. */
   contrast: boolean
+  /** Show each colour's role (Primary, Accent…) as a tag on its swatch. Off unless chosen. */
+  roles: boolean
   /** Where the text sits in each swatch. Bottom left unless chosen. */
   alignX: AlignX
   alignY: AlignY
@@ -48,7 +50,7 @@ export type Settings = {
   heading?: string
 }
 
-export const DEFAULT_SETTINGS: Settings = { layout: "cards", contrast: false, alignX: "left", alignY: "bottom" }
+export const DEFAULT_SETTINGS: Settings = { layout: "cards", contrast: false, roles: false, alignX: "left", alignY: "bottom" }
 
 function oneOf<T extends string>(value: unknown, options: readonly T[], fallback: T): T {
   return options.includes(value as T) ? (value as T) : fallback
@@ -74,6 +76,7 @@ export function readSettings(value: unknown): Settings | null {
       v?: unknown
       layout?: unknown
       contrast?: unknown
+      roles?: unknown
       alignX?: unknown
       alignY?: unknown
       heading?: unknown
@@ -82,6 +85,7 @@ export function readSettings(value: unknown): Settings | null {
     return {
       layout: oneOf(parsed.layout, LAYOUTS.map((option) => option.value), DEFAULT_SETTINGS.layout),
       contrast: parsed.contrast === true,
+      roles: parsed.roles === true,
       alignX: oneOf(parsed.alignX, ALIGN_X, DEFAULT_SETTINGS.alignX),
       alignY: oneOf(parsed.alignY, ALIGN_Y, DEFAULT_SETTINGS.alignY),
       heading: typeof parsed.heading === "string" ? parsed.heading : undefined,
@@ -96,6 +100,7 @@ export function writeSettings(settings: Settings): string {
     v: 1,
     layout: settings.layout,
     ...(settings.contrast ? { contrast: true } : {}),
+    ...(settings.roles ? { roles: true } : {}),
     ...(settings.alignX !== DEFAULT_SETTINGS.alignX ? { alignX: settings.alignX } : {}),
     ...(settings.alignY !== DEFAULT_SETTINGS.alignY ? { alignY: settings.alignY } : {}),
     ...(settings.heading ? { heading: settings.heading } : {}),
@@ -169,5 +174,46 @@ export function viewOf({ heading: _heading, ...view }: Settings): View {
 }
 
 export function sameView(a: View, b: View): boolean {
-  return a.layout === b.layout && a.contrast === b.contrast && a.alignX === b.alignX && a.alignY === b.alignY
+  return (
+    a.layout === b.layout &&
+    a.contrast === b.contrast &&
+    a.roles === b.roles &&
+    a.alignX === b.alignX &&
+    a.alignY === b.alignY
+  )
+}
+
+/**
+ * The roles offered for a colour, as a design system names them. Notion can't
+ * build these into the database as Select options (a block's manifest has no
+ * room for them, and the bridge drops any select value that isn't already an
+ * option), so Role stays text and the block offers this list instead.
+ */
+export const ROLES = [
+  "Primary",
+  "Secondary",
+  "Accent",
+  "Neutral",
+  "Background",
+  "Surface",
+  "Text",
+  "Border",
+  "Success",
+  "Warning",
+  "Error",
+  "Info",
+] as const
+
+/** The standard roles, then any custom ones this palette already uses, each once. */
+export function roleChoices(colours: { role: string }[]): string[] {
+  const choices: string[] = [...ROLES]
+  const seen = new Set(choices.map((role) => role.toLowerCase()))
+  for (const { role } of colours) {
+    const key = role.trim().toLowerCase()
+    if (key && !seen.has(key)) {
+      seen.add(key)
+      choices.push(role.trim())
+    }
+  }
+  return choices
 }

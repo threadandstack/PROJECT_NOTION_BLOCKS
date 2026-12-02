@@ -2,11 +2,16 @@ import { useEffect, useState } from "react"
 import { normaliseHex } from "./colour"
 import type { Colour } from "./palette"
 
+/** The select's value for "Other…", which opens a box to type a role of your own. */
+const OTHER = "__other__"
+
 export type ColourEdit = { name?: string; hex?: string; role?: string }
 
 type Props = {
   colour: Colour
   duplicate: boolean
+  /** The roles to offer: the standard ones, then any custom ones in use. */
+  roles: string[]
   busy: boolean
   canMoveUp: boolean
   canMoveDown: boolean
@@ -19,11 +24,13 @@ type Props = {
  * One colour in edit mode. Each field saves when you leave it or press Enter,
  * as in a Notion table cell. A hex that isn't valid is never saved.
  */
-export function ColourRow({ colour, duplicate, busy, canMoveUp, canMoveDown, onSave, onMove, onRemove }: Props) {
+export function ColourRow({ colour, duplicate, roles, busy, canMoveUp, canMoveDown, onSave, onMove, onRemove }: Props) {
   const [name, setName] = useState(colour.name)
   const [hex, setHex] = useState(colour.hex ?? colour.rawHex)
   const [role, setRole] = useState(colour.role)
   const [confirming, setConfirming] = useState(false)
+  // Typing a role of one's own, after choosing "Other…".
+  const [customRole, setCustomRole] = useState(false)
 
   // Follow the saved values when they change elsewhere (the table, another viewer).
   useEffect(() => setName(colour.name), [colour.name])
@@ -48,7 +55,20 @@ export function ColourRow({ colour, duplicate, busy, canMoveUp, canMoveDown, onS
   }
 
   const commitName = () => onSave({ name: name.trim() })
-  const commitRole = () => onSave({ role: role.trim() })
+  const commitRole = () => {
+    setCustomRole(false)
+    if (role.trim() !== colour.role) onSave({ role: role.trim() })
+  }
+
+  function chooseRole(value: string) {
+    if (value === OTHER) {
+      setRole("")
+      setCustomRole(true)
+      return
+    }
+    setRole(value)
+    if (value !== colour.role) onSave({ role: value })
+  }
 
   return (
     <li className={`colour-row ${busy ? "is-busy" : ""}`}>
@@ -83,14 +103,34 @@ export function ColourRow({ colour, duplicate, busy, canMoveUp, canMoveDown, onS
         </label>
         <label className="field">
           <span className="field-label">Role</span>
-          <input
-            value={role}
-            placeholder="Primary, accent…"
-            disabled={busy}
-            onChange={(event) => setRole(event.target.value)}
-            onBlur={commitRole}
-            onKeyDown={onEnter(commitRole)}
-          />
+          {customRole ? (
+            <input
+              value={role}
+              placeholder="Your own role"
+              autoFocus
+              disabled={busy}
+              onChange={(event) => setRole(event.target.value)}
+              onBlur={commitRole}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  setRole(colour.role)
+                  setCustomRole(false)
+                } else {
+                  onEnter(commitRole)(event)
+                }
+              }}
+            />
+          ) : (
+            <select value={role} disabled={busy} onChange={(event) => chooseRole(event.target.value)}>
+              <option value="">No role</option>
+              {(roles.includes(role) || !role ? roles : [...roles, role]).map((choice) => (
+                <option key={choice} value={choice}>
+                  {choice}
+                </option>
+              ))}
+              <option value={OTHER}>Other…</option>
+            </select>
+          )}
         </label>
         {hexError ? <span className="field-error">{hexError}</span> : null}
         {duplicate ? <span className="tag">Duplicate of another colour</span> : null}

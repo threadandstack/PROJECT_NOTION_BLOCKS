@@ -7,6 +7,7 @@ type Props = {
   colour: Colour & { hex: string }
   layout: Layout
   showContrast: boolean
+  showRole: boolean
   container: HTMLElement | null
   onCopy: (format: Format) => void
 }
@@ -23,7 +24,7 @@ const FORMATS: { value: Format; label: string }[] = [
  * button in its corner, shown on hover, copies RGB or HSL and shows any role
  * or usage note.
  */
-export function Swatch({ colour, layout, showContrast, container, onCopy }: Props) {
+export function Swatch({ colour, layout, showContrast, showRole, container, onCopy }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuNode, setMenuNode] = useState<HTMLDivElement | null>(null)
   usePopoverSpace(container, menuOpen ? menuNode : null)
@@ -50,6 +51,7 @@ export function Swatch({ colour, layout, showContrast, container, onCopy }: Prop
         onClick={() => onCopy("hex")}
       >
         <span className="tile-label">
+          {showRole && colour.role ? <span className="tile-role">{colour.role}</span> : null}
           {colour.name ? <span className="tile-name">{colour.name}</span> : null}
           <span className="tile-hex">{colour.hex}</span>
           {showContrast ? (
