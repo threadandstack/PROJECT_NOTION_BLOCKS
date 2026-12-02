@@ -206,3 +206,63 @@ worker.customBlock("palette", {
     },
   },
 })
+
+// ─── Bright up callout ──────────────────────────────────────────────────────
+//
+// A card in any colour: a pale tint at rest, filled with the colour on hover.
+// Content edits like a Notion callout (headings, lists, to-dos, formatting).
+// Each card is one row of the Bright up callouts database, matched by Block ID.
+worker.customBlock("brightUpCallout", {
+  name: "Bright up callout",
+  description:
+    "A callout in any colour that rests as a soft tint and fills with the colour on hover. Edits like a Notion callout.",
+  icon: { type: "emoji", emoji: "✨" },
+  slashCommand: "bright-up-callout",
+  path: "./blocks/bright-up-callout",
+  command: "npx vite build",
+  output: "dist",
+  version: 1,
+  // Read its row, create it on first save, and update it. Never archives.
+  grants: [
+    { action: "page.read", resource: "data_source:brightCallouts" },
+    { action: "page.insert", resource: "data_source:brightCallouts" },
+    { action: "page.update", resource: "data_source:brightCallouts" },
+  ],
+  dataSources: {
+    brightCallouts: {
+      name: "Bright up callouts",
+      description:
+        "One row per Bright up callout. Rows are created by the block; each is matched to its block by Block ID.",
+      icon: { type: "emoji", emoji: "✨" },
+      properties: {
+        text: {
+          name: "Text",
+          description: "The card's words, as plain text, one line per line.",
+          type: "title",
+        },
+        // The bridge drops formatting, so the lines and their formatting travel as JSON.
+        content: {
+          name: "Content",
+          description:
+            "Set by the block: the card's lines (headings, lists, to-dos) with their formatting. Safe to hide; don't edit.",
+          type: "rich_text",
+        },
+        icon: {
+          name: "Icon",
+          description: "A single emoji shown beside the content. Leave empty for no icon.",
+          type: "rich_text",
+        },
+        colour: {
+          name: "Colour",
+          description: "The card's colour as a hex code, such as #337EA9.",
+          type: "rich_text",
+        },
+        block: {
+          name: "Block ID",
+          description: "Set by the block to link the row to the card it belongs to. Don't edit.",
+          type: "rich_text",
+        },
+      },
+    },
+  },
+})
