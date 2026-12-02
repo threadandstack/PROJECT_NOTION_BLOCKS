@@ -19,6 +19,7 @@ import {
 } from "../blocks/palette/src/colour.ts"
 import {
   findTitleRow,
+  LAYOUTS,
   isTitleRow,
   label,
   nextPosition,
@@ -237,21 +238,37 @@ test("finds the Title row even when the bridge dropped its Row type", () => {
 
 test("reads and writes the Title row's settings", () => {
   const heading = '{"v":1,"r":[{"t":"Brand","b":1}]}'
-  const written = writeSettings({ layout: "strip", contrast: true, heading })
-  assert.deepEqual(readSettings(written), { layout: "strip", contrast: true, heading })
+  const settings = { layout: "pill", contrast: true, alignX: "centre", alignY: "top", heading }
+  assert.deepEqual(readSettings(writeSettings(settings)), settings)
   assert.equal(readSettings("not json"), null)
   assert.equal(readSettings('{"v":2}'), null)
-  assert.deepEqual(readSettings('{"v":1,"layout":"nonsense"}'), {
+  assert.deepEqual(readSettings('{"v":1,"layout":"nonsense","alignX":"diagonal","alignY":7}'), {
     layout: "cards",
     contrast: false,
+    alignX: "left",
+    alignY: "bottom",
     heading: undefined,
   })
 })
 
-test("contrast information is off unless someone turns it on", () => {
-  // Palettes saved before the setting existed have no contrast key.
-  assert.equal(readSettings('{"v":1,"layout":"cards"}').contrast, false)
-  assert.doesNotMatch(writeSettings({ layout: "cards", contrast: false }), /contrast/)
+test("palettes saved before newer settings keep their old look", () => {
+  // No contrast or alignment keys: contrast off, text at the bottom left.
+  const old = readSettings('{"v":1,"layout":"strip"}')
+  assert.equal(old.layout, "strip")
+  assert.equal(old.contrast, false)
+  assert.equal(old.alignX, "left")
+  assert.equal(old.alignY, "bottom")
+  assert.equal(
+    writeSettings({ layout: "cards", contrast: false, alignX: "left", alignY: "bottom" }),
+    '{"v":1,"layout":"cards"}'
+  )
+})
+
+test("offers Cards, Strip and Pill", () => {
+  assert.deepEqual(
+    LAYOUTS.map((option) => option.value),
+    ["cards", "strip", "pill"]
+  )
 })
 
 // ── Text on a swatch ───────────────────────────────────────────────────────

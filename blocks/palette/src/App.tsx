@@ -14,11 +14,14 @@ import {
   readSettings,
   TITLE_ROW_TYPE,
   toColours,
+  sameView,
+  viewOf,
   writeSettings,
   type Colour,
-  type Layout,
   type Settings,
+  type View,
 } from "./palette"
+import { AlignPicker } from "./AlignPicker"
 import { PasteBox } from "./PasteBox"
 import { fromPlainText, fromStored, plainText, sameSegments, toNotionRichText, toStored, type Segment } from "./richText"
 import { createRow, useRows, type Row, type WriteResult } from "./rows"
@@ -66,21 +69,18 @@ export function App() {
     return stored && plainText(stored) === words ? stored : fromPlainText(words)
   }, [titleRow, savedSettings.heading])
 
-  const [pendingSettings, setPendingSettings] = useState<Settings | null>(null)
+  // How the palette is shown: everything in Settings except the heading.
+  const [pendingView, setPendingView] = useState<View | null>(null)
   const [pendingHeading, setPendingHeading] = useState<Segment[] | null>(null)
-  const layout: Layout = pendingSettings?.layout ?? savedSettings.layout
-  const showContrast = pendingSettings?.contrast ?? savedSettings.contrast
+  const view: View = pendingView ?? viewOf(savedSettings)
+  const { layout, contrast: showContrast, alignX, alignY } = view
   const heading = pendingHeading ?? savedHeading
 
   useEffect(() => {
     setPendingHeading((pending) => (pending && sameSegments(pending, savedHeading) ? null : pending))
   }, [savedHeading])
   useEffect(() => {
-    setPendingSettings((pending) =>
-      pending && pending.layout === savedSettings.layout && pending.contrast === savedSettings.contrast
-        ? null
-        : pending
-    )
+    setPendingView((pending) => (pending && sameView(pending, viewOf(savedSettings)) ? null : pending))
   }, [savedSettings])
 
   /** Run a write with a deadline, marking what it affects and showing any failure. */
@@ -97,24 +97,20 @@ export function App() {
   // shows up in the query updates that row instead of creating another.
   const titleQueue = useRef<Promise<unknown>>(Promise.resolve())
   const createdTitle = useRef<Row | null>(null)
-  const latest = useRef({ titleRow, heading, layout, showContrast })
-  latest.current = { titleRow, heading, layout, showContrast }
+  const latest = useRef({ titleRow, heading, view })
+  latest.current = { titleRow, heading, view }
 
-  function saveTitleRow(change: { heading?: Segment[]; layout?: Layout; contrast?: boolean }) {
-    if (change.heading) setPendingHeading(change.heading)
-    if (change.layout !== undefined || change.contrast !== undefined) {
-      setPendingSettings({
-        layout: change.layout ?? layout,
-        contrast: change.contrast ?? showContrast,
-      })
-    }
+  function saveTitleRow(change: { heading?: Segment[] } & Partial<View>) {
+    const { heading: newHeading, ...viewChange } = change
+    if (newHeading) setPendingHeading(newHeading)
+    if (Object.keys(viewChange).length) setPendingView({ ...view, ...viewChange })
     titleQueue.current = titleQueue.current.then(() =>
       write("title", async () => {
         const now = latest.current
-        const words = change.heading ?? now.heading
+        const words = newHeading ?? now.heading
         const settings: Settings = {
-          layout: change.layout ?? now.layout,
-          contrast: change.contrast ?? now.showContrast,
+          ...now.view,
+          ...viewChange,
           heading: words.length ? toStored(words) : undefined,
         }
         const properties: NotionPagePropertyInputMap = {
@@ -282,6 +278,12 @@ export function App() {
                     </button>
                   ))}
                 </div>
+                <AlignPicker
+                  x={alignX}
+                  y={alignY}
+                  disabled={busy === "title"}
+                  onChange={(next) => saveTitleRow({ alignX: next.x, alignY: next.y })}
+                />
                 <button
                   type="button"
                   className={`toggle-button ${showContrast ? "is-on" : ""}`}
@@ -322,7 +324,7 @@ export function App() {
       ) : null}
 
       {shown.length > 0 ? (
-        <ul className={`tiles tiles-${layout}`}>
+        <ul className={`tiles tiles-${layout} align-x-${alignX} align-y-${alignY}`}>
           {shown.map((colour) => (
             <Swatch
               key={colour.id}
