@@ -945,6 +945,7 @@
 .notice-error {
   color: var(--content-primary);
   background: var(--bg-muted);
+}
 
 /* ── The heading ──────────────────────────────────────────────────────── */
 
