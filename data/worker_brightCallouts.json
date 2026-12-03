@@ -1,0 +1,28 @@
+{
+  "type": "worker",
+  "key": "worker_brightCallouts",
+  "name": "Bright up callouts",
+  "schema": {
+    "text": {
+      "name": "Text",
+      "type": "title"
+    },
+    "content": {
+      "name": "Content",
+      "type": "rich_text"
+    },
+    "icon": {
+      "name": "Icon",
+      "type": "rich_text"
+    },
+    "colour": {
+      "name": "Colour",
+      "type": "rich_text"
+    },
+    "block": {
+      "name": "Block ID",
+      "type": "rich_text"
+    }
+  },
+  "rows": []
+}

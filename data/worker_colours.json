@@ -1,0 +1,31 @@
+{
+  "type": "worker",
+  "name": "Colours",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "hex": {
+      "name": "Hex",
+      "type": "rich_text"
+    },
+    "position": {
+      "name": "Position",
+      "type": "number"
+    },
+    "role": {
+      "name": "Role",
+      "type": "rich_text"
+    },
+    "notes": {
+      "name": "Notes",
+      "type": "rich_text"
+    },
+    "kind": {
+      "name": "Row type",
+      "type": "select"
+    }
+  },
+  "rows": []
+}

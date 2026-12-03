@@ -1,12 +1,7 @@
-import {
-  pages,
-  type NotionPageId,
-  type NotionPagePropertyInputMap,
-  type NotionPagePropertyWriteMap,
-  type NotionPropertyOption,
-} from "@notionhq/custom-blocks"
-import { useDataSource } from "@notionhq/custom-blocks/react"
+import type { NotionPropertyOption } from "@notionhq/custom-blocks"
+import type { NotionPagePropertyInputMap } from "@notionhq/custom-blocks/pages"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { createRow, useRows, useSchemasByKey, type Row, type WriteResult } from "./rows"
 import { InlineText } from "./InlineText"
 import { fromPlainText, fromStored, plainText, sameSegments, toNotionRichText, toStored, type Segment } from "./richText"
 import { StatusMenu } from "./StatusMenu"
@@ -28,9 +23,6 @@ import { usePopoverSpace } from "./usePopoverSpace"
 const DATA_SOURCE_KEY = "steps"
 const PAGE_SIZE = 25
 const MAX_ROWS = 999
-
-/** A write result from either the per-row helper or the `pages` API. */
-type WriteResult = { status: "success" } | { status: "error"; error: { message: string } }
 
 /**
  * How long to wait for the host to answer a write before giving up on it.
@@ -59,8 +51,8 @@ export function App() {
   const [menuNode, setMenuNode] = useState<HTMLDivElement | null>(null)
   usePopoverSpace(root, statusMenu ? menuNode : null)
 
-  const query = useDataSource(DATA_SOURCE_KEY, { limit })
-  const { items, propertySchemasByKey, propertyIdsByKey, isLoading, hasMore, error } = query
+  const { rows: items, propertyIdsByKey, isLoading, hasMore, error } = useRows(DATA_SOURCE_KEY, { limit })
+  const propertySchemasByKey = useSchemasByKey(DATA_SOURCE_KEY)
 
   const options = useMemo(
     () => statusOptions(propertySchemasByKey.status),
@@ -235,19 +227,16 @@ export function App() {
   /** A new step has nothing to read, so it opens straight into its edit form. */
   function addStep() {
     void write("new", async () => {
-      const result = await pages.create({
-        parent: { type: "data_source_key", key: DATA_SOURCE_KEY },
-        properties: {
-          title: {
-            type: "title",
-            title: [{ type: "text", text: { content: "New step" } }],
-          },
-          position: { type: "number", number: nextPosition(steps) },
+      const result = await createRow(DATA_SOURCE_KEY, {
+        title: {
+          type: "title",
+          title: [{ type: "text", text: { content: "New step" } }],
         },
+        position: { type: "number", number: nextPosition(steps) },
       })
       if (result.status === "success") {
-        setExpanded((current) => new Set(current).add(result.page.id))
-        setEditingId(result.page.id)
+        setExpanded((current) => new Set(current).add(result.row.id))
+        setEditingId(result.row.id)
       }
       return result
     })
@@ -273,7 +262,7 @@ export function App() {
   // Heading writes run one at a time, and a second one made before the new row
   // shows up in the query updates that row instead of creating another.
   const titleQueue = useRef<Promise<unknown>>(Promise.resolve())
-  const createdTitleId = useRef<string | null>(null)
+  const createdTitle = useRef<Row | null>(null)
   const latestTitleRow = useRef(titleRow)
   latestTitleRow.current = titleRow
 
@@ -287,21 +276,13 @@ export function App() {
         }
         const row = latestTitleRow.current
         if (row) return row.update({ properties })
-        if (createdTitleId.current) {
-          return pages.update({
-            pageId: createdTitleId.current as NotionPageId,
-            properties: byPropertyId(properties, propertyIdsByKey),
-          })
-        }
-        const created = await pages.create({
-          parent: { type: "data_source_key", key: DATA_SOURCE_KEY },
-          properties: {
-            ...properties,
-            kind: { type: "select", select: { name: TITLE_ROW_TYPE } },
-            position: { type: "number", number: 0 },
-          },
+        if (createdTitle.current) return createdTitle.current.update({ properties })
+        const created = await createRow(DATA_SOURCE_KEY, {
+          ...properties,
+          kind: { type: "select", select: { name: TITLE_ROW_TYPE } },
+          position: { type: "number", number: 0 },
         })
-        if (created.status === "success") createdTitleId.current = created.page.id
+        if (created.status === "success") createdTitle.current = created.row
         return created
       })
     )
@@ -465,17 +446,4 @@ export function App() {
       </div>
     </main>
   )
-}
-
-/** `pages.update` takes raw property IDs, each repeated in its value. */
-function byPropertyId(
-  properties: NotionPagePropertyInputMap,
-  ids: Record<string, string | undefined>
-): NotionPagePropertyWriteMap {
-  const written: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(properties)) {
-    const id = ids[key]
-    if (id) written[id] = { ...value, id }
-  }
-  return written as NotionPagePropertyWriteMap
 }

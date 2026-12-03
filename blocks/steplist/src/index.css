@@ -5,6 +5,9 @@
  */
 
 #root {
+  /* Inter, bundled with the block (the sandbox can't load web fonts). Notion
+     uses its own build of Inter, which isn't available, so this is the nearest. */
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
   font-family: var(--font-sans);
   color: var(--content-primary);
   background: var(--bg-base);
@@ -150,10 +153,21 @@
   column-gap: var(--spacing-8);
 }
 
+/*
+ * The bullet is centred on the step's header row, not pinned to its top. The
+ * header is 28px tall (20px line plus 4px padding above and below), so its
+ * title sits centred 14px down; a 20px bullet at the top would centre 10px down
+ * and read 4px high. The rail's top padding makes up the difference.
+ */
+.step {
+  --bullet-offset: calc((var(--spacing-28) - var(--spacing-20)) / 2);
+}
+
 .rail {
   display: flex;
   flex-direction: column;
   align-items: center;
+  padding-top: var(--bullet-offset);
 }
 
 /* The numbered circle. Its fill is what carries the step's status. */
@@ -177,12 +191,15 @@
     color 120ms ease;
 }
 
-/* The line joining one bullet to the next. */
+/*
+ * The line joining one bullet to the next. It runs on past the bottom of its
+ * step by the next bullet's offset, so it still meets that bullet with no gap.
+ */
 .connector {
   flex: 1 1 auto;
   width: 1px;
   min-height: var(--spacing-4);
-  margin: 0;
+  margin: 0 0 calc(var(--bullet-offset) * -1);
   border-radius: 0;
   background: var(--border-primary);
 }

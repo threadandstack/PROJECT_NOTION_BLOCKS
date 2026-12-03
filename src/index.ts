@@ -29,6 +29,8 @@ worker.customBlock("timeline", {
   command: "npx vite build",
   output: "dist",
   version: 1,
+  // Read, add, edit and remove steps. Each viewer approves this once.
+  grants: [{ action: "page", resource: "data_source:steps" }],
   dataSources: {
     steps: {
       name: "Steps",
@@ -93,6 +95,12 @@ worker.customBlock("tiltingCallout", {
   command: "npx vite build",
   output: "dist",
   version: 1,
+  // Read its row, create it on first save, and update it. Never archives.
+  grants: [
+    { action: "page.read", resource: "data_source:callouts" },
+    { action: "page.insert", resource: "data_source:callouts" },
+    { action: "page.update", resource: "data_source:callouts" },
+  ],
   dataSources: {
     callouts: {
       name: "Callouts",
@@ -127,6 +135,131 @@ worker.customBlock("tiltingCallout", {
         block: {
           name: "Block ID",
           description: "Set by the block to link the row to the callout it belongs to. Don't edit.",
+          type: "rich_text",
+        },
+      },
+    },
+  },
+})
+
+// ─── Palette ────────────────────────────────────────────────────────────────
+//
+// A colour palette defined from hex codes. One Colours database is one palette:
+// each colour is a row, and one row whose Row type is "Title" holds the
+// palette's heading and layout. To show the same palette on another page,
+// insert the block there and bind it to the same database.
+//
+// Colours pasted without a name are named from a bundled copy of the open
+// Color Name List, so the block needs no network access.
+worker.customBlock("palette", {
+  name: "Palette",
+  description:
+    "A colour palette from hex codes. Paste codes to add colours, click a swatch to copy it, and check contrast at a glance.",
+  icon: { type: "emoji", emoji: "🎨" },
+  slashCommand: "palette",
+  path: "./blocks/palette",
+  command: "npx vite build",
+  output: "dist",
+  version: 1,
+  // Read, add, edit and remove colours. Each viewer approves this once.
+  grants: [{ action: "page", resource: "data_source:colours" }],
+  dataSources: {
+    colours: {
+      name: "Colours",
+      description: "One row per colour, in order, plus one Title row for the palette's heading.",
+      icon: { type: "emoji", emoji: "🎨" },
+      properties: {
+        name: {
+          name: "Name",
+          description: "The colour's name. On the Title row, the palette's heading.",
+          type: "title",
+        },
+        hex: {
+          name: "Hex",
+          description: "The colour as #RRGGBB. The block always saves it in this form.",
+          type: "rich_text",
+        },
+        position: {
+          name: "Position",
+          description: "Order. Lower numbers come first; rows without one go last.",
+          type: "number",
+        },
+        // Text rather than Select: the bridge silently drops a select value
+        // that isn't already an option, so free-typed roles would vanish.
+        role: {
+          name: "Role",
+          description: "Optional: Primary, Accent, Background and so on.",
+          type: "rich_text",
+        },
+        notes: {
+          name: "Notes",
+          description:
+            "Optional usage note, shown in the swatch's menu. On the Title row the block keeps its settings here; don't edit that one.",
+          type: "rich_text",
+        },
+        kind: {
+          name: "Row type",
+          description: "Colour for a colour. Set by the block to \"Title\" on the row that holds the heading.",
+          type: "select",
+        },
+      },
+    },
+  },
+})
+
+// ─── Bright up callout ──────────────────────────────────────────────────────
+//
+// A card in any colour: a pale tint at rest, filled with the colour on hover.
+// Content edits like a Notion callout (headings, lists, to-dos, formatting).
+// Each card is one row of the Bright up callouts database, matched by Block ID.
+worker.customBlock("brightUpCallout", {
+  name: "Bright up callout",
+  description:
+    "A callout in any colour that rests as a soft tint and fills with the colour on hover. Edits like a Notion callout.",
+  icon: { type: "emoji", emoji: "✨" },
+  slashCommand: "bright-up-callout",
+  path: "./blocks/bright-up-callout",
+  command: "npx vite build",
+  output: "dist",
+  version: 1,
+  // Read its row, create it on first save, and update it. Never archives.
+  grants: [
+    { action: "page.read", resource: "data_source:brightCallouts" },
+    { action: "page.insert", resource: "data_source:brightCallouts" },
+    { action: "page.update", resource: "data_source:brightCallouts" },
+  ],
+  dataSources: {
+    brightCallouts: {
+      name: "Bright up callouts",
+      description:
+        "One row per Bright up callout. Rows are created by the block; each is matched to its block by Block ID.",
+      icon: { type: "emoji", emoji: "✨" },
+      properties: {
+        text: {
+          name: "Text",
+          description: "The card's words, as plain text, one line per line.",
+          type: "title",
+        },
+        // The bridge drops formatting, so the lines and their formatting travel as JSON.
+        content: {
+          name: "Content",
+          description:
+            "Set by the block: the card's lines (headings, lists, to-dos) with their formatting. Safe to hide; don't edit.",
+          type: "rich_text",
+        },
+        icon: {
+          name: "Icon",
+          description: "A single emoji shown beside the content. Leave empty for no icon.",
+          type: "rich_text",
+        },
+        colour: {
+          name: "Colour",
+          description: "The card's colour as a hex code, such as #337EA9.",
+          type: "rich_text",
+        },
+        block: {
+          name: "Block ID",
+          description: "Set by the block to link the row to the card it belongs to. Don't edit.",
           type: "rich_text",
         },
       },

@@ -1,12 +1,7 @@
-import {
-  pages,
-  type NotionDataSourcePage,
-  type NotionPageId,
-  type NotionPagePropertyInputMap,
-  type NotionPagePropertyWriteMap,
-} from "@notionhq/custom-blocks"
-import { useBlockId, useDataSource } from "@notionhq/custom-blocks/react"
+import { getInstance } from "@notionhq/custom-blocks"
+import type { NotionPagePropertyInputMap } from "@notionhq/custom-blocks/pages"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { createRow, useRows, type Row, type WriteResult } from "./rows"
 import {
   fromPlainText,
   sameSegments,
@@ -22,9 +17,6 @@ import { TiltSurface } from "./TiltSurface"
 import { usePopoverSpace } from "./usePopoverSpace"
 
 const DATA_SOURCE_KEY = "callouts"
-
-/** A write result from either the per-row helper or the `pages` API. */
-type WriteResult = { status: "success" } | { status: "error"; error: { message: string } }
 
 /**
  * How long to wait for the host to answer a write before giving up on it. The
@@ -47,7 +39,10 @@ type Look = { segments: Segment[]; icon: string; colour: CalloutColour }
  * it, click the icon to change the icon or colour. Hovering only ever tilts it.
  */
 export function App() {
-  const blockId = useBlockId()
+  const blockId = useMemo(() => {
+    const instance = getInstance()
+    return instance.type === "view" ? instance.viewId : instance.blockId
+  }, [])
   const [container, setContainer] = useState<HTMLElement | null>(null)
   const [editingText, setEditingText] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -62,11 +57,10 @@ export function App() {
   // Two people saving a brand new callout at the same moment could each create
   // a row. Fetching a few and picking by ID means every viewer settles on the
   // same one.
-  const query = useDataSource(DATA_SOURCE_KEY, {
+  const { rows: items, propertyIdsByKey, isLoading, error } = useRows(DATA_SOURCE_KEY, {
     filter: { key: "block", rich_text: { equals: blockId } },
     limit: 5,
   })
-  const { items, propertyIdsByKey, isLoading, error } = query
   const callout = useMemo(() => toCallout(pickRow(items)), [items])
   const look: Look = {
     segments: pending.segments ?? callout.segments,
@@ -88,7 +82,7 @@ export function App() {
   // Writes run one at a time. The first creates the row; later ones, even if
   // they start before the new row appears in the query, update that same row.
   const queue = useRef<Promise<unknown>>(Promise.resolve())
-  const createdId = useRef<string | null>(null)
+  const created = useRef<Row | null>(null)
   const latest = useRef({ callout, look, propertyIdsByKey })
   latest.current = { callout, look, propertyIdsByKey }
 
@@ -99,25 +93,18 @@ export function App() {
 
       queue.current = queue.current.then(async () => {
         const { callout: saved, look: shown, propertyIdsByKey: ids } = latest.current
-        const row = saved.row
-        const rowId = row?.id ?? createdId.current
+        const row = saved.row ?? created.current
         const all = { ...shown, ...change }
-        const properties = toProperties(rowId ? change : all, ids.formatted !== undefined)
+        const properties = toProperties(row ? change : all, ids.formatted !== undefined)
 
         const result = await withTimeout(async (): Promise<WriteResult> => {
           if (row) return row.update({ properties })
-          if (rowId) {
-            return pages.update({ pageId: rowId as NotionPageId, properties: byPropertyId(properties, ids) })
-          }
-          const created = await pages.create({
-            parent: { type: "data_source_key", key: DATA_SOURCE_KEY },
-            properties: {
-              ...properties,
-              block: { type: "rich_text", rich_text: [{ type: "text", text: { content: blockId } }] },
-            },
+          const made = await createRow(DATA_SOURCE_KEY, {
+            ...properties,
+            block: { type: "rich_text", rich_text: [{ type: "text", text: { content: blockId } }] },
           })
-          if (created.status === "success") createdId.current = created.page.id
-          return created
+          if (made.status === "success") created.current = made.row
+          return made
         })
         if (result.status === "error") setWriteError(result.error.message)
       })
@@ -194,7 +181,7 @@ export function App() {
   )
 }
 
-function pickRow(rows: NotionDataSourcePage[]): NotionDataSourcePage | undefined {
+function pickRow(rows: Row[]): Row | undefined {
   return [...rows].sort((a, b) => a.id.localeCompare(b.id))[0]
 }
 
@@ -216,19 +203,6 @@ function toProperties(change: Partial<Look>, canFormat: boolean): NotionPageProp
   if (change.icon !== undefined) properties.icon = { type: "rich_text", rich_text: plainRichText(change.icon) }
   if (change.colour !== undefined) properties.colour = { type: "rich_text", rich_text: plainRichText(change.colour) }
   return properties
-}
-
-/** `pages.update` takes raw property IDs, each repeated in its value. */
-function byPropertyId(
-  properties: NotionPagePropertyInputMap,
-  ids: Record<string, string | undefined>
-): NotionPagePropertyWriteMap {
-  const written: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(properties)) {
-    const id = ids[key]
-    if (id) written[id] = { ...value, id }
-  }
-  return written as NotionPagePropertyWriteMap
 }
 
 async function withTimeout(run: () => Promise<WriteResult>): Promise<WriteResult> {

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "check": "tsc --noEmit && tsc -p blocks/steplist/tsconfig.json --noEmit && tsc -p blocks/tilting-callout/tsconfig.json --noEmit",
+    "check": "tsc --noEmit && tsc -p blocks/steplist/tsconfig.json --noEmit && tsc -p blocks/tilting-callout/tsconfig.json --noEmit && tsc -p blocks/palette/tsconfig.json --noEmit && tsc -p blocks/bright-up-callout/tsconfig.json --noEmit",
     "test": "node --test test/*.test.mjs",
     "dev": "ntn workers customblocks dev"
   },
@@ -14,7 +14,7 @@
     "npm": ">=10.9.2"
   },
   "devDependencies": {
-    "@notionhq/custom-blocks-dev-shell": "^0.1.16",
+    "@notionhq/custom-blocks-dev-shell": "^0.4.4",
     "@types/node": "^22.9.0",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
@@ -23,8 +23,10 @@
     "vite": "^8.1.5"
   },
   "dependencies": {
-    "@notionhq/custom-blocks": "^0.1.13",
-    "@notionhq/workers": ">=0.0.0",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@notionhq/custom-blocks": "^0.7.0",
+    "@notionhq/workers": "^0.9.9",
+    "color-name-list": "^14.86.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   }
