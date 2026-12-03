@@ -13,6 +13,7 @@ import {
   normaliseHex,
   NOTION_PRESETS,
   readableOn,
+  tintedInk,
 } from "../blocks/bright-up-callout/src/cardColour.ts"
 import {
   docHasMark,
@@ -21,6 +22,7 @@ import {
   editDoc,
   emptyDoc,
   formatRange,
+  insertLines,
   fromPlainDoc,
   fromStoredDoc,
   line,
@@ -29,12 +31,17 @@ import {
   numberFor,
   SEP,
   setType,
+  setTypes,
+  sharedType,
+  sliceDoc,
   shortcutFor,
   toggleChecked,
   toStoredDoc,
 } from "../blocks/bright-up-callout/src/doc.ts"
 import { isEmoji, normaliseIcon, toCard, toProperties } from "../blocks/bright-up-callout/src/card.ts"
 import { toggleMark } from "../blocks/bright-up-callout/src/richText.ts"
+import { linesFromHtml, linesFromText } from "../blocks/bright-up-callout/src/pasteContent.ts"
+import { matchOptions } from "../blocks/bright-up-callout/src/lineOptions.ts"
 
 const SRC = new URL("../blocks/bright-up-callout/src/", import.meta.url)
 
@@ -265,4 +272,118 @@ test("reduced motion keeps the colour change but drops the grow", async () => {
   const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"))
   assert.match(reduced, /transform: none/)
   assert.match(reduced, /background-color 150ms/)
+})
+
+// ─── Filled text, tinted like the palette's swatch labels ───────────────────
+
+test("filled text is a tint of the card's colour, and still passes AA", () => {
+  const lilac = tintedInk("#D7C0D0")
+  const navy = tintedInk("#1B2A6B")
+  assert.notEqual(lilac, "#191919", "a dark purple, not near-black")
+  assert.notEqual(navy, "#FFFFFF", "a pale blue, not white")
+  assert.ok(contrastRatio(lilac, "#D7C0D0") >= AA_BODY)
+  assert.ok(contrastRatio(navy, "#1B2A6B") >= AA_BODY)
+})
+
+// ─── Turn into, the / menu and moving lines ─────────────────────────────────
+
+test("Turn into changes every line the selection touches", () => {
+  const doc = [line("p", "ab"), line("bullet", "cd"), line("p", "ef")]
+  const turned = setTypes(doc, { start: 1, end: 4 }, "h2")
+  assert.deepEqual(types(turned), ["h2", "h2", "p"])
+  assert.equal(sharedType(turned, { start: 0, end: 4 }), "h2")
+  assert.equal(sharedType(doc, { start: 0, end: 4 }), null)
+})
+
+test("the / menu matches as Notion does", () => {
+  assert.deepEqual(matchOptions("h2").map((option) => option.type), ["h2"])
+  assert.deepEqual(matchOptions("head").map((option) => option.type), ["h1", "h2", "h3"])
+  assert.deepEqual(matchOptions("todo").map((option) => option.type), ["todo"])
+  assert.equal(matchOptions("").length, 7)
+  assert.equal(matchOptions("zzz").length, 0)
+})
+
+test("pasted lines join the text around the caret", () => {
+  const doc = [line("p", "Hello world")]
+  const { doc: pasted, caret } = insertLines(doc, 6, 6, [line("p", "big"), line("bullet", "new ")])
+  assert.deepEqual(texts(pasted), ["Hello big", "new world"])
+  assert.deepEqual(types(pasted), ["p", "bullet"])
+  assert.equal(caret, 14)
+})
+
+test("blocks pasted at either end of a line go in as lines of their own", () => {
+  const doc = [line("bullet", "Item"), line("p", "next")]
+  const end = insertLines(doc, 4, 4, [line("h3", "Heading")])
+  assert.deepEqual(texts(end.doc), ["Item", "Heading", "next"])
+  assert.deepEqual(types(end.doc), ["bullet", "h3", "p"])
+  assert.equal(end.caret, 12)
+  const start = insertLines(doc, 5, 5, [line("bullet", "a"), line("bullet", "b")])
+  assert.deepEqual(texts(start.doc), ["Item", "a", "b", "next"])
+  const words = insertLines(doc, 4, 4, [line("p", " more")])
+  assert.deepEqual(texts(words.doc), ["Item more", "next"], "plain words still join the line")
+})
+
+test("a pasted heading takes over an empty line, but plain words keep a heading", () => {
+  const empty = insertLines([line("p", "")], 0, 0, [line("h2", "Title")]).doc
+  assert.deepEqual(types(empty), ["h2"])
+  const intoHeading = insertLines([line("h1", "")], 0, 0, [line("p", "words")]).doc
+  assert.deepEqual(types(intoHeading), ["h1"])
+})
+
+test("a drag within the card moves its lines with their types", () => {
+  const doc = [line("h2", "Title"), line("bullet", "one"), line("p", "end")]
+  const lines = sliceDoc(doc, { start: 6, end: 9 })
+  assert.deepEqual(types(lines), ["bullet"])
+  assert.deepEqual(texts(lines), ["one"])
+})
+
+// ─── Reading pasted and dropped content ─────────────────────────────────────
+
+const el = (tag, attrs = {}, ...children) => ({
+  nodeType: 1,
+  nodeName: tag.toUpperCase(),
+  nodeValue: null,
+  childNodes: children.map((child) => (typeof child === "string" ? { nodeType: 3, nodeName: "#text", nodeValue: child, childNodes: [] } : child)),
+  getAttribute: (name) => (name in attrs ? attrs[name] : null),
+})
+
+test("HTML from Notion keeps headings, lists, to-dos and marks, and drops colours", () => {
+  const body = el(
+    "body",
+    {},
+    el("h2", {}, "Launch"),
+    el("p", {}, "Before ", el("strong", {}, "Friday"), " see ", el("a", { href: "https://example.com" }, "notes")),
+    el("ul", {}, el("li", {}, "Copy"), el("li", {}, el("div", {}, "Contrast"))),
+    el("ol", {}, el("li", {}, "First")),
+    el("ul", { class: "to-do-list" }, el("li", {}, el("div", { class: "checkbox checkbox-on" }), el("span", {}, "Ship"))),
+    el("p", {}, el("span", { style: "color: rgb(212, 76, 71); font-weight: 600" }, "Red bold"))
+  )
+  const lines = linesFromHtml(body)
+  assert.deepEqual(types(lines), ["h2", "p", "bullet", "bullet", "number", "todo", "p"])
+  assert.deepEqual(texts(lines), ["Launch", "Before Friday see notes", "Copy", "Contrast", "First", "Ship", "Red bold"])
+  assert.equal(lines[5].checked, true)
+  const runs = lines[1].segments
+  assert.ok(runs.some((run) => run.text === "Friday" && run.bold))
+  assert.ok(runs.some((run) => run.text === "notes" && run.href === "https://example.com"))
+  assert.ok(lines[6].segments.every((run) => run.bold && run.colour === "default"), "bold kept, colour dropped")
+})
+
+test("content copied from another card keeps its lines", () => {
+  const body = el(
+    "body",
+    {},
+    el("div", { class: "line line-h3" }, "Heading"),
+    el("div", { class: "line line-todo", "data-checked": "true" }, el("span", { class: "rt-bold" }, "Done"))
+  )
+  const lines = linesFromHtml(body)
+  assert.deepEqual(types(lines), ["h3", "todo"])
+  assert.equal(lines[1].checked, true)
+  assert.equal(lines[1].segments[0].bold, true)
+})
+
+test("plain text from Notion is read as Markdown", () => {
+  const lines = linesFromText("# Big\n## Medium\n- item\n1. first\n- [x] done\n[] open\nplain")
+  assert.deepEqual(types(lines), ["h1", "h2", "bullet", "number", "todo", "todo", "p"])
+  assert.deepEqual(texts(lines), ["Big", "Medium", "item", "first", "done", "open", "plain"])
+  assert.deepEqual(lines.map((item) => item.checked), [false, false, false, false, true, false, false])
 })

@@ -189,7 +189,7 @@ export type CardColours = {
   ink: string
   /** The card's background on hover or focus: the colour itself. */
   fill: string
-  /** Text on the filled card. */
+  /** Text on the filled card: a tint of the colour that passes AA on it. */
   fillInk: string
 }
 
@@ -209,10 +209,29 @@ export function fillFor(hex: string): string {
   return "#000000"
 }
 
+/**
+ * Text on the filled card, tinted with the card's own colour, as the palette
+ * block labels its swatches: a pale red on a red card, a deep purple on a
+ * lilac one. It goes lighter where white reads best and darker where
+ * near-black does, keeping the hue, and stops at the most tinted shade that
+ * still passes AA for body text.
+ */
+export function tintedInk(fill: string): string {
+  const base = rgbToHsl(hexToRgb(fill))
+  const lighter = filledText(fill) === "#FFFFFF"
+  let best = filledText(fill)
+  for (let step = 0; step <= 60; step++) {
+    const candidate = hslToHex({ h: base.h, s: Math.min(base.s, 85), l: lighter ? 100 - step : step })
+    if (contrastRatio(candidate, fill) < AA_BODY) break
+    best = candidate
+  }
+  return best
+}
+
 /** Everything the card needs, worked out from one hex and the page's theme. */
 export function cardColours(colour: string, theme: Theme): CardColours {
   const chosen = normaliseHex(colour) ?? DEFAULT_COLOUR
   const tint = mix(chosen, PAGE_BACKGROUND[theme], TINT_STRENGTH[theme])
   const fill = fillFor(chosen)
-  return { tint, ink: readableOn(chosen, tint), fill, fillInk: filledText(fill) }
+  return { tint, ink: readableOn(chosen, tint), fill, fillInk: tintedInk(fill) }
 }

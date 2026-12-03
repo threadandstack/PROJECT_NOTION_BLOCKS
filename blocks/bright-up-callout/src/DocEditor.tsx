@@ -3,24 +3,32 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { createPortal } from "react-dom"
 import {
   docHasMark,
+  docPlainText,
   docSharedValue,
   editDoc,
   formatRange,
+  insertLines,
   lineStarts,
   lineText,
   locate,
   sameDoc,
   SEP,
   setType,
+  setTypes,
+  sharedType,
   shortcutFor,
+  sliceDoc,
   toggleChecked,
   type Doc,
+  type Line,
   type LineType,
   type Offsets,
 } from "./doc"
 import { docOffsetOf, readDoc, readDocSelection, renderDoc, writeDocSelection } from "./docDom"
 import { selectionBox } from "./editorDom"
 import { FormatToolbar, type Panel, type ToolbarState } from "./FormatToolbar"
+import { LineTypeIcon, matchOptions } from "./lineTypes"
+import { linesFromHtml, linesFromText, type PasteNode } from "./pasteContent"
 import { applyStyle, clearFormatting, toggleMark, type Mark } from "./richText"
 import { usePopoverSpace } from "./usePopoverSpace"
 
@@ -39,7 +47,12 @@ type DocEditorProps = {
 
 type Snapshot = { doc: Doc; selection: Offsets }
 
-type Menu = ToolbarState & { anchor: { left: number; top: number }; selection: Offsets; startWith: Panel }
+type Menu = ToolbarState & {
+  anchor: { left: number; top: number }
+  selection: Offsets
+  startWith: Panel
+  lineType: LineType | null
+}
 
 const MARK_KEYS: Record<string, Mark> = { b: "bold", i: "italic", u: "underline", e: "code" }
 
@@ -72,6 +85,18 @@ export function DocEditor({ doc, placeholder, editable, container, onCommit, onE
   const [menu, setMenu] = useState<Menu | null>(null)
   const [menuNode, setMenuNode] = useState<HTMLDivElement | null>(null)
   const [empty, setEmpty] = useState(false)
+  // The / menu: where the slash is (flat offset), what's been typed after it, and the highlighted option.
+  const [slash, setSlashState] = useState<Slash | null>(null)
+  const slashRef = useRef<Slash | null>(null)
+  const [slashNode, setSlashNode] = useState<HTMLDivElement | null>(null)
+  const setSlash = useCallback((next: Slash | null) => {
+    slashRef.current = next
+    setSlashState(next)
+  }, [])
+  // Text dragged from inside the card, so a drop moves it rather than copying it.
+  const dragSource = useRef<Offsets | null>(null)
+
+  usePopoverSpace(container, slash ? slashNode : null)
   const menuKey = useRef(0)
 
   usePopoverSpace(container, menu ? menuNode : null)
@@ -112,6 +137,7 @@ export function DocEditor({ doc, placeholder, editable, container, onCommit, onE
         },
         colour: docSharedValue(current, selection, "colour"),
         href: docSharedValue(current, selection, "href"),
+        lineType: sharedType(current, selection),
       }
     },
     [container]
@@ -136,8 +162,24 @@ export function DocEditor({ doc, placeholder, editable, container, onCommit, onE
       draw(next)
       writeDocSelection(node, next, selection)
       setMenu((open) => (open ? describe(selection) : open))
+
+      // Keep the / menu's query in step with what's typed after the slash; close
+      // it once the slash is gone, the caret leaves, or a space finds nothing.
+      const open = slashRef.current
+      if (open) {
+        const flat = docPlainText(next)
+        const query = flat.slice(open.at + 1, selection.start)
+        const gone =
+          selection.start !== selection.end ||
+          flat[open.at] !== "/" ||
+          selection.start <= open.at ||
+          /\n/.test(query) ||
+          query.length > 24 ||
+          (/\s$/.test(query) && matchOptions(query).length === 0)
+        setSlash(gone ? null : { ...open, query, active: open.query === query ? open.active : 0 })
+      }
     },
-    [describe, draw]
+    [describe, draw, setSlash]
   )
 
   const restore = useCallback(
@@ -189,10 +231,12 @@ export function DocEditor({ doc, placeholder, editable, container, onCommit, onE
       const here = current[at.line]
       const lineStart = lineStarts(current)[at.line]
 
-      // `#`, `-`, `1.` or `[]` then a space at the start of a line changes the line's type.
+      // `#`, `-`, `1.` or `[]` then a space at the start of a line changes the
+      // line's type, whatever it was (so `###` turns a heading 1 into a heading 3).
       if (type === "insertText" && event.data === " " && collapsed) {
         const shortcut = shortcutFor(lineText(here).slice(0, at.offset))
-        if (shortcut && here.type === "p") {
+        if (shortcut && shortcut !== here.type) {
+          setSlash(null)
           const trimmed = editDoc(current, lineStart, range.start, "")
           change(setType(trimmed, at.line, shortcut), { start: lineStart, end: lineStart })
           return
@@ -211,12 +255,18 @@ export function DocEditor({ doc, placeholder, editable, container, onCommit, onE
         return
       }
 
+      // Pasted content keeps its headings, lists, to-dos and marks, in the card's colours.
+      if (type === "insertFromPaste" || type === "insertFromDrop") {
+        const lines = readTransfer(event.dataTransfer)
+        if (!lines) return
+        const placed = insertLines(current, range.start, range.end, lines)
+        change(placed.doc, { start: placed.caret, end: placed.caret })
+        return
+      }
+
       let text: string | null = null
       if (type === "insertText" || type === "insertReplacementText") {
         text = event.data ?? event.dataTransfer?.getData("text/plain") ?? ""
-      } else if (type === "insertFromPaste" || type === "insertFromDrop") {
-        // Pasted lines become lines.
-        text = (event.dataTransfer?.getData("text/plain") ?? "").replace(/\r\n?/g, "\n").split("\n").join(SEP)
       } else if (type === "insertParagraph") {
         text = SEP
       } else if (type === "insertLineBreak") {
@@ -233,8 +283,74 @@ export function DocEditor({ doc, placeholder, editable, container, onCommit, onE
 
       const next = editDoc(current, range.start, range.end, text)
       const caret = range.start + text.length
+      // A slash at the start of a line or after a space opens the / menu, as in Notion.
+      const before = range.start === 0 ? "" : docPlainText(current)[range.start - 1]
+      if (type === "insertText" && text === "/" && collapsed && (!before || /\s/.test(before))) {
+        const box = container ? selectionBox(container) : null
+        setSlash({ at: range.start, query: "", active: 0, anchor: box ? { left: box.left, top: box.bottom + 6 } : null })
+      }
       change(next, { start: caret, end: caret }, type === "insertText" ? "typing" : "other")
+      if (slashRef.current?.at === range.start && !slashRef.current.anchor && container) {
+        const box = selectionBox(container)
+        if (box) setSlash({ ...slashRef.current, anchor: { left: box.left, top: box.bottom + 6 } })
+      }
     }
+
+    // Dropping text or blocks dragged in from the page (or moved within the
+    // card) is handled here rather than left to the browser, which would
+    // insert its own markup. The drop lands where the pointer is.
+    function onDragStart() {
+      if (!node) return
+      const selection = readDocSelection(node, model.current)
+      dragSource.current = selection && selection.start !== selection.end ? selection : null
+    }
+
+    function onDragOver(event: DragEvent) {
+      event.preventDefault()
+      if (event.dataTransfer) event.dataTransfer.dropEffect = dragSource.current ? "move" : "copy"
+    }
+
+    function onDrop(event: DragEvent) {
+      if (!node) return
+      event.preventDefault()
+      const source = dragSource.current
+      dragSource.current = null
+      const point = caretAt(event.clientX, event.clientY)
+      let current = model.current
+      let target = point && node.contains(point.node) ? docOffsetOf(node, current, point.node, point.offset) : docPlainText(current).length
+
+      let lines: Line[] | null
+      if (source) {
+        if (target >= source.start && target <= source.end) return
+        lines = sliceDoc(current, source)
+        current = editDoc(current, source.start, source.end, "")
+        if (target > source.end) target -= source.end - source.start
+      } else {
+        lines = readTransfer(event.dataTransfer)
+      }
+      if (!lines) return
+      // Start an edit first, so the drop is saved when the card loses focus.
+      if (!editing.current) node.focus({ preventScroll: true })
+      const placed = insertLines(current, target, target, lines)
+      change(placed.doc, { start: target, end: placed.caret })
+    }
+
+    function onDragEnd() {
+      dragSource.current = null
+    }
+
+    function onPaste(event: ClipboardEvent) {
+      if (!node) return
+      const lines = readTransfer(event.clipboardData)
+      if (!lines) return
+      event.preventDefault()
+      const current = model.current
+      const selection = readDocSelection(node, current)
+      if (!selection) return
+      const placed = insertLines(current, Math.min(selection.start, selection.end), Math.max(selection.start, selection.end), lines)
+      change(placed.doc, { start: placed.caret, end: placed.caret })
+    }
+    node.addEventListener("paste", onPaste)
 
     function onCompositionEnd() {
       if (!node) return
@@ -245,11 +361,20 @@ export function DocEditor({ doc, placeholder, editable, container, onCommit, onE
 
     node.addEventListener("beforeinput", onBeforeInput)
     node.addEventListener("compositionend", onCompositionEnd)
+    node.addEventListener("dragstart", onDragStart)
+    node.addEventListener("dragover", onDragOver)
+    node.addEventListener("drop", onDrop)
+    node.addEventListener("dragend", onDragEnd)
     return () => {
       node.removeEventListener("beforeinput", onBeforeInput)
       node.removeEventListener("compositionend", onCompositionEnd)
+      node.removeEventListener("dragstart", onDragStart)
+      node.removeEventListener("dragover", onDragOver)
+      node.removeEventListener("drop", onDrop)
+      node.removeEventListener("dragend", onDragEnd)
+      node.removeEventListener("paste", onPaste)
     }
-  }, [change, restore, editable])
+  }, [change, restore, editable, container, setSlash])
 
   // The selection menu follows the selection, as Notion's does.
   useEffect(() => {
@@ -259,10 +384,15 @@ export function DocEditor({ doc, placeholder, editable, container, onCommit, onE
       if (menuNode?.contains(document.activeElement)) return
       const selection = readDocSelection(node, model.current)
       setMenu(selection && selection.start !== selection.end ? describe(selection) : null)
+      // Clicking or arrowing away from the slash closes the / menu.
+      const open = slashRef.current
+      if (open && (!selection || selection.start !== selection.end || selection.start <= open.at || selection.start > open.at + 1 + open.query.length)) {
+        setSlash(null)
+      }
     }
     document.addEventListener("selectionchange", onSelectionChange)
     return () => document.removeEventListener("selectionchange", onSelectionChange)
-  }, [describe, menuNode])
+  }, [describe, menuNode, setSlash])
 
   function format(edit: Parameters<typeof formatRange>[2]) {
     const node = root.current
@@ -271,9 +401,20 @@ export function DocEditor({ doc, placeholder, editable, container, onCommit, onE
     change(formatRange(model.current, selection, edit), selection)
   }
 
+  /** Replace the slash and its query with nothing, and turn the line into the chosen type. */
+  function pickSlash(type: LineType) {
+    const open = slashRef.current
+    if (!open) return
+    const end = open.at + 1 + open.query.length
+    const cleared = editDoc(model.current, open.at, end, "")
+    setSlash(null)
+    change(setType(cleared, locate(cleared, open.at).line, type), { start: open.at, end: open.at })
+  }
+
   function finish() {
     editing.current = false
     setMenu(null)
+    setSlash(null)
     history.current.lastTyped = 0
     onEditingChange(false)
     if (!sameDoc(model.current, doc)) onCommit(model.current)
@@ -283,6 +424,27 @@ export function DocEditor({ doc, placeholder, editable, container, onCommit, onE
     const command = event.metaKey || event.ctrlKey
     const key = event.key.toLowerCase()
     const node = root.current
+    // While the / menu is open, the arrows, Enter and Tab work it, and Esc closes it.
+    const open = slashRef.current
+    if (open) {
+      const options = matchOptions(open.query)
+      if (event.key === "Escape") {
+        event.preventDefault()
+        setSlash(null)
+        return
+      }
+      if ((event.key === "ArrowDown" || event.key === "ArrowUp") && options.length) {
+        event.preventDefault()
+        const step = event.key === "ArrowDown" ? 1 : -1
+        setSlash({ ...open, active: (open.active + step + options.length) % options.length })
+        return
+      }
+      if ((event.key === "Enter" || event.key === "Tab") && options.length) {
+        event.preventDefault()
+        pickSlash(options[Math.min(open.active, options.length - 1)].type)
+        return
+      }
+    }
     if (event.key === "Escape" || (command && event.key === "Enter")) {
       event.preventDefault()
       node?.blur()
@@ -351,7 +513,44 @@ export function DocEditor({ doc, placeholder, editable, container, onCommit, onE
   }
 
   const leaves = (next: EventTarget | null) =>
-    !(next instanceof Node) || !(root.current?.contains(next) || menuNode?.contains(next))
+    !(next instanceof Node) ||
+    !(root.current?.contains(next) || menuNode?.contains(next) || slashNode?.contains(next))
+
+  const slashOptions = slash ? matchOptions(slash.query) : []
+  const slashElement =
+    slash && container && slash.anchor
+      ? createPortal(
+          <div
+            ref={setSlashNode}
+            className="format-menu slash-menu"
+            role="listbox"
+            aria-label="Turn this line into"
+            style={{
+              left: Math.max(8, Math.min(slash.anchor.left, container.clientWidth - 248)),
+              top: slash.anchor.top,
+            }}
+          >
+            <div className="slash-heading">{slashOptions.length ? "Basic blocks" : "No results"}</div>
+            {slashOptions.map((option, index) => (
+              <button
+                key={option.type}
+                type="button"
+                role="option"
+                aria-selected={index === slash.active}
+                className={`type-option ${index === slash.active ? "is-selected" : ""}`}
+                onMouseDown={(event) => event.preventDefault()}
+                onMouseEnter={() => setSlash({ ...slash, active: index })}
+                onClick={() => pickSlash(option.type)}
+              >
+                <LineTypeIcon type={option.type} />
+                <span>{option.label}</span>
+                {option.hint ? <kbd>{option.hint}</kbd> : null}
+              </button>
+            ))}
+          </div>,
+          container
+        )
+      : null
 
   const menuElement =
     menu && container
@@ -367,6 +566,7 @@ export function DocEditor({ doc, placeholder, editable, container, onCommit, onE
             onColour={(colour) => format((runs, start, end) => applyStyle(runs, start, end, { colour }))}
             onClear={() => format(clearFormatting)}
             onLink={(href) => format((runs, start, end) => applyStyle(runs, start, end, { href: href ?? undefined }))}
+            onLineType={(type) => change(setTypes(model.current, menu.selection, type), menu.selection)}
             onDone={() => {
               const node = root.current
               if (!node) return
@@ -404,6 +604,39 @@ export function DocEditor({ doc, placeholder, editable, container, onCommit, onE
         onMouseDown={onMouseDown}
       />
       {menuElement}
+      {slashElement}
     </>
   )
+}
+
+type Slash = {
+  /** The slash's flat offset. */
+  at: number
+  query: string
+  active: number
+  anchor: { left: number; top: number } | null
+}
+
+/** Lines from a paste or drop: HTML first (it keeps headings, lists and marks), then plain text. */
+function readTransfer(data: DataTransfer | null): Line[] | null {
+  if (!data) return null
+  const html = data.getData("text/html")
+  if (html) {
+    const parsed = new DOMParser().parseFromString(html, "text/html")
+    const lines = linesFromHtml(parsed.body as unknown as PasteNode)
+    if (lines.length) return lines
+  }
+  const text = data.getData("text/plain")
+  return text ? linesFromText(text) : null
+}
+
+/** The text position under a point, in whichever form this browser offers. */
+function caretAt(x: number, y: number): { node: Node; offset: number } | null {
+  const withPosition = document as Document & {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null
+  }
+  const position = withPosition.caretPositionFromPoint?.(x, y)
+  if (position) return { node: position.offsetNode, offset: position.offset }
+  const range = document.caretRangeFromPoint?.(x, y)
+  return range ? { node: range.startContainer, offset: range.startOffset } : null
 }

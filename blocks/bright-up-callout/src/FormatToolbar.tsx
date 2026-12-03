@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import type { NotionColour, Mark } from "./richText"
 import { ColourGrid } from "./ColourGrid"
+import type { LineType } from "./doc"
+import { LINE_OPTIONS, LineTypeIcon, labelFor } from "./lineTypes"
 
 export type ToolbarState = {
   marks: Record<Mark, boolean>
@@ -22,9 +24,12 @@ type FormatToolbarProps = ToolbarState & {
   /** Open with a panel showing, e.g. the link field for ⌘K. */
   startWith?: Panel
   onBlur: (event: React.FocusEvent) => void
+  /** The selected lines' shared type (null when mixed). With onLineType, the menu offers "Turn into". */
+  lineType?: LineType | null
+  onLineType?: (type: LineType) => void
 }
 
-export type Panel = "none" | "colour" | "link"
+export type Panel = "none" | "colour" | "link" | "type"
 
 /**
  * The selection menu, drawn to match Notion's own: a white card of icon
@@ -72,6 +77,47 @@ export function FormatToolbar(props: FormatToolbarProps) {
       style={{ left, top: anchor.top }}
       onBlur={props.onBlur}
     >
+      {props.onLineType ? (
+        <button
+          type="button"
+          className={`menu-type-button ${panel === "type" ? "is-active" : ""}`}
+          aria-label={`Turn into: ${labelFor(props.lineType ?? null)}`}
+          aria-expanded={panel === "type"}
+          title="Turn into"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => setPanel(panel === "type" ? "none" : "type")}
+        >
+          {props.lineType ? <LineTypeIcon type={props.lineType} /> : null}
+          <span className="menu-type-label">{labelFor(props.lineType ?? null)}</span>
+          <svg viewBox="0 0 20 20" width="12" height="12" aria-hidden="true">
+            <path d="M6 8l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      ) : null}
+
+      {panel === "type" && props.onLineType ? (
+        <div className="menu-panel type-list" role="menu" aria-label="Turn into">
+          {LINE_OPTIONS.map((option) => (
+            <button
+              key={option.type}
+              type="button"
+              role="menuitemradio"
+              aria-checked={option.type === props.lineType}
+              className={`type-option ${option.type === props.lineType ? "is-selected" : ""}`}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                props.onLineType?.(option.type)
+                setPanel("none")
+              }}
+            >
+              <LineTypeIcon type={option.type} />
+              <span>{option.label}</span>
+              {option.hint ? <kbd>{option.hint}</kbd> : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       <div className="menu-grid">
         {button(
           "Colour",

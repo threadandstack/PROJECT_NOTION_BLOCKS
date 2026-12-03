@@ -134,6 +134,82 @@ export function setType(doc: Doc, index: number, type: LineType): Doc {
   return doc.map((item, at) => (at === index ? { ...item, type, checked: type === "todo" ? item.checked : false } : item))
 }
 
+/** Change every line a selection touches, as Notion's "Turn into" does. */
+export function setTypes(doc: Doc, { start, end }: Offsets, type: LineType): Doc {
+  const first = locate(doc, Math.min(start, end)).line
+  const last = locate(doc, Math.max(start, end)).line
+  return doc.map((item, index) =>
+    index >= first && index <= last ? { ...item, type, checked: type === "todo" ? item.checked : false } : item
+  )
+}
+
+/** The type every line in a selection shares, or null when they differ. */
+export function sharedType(doc: Doc, { start, end }: Offsets): LineType | null {
+  const first = locate(doc, Math.min(start, end)).line
+  const last = locate(doc, Math.max(start, end)).line
+  const kinds = new Set(doc.slice(first, last + 1).map((item) => item.type))
+  return kinds.size === 1 ? [...kinds][0] : null
+}
+
+/** The lines a selection covers, with their types and formatting: what a drag within the card moves. */
+export function sliceDoc(doc: Doc, { start, end }: Offsets): Line[] {
+  const from = locate(doc, Math.min(start, end))
+  const to = locate(doc, Math.max(start, end))
+  const lines: Line[] = []
+  for (let index = from.line; index <= to.line; index++) {
+    const item = doc[index]
+    const length = lineText(item).length
+    const head = index === from.line ? from.offset : 0
+    const tail = index === to.line ? to.offset : length
+    const segments = replaceRange(replaceRange(item.segments, tail, length, ""), 0, head, "")
+    lines.push({ ...item, segments })
+  }
+  return lines
+}
+
+/**
+ * Put pasted or dropped lines in place of [start, end). The first pasted line
+ * joins the text before the caret and the last joins the text after it. A
+ * pasted heading or list item keeps its type when it lands on an empty
+ * paragraph or starts a line of its own; otherwise the line keeps its type, so
+ * pasting a few words into a heading doesn't undo the heading.
+ */
+export function insertLines(doc: Doc, start: number, end: number, lines: Line[]): { doc: Doc; caret: number } {
+  if (lines.length === 0) return { doc: editDoc(doc, start, end, ""), caret: start }
+  const cleared = editDoc(doc, start, end, "")
+  const at = locate(cleared, start)
+  const here = cleared[at.line]
+  const length = lineText(here).length
+  const before = replaceRange(here.segments, at.offset, length, "")
+  const after = replaceRange(here.segments, 0, at.offset, "")
+  const inserted = lines.reduce((total, item) => total + lineText(item).length, 0) + lines.length - 1
+
+  // Whole blocks (a heading, a list item, several lines) dropped at either end
+  // of a line with text go in as lines of their own, as in Notion, rather than
+  // being joined onto that line.
+  const blocks = lines[0].type !== "p" || lines.length > 1
+  if (blocks && length > 0 && (at.offset === length || at.offset === 0)) {
+    const after = at.offset === length
+    const index = after ? at.line + 1 : at.line
+    const next = [...cleared.slice(0, index), ...lines, ...cleared.slice(index)]
+    return { doc: next, caret: after ? start + 1 + inserted : start + inserted }
+  }
+
+  const placed: Line[] = lines.map((item) => ({ ...item, segments: [...item.segments] }))
+  const head = placed[0]
+  const takesPasted = head.type !== "p" && at.offset === 0 && (here.type === "p" || length === 0)
+  placed[0] = {
+    type: takesPasted ? head.type : here.type,
+    checked: takesPasted ? head.checked : here.checked,
+    segments: merge([...before, ...head.segments]),
+  }
+  const tail = placed[placed.length - 1]
+  placed[placed.length - 1] = { ...tail, segments: merge([...tail.segments, ...after]) }
+
+  const next = [...cleared.slice(0, at.line), ...placed, ...cleared.slice(at.line + 1)]
+  return { doc: next, caret: start + inserted }
+}
+
 export function toggleChecked(doc: Doc, index: number): Doc {
   return doc.map((item, at) => (at === index && item.type === "todo" ? { ...item, checked: !item.checked } : item))
 }
