@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { isEmoji, normaliseIcon } from "./card"
 import { normaliseHex, NOTION_PRESETS } from "./cardColour"
+import { HexPicker } from "./HexPicker"
 
 /** The icons people reach for most on cards and callouts, in Notion's picker order. */
 const EMOJI = [
@@ -16,17 +17,19 @@ type SettingsMenuProps = {
   colour: string
   onIcon: (icon: string) => void
   onColour: (colour: string) => void
+  /** While dragging in the picker: show this colour on the card without saving it, or stop showing it. */
+  onPreview: (colour: string | null) => void
   onClose: () => void
   menuRef: (node: HTMLDivElement | null) => void
 }
 
 /**
- * What clicking the card's icon opens while editing: the card's colour (a hex,
- * or one of Notion's ten colours) and its icon. A preset or an emoji applies at
+ * What clicking the card's icon opens while editing: the card's colour (picked
+ * by eye, typed as a hex, or one of Notion's ten colours) and its icon. A preset or an emoji applies at
  * once; a typed hex applies on Enter or when the field is left, and only if it
  * is a real colour.
  */
-export function SettingsMenu({ icon, colour, onIcon, onColour, onClose, menuRef }: SettingsMenuProps) {
+export function SettingsMenu({ icon, colour, onIcon, onColour, onPreview, onClose, menuRef }: SettingsMenuProps) {
   const [hex, setHex] = useState(colour)
   const [typed, setTyped] = useState("")
   const [hexError, setHexError] = useState<string | null>(null)
@@ -73,6 +76,19 @@ export function SettingsMenu({ icon, colour, onIcon, onColour, onClose, menuRef 
       <div className="menu-header">
         <span className="menu-tab">Colour</span>
       </div>
+      <HexPicker
+        value={colour}
+        onPreview={(next) => {
+          setHex(next)
+          setHexError(null)
+          onPreview(next)
+        }}
+        onPick={(next) => {
+          setHex(next)
+          onPreview(null)
+          if (next !== colour) onColour(next)
+        }}
+      />
       <label className="hex-field">
         <span className="hex-preview" style={{ background: normaliseHex(hex) ?? colour }} aria-hidden="true" />
         <input

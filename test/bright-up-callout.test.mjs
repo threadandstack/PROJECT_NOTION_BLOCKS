@@ -7,6 +7,8 @@ import {
   contrastRatio,
   DEFAULT_COLOUR,
   filledText,
+  hexToHsv,
+  hsvToHex,
   mix,
   normaliseHex,
   NOTION_PRESETS,
@@ -100,6 +102,23 @@ test("filled text is white unless near-black reads better", () => {
 
 test("an unreadable or missing colour falls back to blue", () => {
   assert.equal(cardColours("nonsense", "light").fill, cardColours(DEFAULT_COLOUR, "light").fill)
+})
+
+test("the picker's colours convert to hex and back without drifting", () => {
+  assert.deepEqual(hexToHsv("#FF0000"), { h: 0, s: 100, v: 100 })
+  assert.equal(hsvToHex({ h: 120, s: 100, v: 100 }), "#00FF00")
+  assert.equal(hsvToHex({ h: 0, s: 0, v: 100 }), "#FFFFFF")
+  assert.equal(hsvToHex({ h: 200, s: 50, v: 0 }), "#000000")
+  for (const hex of [...SAMPLES, "#123456", "#ABCDEF", "#7F7F80"]) {
+    assert.equal(hsvToHex(hexToHsv(hex)), hex, hex)
+  }
+})
+
+test("the picker previews while dragging and saves once, when the drag ends", async () => {
+  const picker = await readFile(new URL("HexPicker.tsx", SRC), "utf8")
+  assert.match(picker, /onPointerMove[\s\S]{0,120}track\(/)
+  assert.match(picker, /function finish\(\)[\s\S]{0,80}onPick\(/)
+  assert.doesNotMatch(picker, /type="color"/, "the native picker looks different on every system")
 })
 
 // ─── The document ───────────────────────────────────────────────────────────

@@ -98,6 +98,37 @@ export function hslToHex({ h, s, l }: Hsl): string {
   return rgbToHex({ r: f(0) * 255, g: f(8) * 255, b: f(4) * 255 })
 }
 
+/** Hue (0–360), saturation and value (0–100): the picker's square and slider. */
+export type Hsv = { h: number; s: number; v: number }
+
+export function hexToHsv(hex: string): Hsv {
+  const { r, g, b } = hexToRgb(hex)
+  const red = r / 255
+  const green = g / 255
+  const blue = b / 255
+  const max = Math.max(red, green, blue)
+  const delta = max - Math.min(red, green, blue)
+  let h = 0
+  if (delta > 0) {
+    if (max === red) h = ((green - blue) / delta) % 6
+    else if (max === green) h = (blue - red) / delta + 2
+    else h = (red - green) / delta + 4
+    h *= 60
+    if (h < 0) h += 360
+  }
+  return { h, s: max === 0 ? 0 : (delta / max) * 100, v: max * 100 }
+}
+
+export function hsvToHex({ h, s, v }: Hsv): string {
+  const sat = Math.max(0, Math.min(100, s)) / 100
+  const val = Math.max(0, Math.min(100, v)) / 100
+  const f = (n: number) => {
+    const k = (n + ((((h % 360) + 360) % 360) / 60)) % 6
+    return val - val * sat * Math.max(0, Math.min(k, 4 - k, 1))
+  }
+  return rgbToHex({ r: f(5) * 255, g: f(3) * 255, b: f(1) * 255 })
+}
+
 function channel(value: number): number {
   const c = value / 255
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4

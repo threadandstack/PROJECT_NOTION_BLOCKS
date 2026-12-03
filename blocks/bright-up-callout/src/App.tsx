@@ -47,6 +47,8 @@ export function App() {
   // The pointer has left the frame: drop the hover state even if the browser didn't notice.
   const [pointerOut, setPointerOut] = useState(false)
   const [pending, setPending] = useState<Partial<Look>>({})
+  // A colour being dragged in the picker: shown on the card, not yet saved.
+  const [preview, setPreview] = useState<string | null>(null)
 
   usePopoverSpace(container, menuOpen ? menuNode : null)
 
@@ -60,7 +62,7 @@ export function App() {
     icon: pending.icon ?? card.icon,
     colour: pending.colour ?? card.colour,
   }
-  const colours = cardColours(look.colour, theme === "dark" ? "dark" : "light")
+  const colours = cardColours(preview ?? look.colour, theme === "dark" ? "dark" : "light")
 
   // Drop each pending change once Notion reports it back.
   useEffect(() => {
@@ -212,7 +214,11 @@ export function App() {
           menuRef={setMenuNode}
           onIcon={(icon) => save({ icon })}
           onColour={(colour) => save({ colour })}
-          onClose={() => setMenuOpen(false)}
+          onPreview={setPreview}
+          onClose={() => {
+            setPreview(null)
+            setMenuOpen(false)
+          }}
         />
       ) : null}
 

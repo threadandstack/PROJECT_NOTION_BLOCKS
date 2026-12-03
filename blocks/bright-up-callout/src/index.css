@@ -696,3 +696,56 @@
   color: var(--content-primary);
   border-left: 3px solid var(--red-60);
 }
+
+/* ── Hex picker: saturation across, brightness up, hue beneath ───────── */
+
+.hex-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+  margin-bottom: var(--spacing-8);
+}
+
+/* White to the colour across, then black over it from the top down. */
+.picker-area {
+  position: relative;
+  height: 132px;
+  border-radius: var(--radius-6);
+  background-image:
+    linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, transparent);
+  cursor: crosshair;
+  touch-action: none;
+  outline: none;
+}
+
+.picker-hue {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+}
+
+.picker-thumb {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.3), 0 1px 3px rgb(0 0 0 / 0.3);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.picker-hue .picker-thumb {
+  top: 50%;
+}
+
+.picker-area:focus-visible .picker-thumb,
+.picker-hue:focus-visible .picker-thumb {
+  box-shadow: 0 0 0 2px #2383e2, 0 1px 3px rgb(0 0 0 / 0.3);
+}
