@@ -1,4 +1,4 @@
-import type { NotionPagePropertyInputMap } from "@notionhq/custom-blocks/pages"
+import type { NotionPagePropertyWrites } from "@notionhq/custom-blocks/pages"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { copyText } from "./clipboard"
 import { cssVariables, duplicateHexes, formatColour, type Format, type ParsedColour } from "./colour"
@@ -116,9 +116,9 @@ export function App() {
           ...viewChange,
           heading: words.length ? toStored(words) : undefined,
         }
-        const properties: NotionPagePropertyInputMap = {
+        const properties: NotionPagePropertyWrites = {
           name: { type: "title", title: toNotionRichText(words) },
-          notes: { type: "rich_text", rich_text: toNotionRichText(fromPlainText(writeSettings(settings))) },
+          notes: { type: "rich_text", richText: toNotionRichText(fromPlainText(writeSettings(settings))) },
         }
         const row = now.titleRow ?? createdTitle.current
         if (row) return row.update({ properties })
@@ -145,7 +145,7 @@ export function App() {
       const result = await withTimeout(() =>
         createRow(DATA_SOURCE_KEY, {
           name: { type: "title", title: [{ type: "text", text: { content: name } }] },
-          hex: { type: "rich_text", rich_text: [{ type: "text", text: { content: colour.hex } }] },
+          hex: { type: "rich_text", richText: [{ type: "text", text: { content: colour.hex } }] },
           position: { type: "number", number: position },
           kind: { type: "select", select: { name: COLOUR_ROW_TYPE } },
         })
@@ -162,17 +162,17 @@ export function App() {
   }
 
   function saveColour(colour: Colour, edit: ColourEdit) {
-    const properties: NotionPagePropertyInputMap = {}
+    const properties: NotionPagePropertyWrites = {}
     if (edit.name !== undefined && edit.name !== colour.name) {
       properties.name = { type: "title", title: [{ type: "text", text: { content: edit.name } }] }
     }
     if (edit.hex !== undefined && edit.hex !== colour.hex) {
-      properties.hex = { type: "rich_text", rich_text: [{ type: "text", text: { content: edit.hex } }] }
+      properties.hex = { type: "rich_text", richText: [{ type: "text", text: { content: edit.hex } }] }
     }
     if (edit.role !== undefined && edit.role !== colour.role) {
       properties.role = {
         type: "rich_text",
-        rich_text: edit.role ? [{ type: "text", text: { content: edit.role } }] : [],
+        richText: edit.role ? [{ type: "text", text: { content: edit.role } }] : [],
       }
     }
     if (Object.keys(properties).length === 0) return

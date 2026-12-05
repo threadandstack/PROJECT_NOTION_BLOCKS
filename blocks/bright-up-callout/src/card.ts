@@ -1,4 +1,4 @@
-import type { NotionPagePropertyInputMap } from "@notionhq/custom-blocks/pages"
+import type { NotionPagePropertyWrites } from "@notionhq/custom-blocks/pages"
 import { DEFAULT_COLOUR, normaliseHex } from "./cardColour.ts"
 import { docPlainText, emptyDoc, fromPlainDoc, fromStoredDoc, toStoredDoc, type Doc } from "./doc.ts"
 import { fromPlainText, toNotionRichText } from "./richText.ts"
@@ -62,14 +62,14 @@ function plainRichText(content: string) {
 }
 
 /** The properties to write for a change. Content travels as JSON because the bridge flattens formatting. */
-export function toProperties(change: Partial<Look>): NotionPagePropertyInputMap {
-  const properties: NotionPagePropertyInputMap = {}
+export function toProperties(change: Partial<Look>): NotionPagePropertyWrites {
+  const properties: NotionPagePropertyWrites = {}
   if (change.doc) {
     properties.text = { type: "title", title: plainRichText(docPlainText(change.doc)) }
-    properties.content = { type: "rich_text", rich_text: plainRichText(toStoredDoc(change.doc)) }
+    properties.content = { type: "rich_text", richText: plainRichText(toStoredDoc(change.doc)) }
   }
-  if (change.icon !== undefined) properties.icon = { type: "rich_text", rich_text: plainRichText(change.icon) }
-  if (change.colour !== undefined) properties.colour = { type: "rich_text", rich_text: plainRichText(change.colour) }
+  if (change.icon !== undefined) properties.icon = { type: "rich_text", richText: plainRichText(change.icon) }
+  if (change.colour !== undefined) properties.colour = { type: "rich_text", richText: plainRichText(change.colour) }
   return properties
 }
 

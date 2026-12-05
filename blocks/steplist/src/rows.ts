@@ -1,11 +1,7 @@
 import type { NotionPropertySchema } from "@notionhq/custom-blocks"
-import type {
-  DataSourceQueryItem,
-  DataSourceQueryOptions,
-  NotionDataSourceSchema,
-} from "@notionhq/custom-blocks/data-sources"
+import type { DataSourceQueryItem, DataSourceQueryOptions } from "@notionhq/custom-blocks/data-sources"
 import { NotionDataSource } from "@notionhq/custom-blocks/data-sources"
-import type { NotionPagePropertyInputMap, NotionPagePropertyValue } from "@notionhq/custom-blocks/pages"
+import type { NotionPagePropertyValue, NotionPagePropertyWrites } from "@notionhq/custom-blocks/pages"
 import { createPage } from "@notionhq/custom-blocks/pages"
 import { useQuerySubscription } from "@notionhq/custom-blocks/react"
 import { useEffect, useMemo, useState } from "react"
@@ -14,7 +10,7 @@ import { useEffect, useMemo, useState } from "react"
  * Rows in the shape the block's own logic reads: plain values by declared
  * property key, plus the row's write methods.
  *
- * SDK 0.7 delivers each row as a page reference and a typed data snapshot.
+ * SDK 0.8 delivers each row as a page reference and a typed data snapshot.
  * Flattening it here keeps the data logic (and its tests) independent of the
  * SDK's shapes, which have changed before and will again.
  */
@@ -30,28 +26,29 @@ export type WriteResult = { status: "success" } | { status: "error"; error: { me
 export type Row = {
   id: string
   propertiesByKey: Record<string, RowValue>
-  update(args: { properties: NotionPagePropertyInputMap }): Promise<WriteResult>
+  update(args: { properties: NotionPagePropertyWrites }): Promise<WriteResult>
   archive(): Promise<WriteResult>
 }
 
-function joinText(items: readonly Record<string, unknown>[]): string {
+function joinText(items: readonly Record<string, unknown>[] | null): string {
+  if (!items) return ""
   return items
     .map((item) => {
-      if (typeof item.plain_text === "string") return item.plain_text
+      if (typeof item.plainText === "string") return item.plainText
       const text = item.text as { content?: unknown } | undefined
       return typeof text?.content === "string" ? text.content : ""
     })
     .join("")
 }
 
-/** One typed property value, as the plain value the block reads. */
-export function plainValue(value: NotionPagePropertyValue | null): RowValue {
-  if (!value) return undefined
+/** One typed property value, as the plain value the block reads. A cell the viewer can't read reads as empty. */
+export function plainValue(value: NotionPagePropertyValue | null | undefined): RowValue {
+  if (!value || ("restricted" in value && value.restricted)) return undefined
   switch (value.type) {
     case "title":
       return joinText(value.title)
     case "rich_text":
-      return joinText(value.rich_text)
+      return joinText(value.richText)
     case "number":
       return value.number ?? undefined
     case "checkbox":
@@ -74,13 +71,12 @@ export function plainValue(value: NotionPagePropertyValue | null): RowValue {
 }
 
 /** Flatten a query snapshot's items into rows keyed by declared property. */
-export function toRows(items: DataSourceQueryItem[], propertyIdsByKey: Record<string, string | undefined>): Row[] {
-  const keys = Object.keys(propertyIdsByKey)
+export function toRows(items: readonly DataSourceQueryItem[]): Row[] {
   return items.map(({ page, data }) => {
     const propertiesByKey: Record<string, RowValue> = {}
-    for (const key of keys) propertiesByKey[key] = plainValue(data.getPropertyByKey(key))
+    for (const [key, value] of Object.entries(data.getPropertiesByKey())) propertiesByKey[key] = plainValue(value)
     return {
-      id: page.getKey(),
+      id: page.target.pageId,
       propertiesByKey,
       update: (args) => page.updateByKey(args),
       archive: () => page.archive(),
@@ -90,6 +86,7 @@ export function toRows(items: DataSourceQueryItem[], propertyIdsByKey: Record<st
 
 export type RowsQuery = {
   rows: Row[]
+  /** The bound source's property IDs by declared key; a key with no column is absent. */
   propertyIdsByKey: Record<string, string | undefined>
   isLoading: boolean
   hasMore: boolean
@@ -105,29 +102,27 @@ export function useRows(
   options: { filter?: DataSourceQueryOptions["filter"]; limit: number }
 ): RowsQuery {
   const query = NotionDataSource.fromKey(dataSourceKey).createQuery(options.filter ? { filter: options.filter } : {})
-  const result = useQuerySubscription(query, { limit: options.limit })
-  const snapshot = result.status === "success" ? result.value : undefined
-  const rows = useMemo(
-    () => (snapshot ? toRows(snapshot.items, snapshot.propertyIdsByKey) : []),
-    [snapshot]
-  )
-  if (result.status === "loading") return { rows, propertyIdsByKey: {}, isLoading: true, hasMore: false }
-  if (result.status === "error") {
-    return { rows, propertyIdsByKey: {}, isLoading: false, hasMore: false, error: result.error }
-  }
+  const snapshot = useQuerySubscription(query, { limit: options.limit })
+  const schemas = useSchemasByKey(dataSourceKey)
+  const rows = useMemo(() => toRows(snapshot.items), [snapshot.items])
+  const propertyIdsByKey = useMemo(() => {
+    const ids: Record<string, string | undefined> = {}
+    for (const [key, schema] of Object.entries(schemas)) if (schema) ids[key] = schema.id
+    return ids
+  }, [schemas])
   return {
     rows,
-    propertyIdsByKey: result.value.propertyIdsByKey,
-    isLoading: result.value.isLoading,
-    hasMore: result.value.hasMore,
-    error: result.value.error,
+    propertyIdsByKey,
+    isLoading: snapshot.status === "loading",
+    hasMore: snapshot.hasMore,
+    error: snapshot.status === "error" ? snapshot.error : undefined,
   }
 }
 
 /** Create a row in a declared data source, as a row the block can keep writing to. */
 export async function createRow(
   dataSourceKey: string,
-  properties: NotionPagePropertyInputMap
+  properties: NotionPagePropertyWrites
 ): Promise<{ status: "success"; row: Row } | { status: "error"; error: { message: string } }> {
   const created = await createPage({ parent: { type: "data_source_key", dataSourceKey }, properties })
   if (created.status === "error") return created
@@ -135,7 +130,7 @@ export async function createRow(
   return {
     status: "success",
     row: {
-      id: page.getKey(),
+      id: page.target.pageId,
       propertiesByKey: {},
       update: (args) => page.updateByKey(args),
       archive: () => page.archive(),
@@ -143,28 +138,20 @@ export async function createRow(
   }
 }
 
+export type SourceProperty = NotionPropertySchema & { id: string }
+
 /**
  * The bound data source's property schemas by declared key, for things the
- * rows don't carry (status options and groups). Empty until the source loads.
+ * rows don't carry (status options and groups, which columns exist). Empty
+ * until the source loads.
  */
-export function useSchemasByKey(dataSourceKey: string): Record<string, NotionPropertySchema | undefined> {
-  const [schemas, setSchemas] = useState<Record<string, NotionPropertySchema | undefined>>({})
+export function useSchemasByKey(dataSourceKey: string): Record<string, SourceProperty | undefined> {
+  const [schemas, setSchemas] = useState<Record<string, SourceProperty | undefined>>({})
   useEffect(() => {
     return NotionDataSource.fromKey(dataSourceKey).subscribe((state) => {
-      if (state.status !== "success" || state.value.type !== "available") return
-      setSchemas(schemasByKey(state.value.schema, state.value.propertyIdsByKey))
+      if (state.status !== "success" || state.type !== "available") return
+      setSchemas({ ...state.getPropertiesByKey() } as Record<string, SourceProperty | undefined>)
     })
   }, [dataSourceKey])
   return schemas
-}
-
-function schemasByKey(
-  schema: NotionDataSourceSchema,
-  ids: Record<string, string | undefined>
-): Record<string, NotionPropertySchema | undefined> {
-  const byKey: Record<string, NotionPropertySchema | undefined> = {}
-  for (const [key, id] of Object.entries(ids)) {
-    byKey[key] = id ? (schema.propertiesById[id] as NotionPropertySchema | undefined) : undefined
-  }
-  return byKey
 }

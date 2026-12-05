@@ -29,9 +29,9 @@ const statusSchema = {
     { id: "o-done", name: "Shipped", color: "green" },
   ],
   groups: [
-    { id: "g1", name: "To-do", option_ids: ["o-todo"] },
-    { id: "g2", name: "In progress", option_ids: ["o-doing"] },
-    { id: "g3", name: "Complete", option_ids: ["o-done"] },
+    { id: "g1", name: "To-do", optionIds: ["o-todo"] },
+    { id: "g2", name: "In progress", optionIds: ["o-doing"] },
+    { id: "g3", name: "Complete", optionIds: ["o-done"] },
   ],
 }
 

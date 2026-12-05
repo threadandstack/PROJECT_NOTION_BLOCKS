@@ -53,7 +53,7 @@ export function App() {
   usePopoverSpace(container, menuOpen ? menuNode : null)
 
   const { rows, isLoading, error } = useRows(DATA_SOURCE_KEY, {
-    filter: { key: "block", rich_text: { equals: blockId } },
+    filter: { key: "block", richText: { equals: blockId } },
     limit: 5,
   })
   const card = useMemo(() => toCard(pickRow(rows)), [rows])
@@ -118,7 +118,7 @@ export function App() {
           if (row) return row.update({ properties })
           const made = await createRow(DATA_SOURCE_KEY, {
             ...properties,
-            block: { type: "rich_text", rich_text: [{ type: "text", text: { content: blockId } }] },
+            block: { type: "rich_text", richText: [{ type: "text", text: { content: blockId } }] },
           })
           if (made.status === "success") created.current = made.row
           return made

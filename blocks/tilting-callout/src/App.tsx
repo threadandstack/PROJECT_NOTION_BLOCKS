@@ -1,5 +1,5 @@
 import { getInstance } from "@notionhq/custom-blocks"
-import type { NotionPagePropertyInputMap } from "@notionhq/custom-blocks/pages"
+import type { NotionPagePropertyWrites } from "@notionhq/custom-blocks/pages"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createRow, useRows, type Row, type WriteResult } from "./rows"
 import {
@@ -58,7 +58,7 @@ export function App() {
   // a row. Fetching a few and picking by ID means every viewer settles on the
   // same one.
   const { rows: items, propertyIdsByKey, isLoading, error } = useRows(DATA_SOURCE_KEY, {
-    filter: { key: "block", rich_text: { equals: blockId } },
+    filter: { key: "block", richText: { equals: blockId } },
     limit: 5,
   })
   const callout = useMemo(() => toCallout(pickRow(items)), [items])
@@ -101,7 +101,7 @@ export function App() {
           if (row) return row.update({ properties })
           const made = await createRow(DATA_SOURCE_KEY, {
             ...properties,
-            block: { type: "rich_text", rich_text: [{ type: "text", text: { content: blockId } }] },
+            block: { type: "rich_text", richText: [{ type: "text", text: { content: blockId } }] },
           })
           if (made.status === "success") created.current = made.row
           return made
@@ -194,14 +194,14 @@ function plainRichText(content: string) {
  * may one day keep them) and Formatted text gets them as JSON, which the bridge
  * does keep. A callout bound before Formatted text existed saves its words only.
  */
-function toProperties(change: Partial<Look>, canFormat: boolean): NotionPagePropertyInputMap {
-  const properties: NotionPagePropertyInputMap = {}
+function toProperties(change: Partial<Look>, canFormat: boolean): NotionPagePropertyWrites {
+  const properties: NotionPagePropertyWrites = {}
   if (change.segments) {
     properties.text = { type: "title", title: toNotionRichText(change.segments) }
-    if (canFormat) properties.formatted = { type: "rich_text", rich_text: plainRichText(toStored(change.segments)) }
+    if (canFormat) properties.formatted = { type: "rich_text", richText: plainRichText(toStored(change.segments)) }
   }
-  if (change.icon !== undefined) properties.icon = { type: "rich_text", rich_text: plainRichText(change.icon) }
-  if (change.colour !== undefined) properties.colour = { type: "rich_text", rich_text: plainRichText(change.colour) }
+  if (change.icon !== undefined) properties.icon = { type: "rich_text", richText: plainRichText(change.icon) }
+  if (change.colour !== undefined) properties.colour = { type: "rich_text", richText: plainRichText(change.colour) }
   return properties
 }
 

@@ -1,5 +1,5 @@
 import type { NotionPropertyOption } from "@notionhq/custom-blocks"
-import type { NotionPagePropertyInputMap } from "@notionhq/custom-blocks/pages"
+import type { NotionPagePropertyWrites } from "@notionhq/custom-blocks/pages"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createRow, useRows, useSchemasByKey, type Row, type WriteResult } from "./rows"
 import { InlineText } from "./InlineText"
@@ -128,7 +128,7 @@ export function App() {
 
   /** Save every changed field together, so one edit is one write. */
   function save(step: StepModel, edit: StepEdit) {
-    const properties: NotionPagePropertyInputMap = {}
+    const properties: NotionPagePropertyWrites = {}
 
     if (edit.title !== step.title.trim()) {
       properties.title = {
@@ -139,7 +139,7 @@ export function App() {
     if (edit.detail !== step.detail.trim()) {
       properties.detail = {
         type: "rich_text",
-        rich_text: edit.detail
+        richText: edit.detail
           ? [{ type: "text", text: { content: edit.detail } }]
           : [],
       }
@@ -270,9 +270,9 @@ export function App() {
     setPendingTitle(segments)
     titleQueue.current = titleQueue.current.then(() =>
       write("title", async () => {
-        const properties: NotionPagePropertyInputMap = {
+        const properties: NotionPagePropertyWrites = {
           title: { type: "title", title: toNotionRichText(segments) },
-          detail: { type: "rich_text", rich_text: toNotionRichText(fromPlainText(toStored(segments))) },
+          detail: { type: "rich_text", richText: toNotionRichText(fromPlainText(toStored(segments))) },
         }
         const row = latestTitleRow.current
         if (row) return row.update({ properties })
