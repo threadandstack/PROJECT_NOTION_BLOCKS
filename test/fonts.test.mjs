@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import test from "node:test"
 
-const BLOCKS = ["steplist", "tilting-callout", "palette", "bright-up-callout"]
+const BLOCKS = ["steplist", "tilting-callout", "palette", "bright-up-callout", "gallery"]
 
 test("every block bundles Inter and sets it as the sans font", async () => {
   // The sandbox blocks web fonts, so Inter must be imported into the bundle.

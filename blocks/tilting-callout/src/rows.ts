@@ -1,7 +1,7 @@
 import type { NotionPropertySchema } from "@notionhq/custom-blocks"
 import type { DataSourceQueryItem, DataSourceQueryOptions } from "@notionhq/custom-blocks/data-sources"
 import { NotionDataSource } from "@notionhq/custom-blocks/data-sources"
-import type { NotionPagePropertyValue, NotionPagePropertyWrites } from "@notionhq/custom-blocks/pages"
+import type { NotionPage, NotionPageData, NotionPagePropertyValue, NotionPagePropertyWrites, PageTarget } from "@notionhq/custom-blocks/pages"
 import { createPage } from "@notionhq/custom-blocks/pages"
 import { useQuerySubscription } from "@notionhq/custom-blocks/react"
 import { useEffect, useMemo, useState } from "react"
@@ -18,7 +18,10 @@ import { useEffect, useMemo, useState } from "react"
 /** A date as the block reads it: the start, split into date and time. */
 export type RowDate = { start_date: string; start_time?: string }
 
-export type RowValue = string | number | boolean | RowDate | null | undefined
+/** One entry of a Files & media property. Notion-hosted links are signed and expire. */
+export type RowFile = { name: string; url: string; hosted: boolean; expiresAt?: string }
+
+export type RowValue = string | number | boolean | RowDate | string[] | RowFile[] | null | undefined
 
 /** What a write returns, from the SDK or from the block's own timeout. */
 export type WriteResult = { status: "success" } | { status: "error"; error: { message: string } }
@@ -28,6 +31,8 @@ export type Row = {
   propertiesByKey: Record<string, RowValue>
   update(args: { properties: NotionPagePropertyWrites }): Promise<WriteResult>
   archive(): Promise<WriteResult>
+  /** Read the row again, for fresh file links. Null if Notion can't be reached. */
+  reload(): Promise<Record<string, RowValue> | null>
 }
 
 function joinText(items: readonly Record<string, unknown>[] | null): string {
@@ -65,23 +70,41 @@ export function plainValue(value: NotionPagePropertyValue | null | undefined): R
     }
     case "url":
       return value.url ?? undefined
+    case "multi_select":
+      return value.multiSelect.map((option) => option.name ?? "").filter(Boolean)
+    case "files":
+      return value.files.flatMap((item): RowFile[] => {
+        if (item.type === "file") return [{ name: item.name, url: item.file.url, hosted: true, expiresAt: item.file.expiryTime }]
+        if (item.type === "external") return [{ name: item.name, url: item.external.url, hosted: false }]
+        return []
+      })
     default:
       return undefined
   }
 }
 
+function plainValues(data: NotionPageData): Record<string, RowValue> {
+  const propertiesByKey: Record<string, RowValue> = {}
+  for (const [key, value] of Object.entries(data.getPropertiesByKey())) propertiesByKey[key] = plainValue(value)
+  return propertiesByKey
+}
+
+function toRow(page: NotionPage<Extract<PageTarget, { pageId: string }>>, propertiesByKey: Record<string, RowValue>): Row {
+  return {
+    id: page.target.pageId,
+    propertiesByKey,
+    update: (args) => page.updateByKey(args),
+    archive: () => page.archive(),
+    reload: async () => {
+      const result = await page.get()
+      return result.status === "success" ? plainValues(result.data) : null
+    },
+  }
+}
+
 /** Flatten a query snapshot's items into rows keyed by declared property. */
 export function toRows(items: readonly DataSourceQueryItem[]): Row[] {
-  return items.map(({ page, data }) => {
-    const propertiesByKey: Record<string, RowValue> = {}
-    for (const [key, value] of Object.entries(data.getPropertiesByKey())) propertiesByKey[key] = plainValue(value)
-    return {
-      id: page.target.pageId,
-      propertiesByKey,
-      update: (args) => page.updateByKey(args),
-      archive: () => page.archive(),
-    }
-  })
+  return items.map(({ page, data }) => toRow(page, plainValues(data)))
 }
 
 export type RowsQuery = {
@@ -126,16 +149,7 @@ export async function createRow(
 ): Promise<{ status: "success"; row: Row } | { status: "error"; error: { message: string } }> {
   const created = await createPage({ parent: { type: "data_source_key", dataSourceKey }, properties })
   if (created.status === "error") return created
-  const { page } = created
-  return {
-    status: "success",
-    row: {
-      id: page.target.pageId,
-      propertiesByKey: {},
-      update: (args) => page.updateByKey(args),
-      archive: () => page.archive(),
-    },
-  }
+  return { status: "success", row: toRow(created.page, {}) }
 }
 
 export type SourceProperty = NotionPropertySchema & { id: string }
