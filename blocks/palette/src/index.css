@@ -116,7 +116,10 @@
   --hex-size: 12px;
   --role-size: 10px;
   --more-size: 24px;
-  --radius-tile: var(--radius-10);
+  /* Corners for Cards and Strip. Pill's ends are drawn by a mask (below). */
+  --radius-tile: 14px;
+  /* The copy cursor: two overlapping pages, outlined so it shows on any colour. */
+  --cursor-copy: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'24'%20height%3D'24'%20viewBox%3D'0%200%2024%2024'%3E%3Crect%20x%3D'4'%20y%3D'3'%20width%3D'11'%20height%3D'13'%20rx%3D'2.5'%20fill%3D'%23fff'%20stroke%3D'%23fff'%20stroke-width%3D'4'%2F%3E%3Crect%20x%3D'4'%20y%3D'3'%20width%3D'11'%20height%3D'13'%20rx%3D'2.5'%20fill%3D'%23fff'%20stroke%3D'%23191919'%20stroke-width%3D'1.5'%2F%3E%3Crect%20x%3D'9'%20y%3D'8'%20width%3D'11'%20height%3D'13'%20rx%3D'2.5'%20fill%3D'%23fff'%20stroke%3D'%23fff'%20stroke-width%3D'4'%2F%3E%3Crect%20x%3D'9'%20y%3D'8'%20width%3D'11'%20height%3D'13'%20rx%3D'2.5'%20fill%3D'%23fff'%20stroke%3D'%23191919'%20stroke-width%3D'1.5'%2F%3E%3C%2Fsvg%3E") 12 12, copy;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -284,10 +287,9 @@
   padding: var(--tile-pad-y) var(--tile-pad-x);
   border: 0;
   color: inherit;
-  cursor: copy;
+  cursor: var(--cursor-copy);
   font: inherit;
   text-align: left;
-  box-shadow: inset 0 0 0 1px var(--border-primary);
 }
 
 .tile-cards .tile-fill {
@@ -297,13 +299,12 @@
 
 /*
  * Strip and Pill: one continuous bar of colours, with no gaps. They differ
- * only at the two ends: Strip's corners are gently rounded, Pill's ends are
- * fully round.
+ * only at the two ends: Strip's corners are rounded, Pill's ends are long,
+ * smooth curves.
  *
- * The bar's outline is drawn once around the whole bar. When each swatch drew
- * its own, the edges doubled up where swatches met and read as gaps. Each
- * swatch also runs 1px under its neighbour, so uneven column widths can't
- * leave a hairline between them.
+ * No swatch has an outline: a hairline around a curve looked pixelated. Each
+ * swatch runs 1px under its neighbour, so uneven column widths can't leave a
+ * hairline between them.
  */
 .tile-strip .tile-fill,
 .tile-pill .tile-fill {
@@ -318,50 +319,52 @@
   width: calc(100% + 1px);
 }
 
-.tiles-strip::after,
-.tiles-pill::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px var(--border-primary);
-  pointer-events: none;
-}
-
-.tiles-strip {
-  border-radius: var(--radius-10);
-}
-
 .tile-strip:first-child .tile-fill {
-  border-radius: var(--radius-10) 0 0 var(--radius-10);
+  border-radius: var(--radius-tile) 0 0 var(--radius-tile);
 }
 
 .tile-strip:last-child .tile-fill {
-  border-radius: 0 var(--radius-10) var(--radius-10) 0;
+  border-radius: 0 var(--radius-tile) var(--radius-tile) 0;
 }
 
 .tile-strip:only-child .tile-fill {
-  border-radius: var(--radius-10);
+  border-radius: var(--radius-tile);
 }
 
+/*
+ * Pill's ends. A semicircle meets the straight edges abruptly, so each end is
+ * a superellipse 0.7 bar-heights long: the top and bottom ease into the curve.
+ * Border-radius can't draw that, so a mask cuts the shape: two end caps and
+ * the straight middle, laid out across the whole bar. Each swatch is masked
+ * with its own slice of that layout (the bar is a size container, so 100cqw is
+ * its width), which keeps the swatch menus and tooltips outside the mask.
+ */
 .tiles-pill {
-  border-radius: 9999px;
+  container-type: inline-size;
+  --cap-left: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%20100'%20preserveAspectRatio%3D'none'%3E%3Cpath%20d%3D'M100%200L100%200L89.7%200.09L81.67%200.36L74.38%200.8L67.58%201.42L61.16%202.22L55.09%203.19L49.33%204.34L43.88%205.65L38.73%207.13L33.87%208.77L29.33%2010.58L25.08%2012.54L21.16%2014.66L17.54%2016.94L14.26%2019.36L11.3%2021.94L8.67%2024.66L6.38%2027.54L4.44%2030.58L2.85%2033.79L1.6%2037.19L0.71%2040.84L0.18%2044.85L0%2050L0.18%2055.15L0.71%2059.16L1.6%2062.81L2.85%2066.21L4.44%2069.42L6.38%2072.46L8.67%2075.34L11.3%2078.06L14.26%2080.64L17.54%2083.06L21.16%2085.34L25.08%2087.46L29.33%2089.42L33.87%2091.23L38.73%2092.87L43.88%2094.35L49.33%2095.66L55.09%2096.81L61.16%2097.78L67.58%2098.58L74.38%2099.2L81.67%2099.64L89.7%2099.91L100%20100L100%20100Z'%2F%3E%3C%2Fsvg%3E");
+  --cap-right: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%20100'%20preserveAspectRatio%3D'none'%3E%3Cpath%20transform%3D'matrix(-1%200%200%201%20100%200)'%20d%3D'M100%200L100%200L89.7%200.09L81.67%200.36L74.38%200.8L67.58%201.42L61.16%202.22L55.09%203.19L49.33%204.34L43.88%205.65L38.73%207.13L33.87%208.77L29.33%2010.58L25.08%2012.54L21.16%2014.66L17.54%2016.94L14.26%2019.36L11.3%2021.94L8.67%2024.66L6.38%2027.54L4.44%2030.58L2.85%2033.79L1.6%2037.19L0.71%2040.84L0.18%2044.85L0%2050L0.18%2055.15L0.71%2059.16L1.6%2062.81L2.85%2066.21L4.44%2069.42L6.38%2072.46L8.67%2075.34L11.3%2078.06L14.26%2080.64L17.54%2083.06L21.16%2085.34L25.08%2087.46L29.33%2089.42L33.87%2091.23L38.73%2092.87L43.88%2094.35L49.33%2095.66L55.09%2096.81L61.16%2097.78L67.58%2098.58L74.38%2099.2L81.67%2099.64L89.7%2099.91L100%20100L100%20100Z'%2F%3E%3C%2Fsvg%3E");
+}
+
+.tile-pill .tile-fill {
+  --cap: min(calc(var(--bar-height) * 0.7), 25cqw);
+  --off: calc(var(--i, 0) * 100cqw / var(--n, 1));
+  -webkit-mask-image: var(--cap-left), var(--cap-right), linear-gradient(#000 0 0);
+  mask-image: var(--cap-left), var(--cap-right), linear-gradient(#000 0 0);
+  -webkit-mask-size: var(--cap) 100%, var(--cap) 100%, calc(100cqw - 2 * var(--cap) + 2px) 100%;
+  mask-size: var(--cap) 100%, var(--cap) 100%, calc(100cqw - 2 * var(--cap) + 2px) 100%;
+  -webkit-mask-position: calc(0px - var(--off)) 0, calc(100cqw - var(--cap) - var(--off)) 0, calc(var(--cap) - 1px - var(--off)) 0;
+  mask-position: calc(0px - var(--off)) 0, calc(100cqw - var(--cap) - var(--off)) 0, calc(var(--cap) - 1px - var(--off)) 0;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
 
 /* The end swatches get extra room on their outer side, so text stays clear of the curve. */
 .tile-pill:first-child .tile-fill {
   padding-left: var(--bar-end-pad);
-  border-radius: 9999px 0 0 9999px;
 }
 
 .tile-pill:last-child .tile-fill {
   padding-right: var(--bar-end-pad);
-  border-radius: 0 9999px 9999px 0;
-}
-
-.tile-pill:only-child .tile-fill {
-  border-radius: 9999px;
 }
 
 /* The last swatch's top-right corner is curved away, so its ⋯ button sits at the middle of the end. */
@@ -387,20 +390,7 @@
   --hex-size: 11px;
   --role-size: 9px;
   --more-size: 20px;
-  --radius-tile: var(--radius-8, 8px);
-}
-
-.size-small .tile-strip:first-child .tile-fill {
-  border-radius: var(--radius-8, 8px) 0 0 var(--radius-8, 8px);
-}
-
-.size-small .tile-strip:last-child .tile-fill {
-  border-radius: 0 var(--radius-8, 8px) var(--radius-8, 8px) 0;
-}
-
-.size-small .tiles-strip,
-.size-small .tile-strip:only-child .tile-fill {
-  border-radius: var(--radius-8, 8px);
+  --radius-tile: 10px;
 }
 
 .size-small .tile-more {
@@ -534,6 +524,64 @@
   outline-offset: 2px;
   position: relative;
   z-index: 1;
+}
+
+.tile-strip .tile-fill:focus-visible,
+.tile-pill .tile-fill:focus-visible {
+  outline-offset: -4px;
+}
+
+/*
+ * "Click to copy", shown the moment the pointer is over a swatch. Centred
+ * above it, except at the two ends of the row, where it lines up with the
+ * swatch's outer edge so it isn't cut off by the block's edge.
+ */
+.tile-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  max-width: 240px;
+  padding: 4px 8px;
+  border-radius: var(--radius-6, 6px);
+  background: rgba(15, 15, 15, 0.92);
+  color: #fff;
+  font-size: 12px;
+  font-weight: var(--font-weight-medium, 500);
+  line-height: 1.4;
+  text-align: left;
+  pointer-events: none;
+  visibility: hidden;
+  transform: translateX(-50%);
+}
+
+.tile.is-first .tile-tip {
+  left: 0;
+  transform: none;
+}
+
+.tile.is-last:not(.is-first) .tile-tip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.tile-tip-note {
+  font-weight: var(--font-weight-regular, 400);
+  opacity: 0.72;
+}
+
+.tile-fill:hover ~ .tile-tip,
+.tile-fill:focus-visible ~ .tile-tip {
+  visibility: visible;
+}
+
+.tile.is-menu-open .tile-tip {
+  visibility: hidden;
 }
 
 .tile-label {
@@ -801,7 +849,6 @@
   width: 40px;
   height: 40px;
   border-radius: var(--radius-6);
-  box-shadow: inset 0 0 0 1px var(--border-primary);
 }
 
 .colour-row-swatch.is-empty {
@@ -938,7 +985,6 @@
   width: 24px;
   height: 24px;
   border-radius: var(--radius-4);
-  box-shadow: inset 0 0 0 1px var(--border-primary);
 }
 
 .paste-chip-text {

@@ -6,6 +6,11 @@ import { usePopoverSpace } from "./usePopoverSpace"
 type Props = {
   colour: Colour & { hex: string }
   layout: Layout
+  /** Where the swatch sits in the row, so Pill can shape its two ends. */
+  index: number
+  count: number
+  showName: boolean
+  showHex: boolean
   showContrast: boolean
   showRole: boolean
   container: HTMLElement | null
@@ -20,11 +25,12 @@ const FORMATS: { value: Format; label: string }[] = [
 
 /**
  * One colour: the swatch, with its name and hex written inside it in a tint
- * of its own hue (see `inkFor`). Clicking the swatch copies its hex; the small
+ * of its own hue (see `inkFor`). Any of the text can be turned off, for a
+ * palette that shows colour only. Clicking the swatch copies its hex; the small
  * button in its corner, shown on hover, copies RGB or HSL and shows any role
  * or usage note.
  */
-export function Swatch({ colour, layout, showContrast, showRole, container, onCopy }: Props) {
+export function Swatch({ colour, layout, index, count, showName, showHex, showContrast, showRole, container, onCopy }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuNode, setMenuNode] = useState<HTMLDivElement | null>(null)
   usePopoverSpace(container, menuOpen ? menuNode : null)
@@ -32,6 +38,10 @@ export function Swatch({ colour, layout, showContrast, showRole, container, onCo
   const ink = inkFor(colour.hex)
   const contrast = contrastSummary(colour.hex)
   const name = colour.name || colour.hex
+  const role = showRole && colour.role ? colour.role : ""
+  const shownName = showName && colour.name ? colour.name : ""
+  const hasLabel = Boolean(role || shownName || showHex || showContrast)
+  const edge = count === 1 ? "is-first is-last" : index === 0 ? "is-first" : index === count - 1 ? "is-last" : ""
 
   useEffect(() => {
     if (!menuOpen) return
@@ -41,27 +51,38 @@ export function Swatch({ colour, layout, showContrast, showRole, container, onCo
   }, [menuOpen])
 
   return (
-    <li className={`tile tile-${layout} ${menuOpen ? "is-menu-open" : ""}`} style={{ color: ink }}>
+    <li
+      className={`tile tile-${layout} ${edge} ${menuOpen ? "is-menu-open" : ""}`}
+      style={{ color: ink, ["--i" as string]: index, ["--n" as string]: count }}
+    >
       <button
         type="button"
         className="tile-fill"
         style={{ background: colour.hex }}
-        title={colour.notes ? `${colour.notes}\n\nClick to copy ${colour.hex}` : `Click to copy ${colour.hex}`}
         aria-label={`${name}, ${colour.hex}. Copy hex`}
+        aria-describedby={colour.notes ? `tip-${colour.id}` : undefined}
         onClick={() => onCopy("hex")}
       >
-        <span className="tile-label">
-          {showRole && colour.role ? <span className="tile-role">{colour.role}</span> : null}
-          {colour.name ? <span className="tile-name">{colour.name}</span> : null}
-          <span className="tile-hex">{colour.hex}</span>
-          {showContrast ? (
-            <span className="tile-contrast">
-              <ContrastMark against="white" ratio={contrast.white} passes={contrast.whitePasses} />
-              <ContrastMark against="black" ratio={contrast.black} passes={contrast.blackPasses} />
-            </span>
-          ) : null}
-        </span>
+        {hasLabel ? (
+          <span className="tile-label">
+            {role ? <span className="tile-role">{role}</span> : null}
+            {shownName ? <span className="tile-name">{shownName}</span> : null}
+            {showHex ? <span className="tile-hex">{colour.hex}</span> : null}
+            {showContrast ? (
+              <span className="tile-contrast">
+                <ContrastMark against="white" ratio={contrast.white} passes={contrast.whitePasses} />
+                <ContrastMark against="black" ratio={contrast.black} passes={contrast.blackPasses} />
+              </span>
+            ) : null}
+          </span>
+        ) : null}
       </button>
+
+      {/* Shown at once on hover, unlike the browser's own tooltip, which waits. */}
+      <span className="tile-tip" id={`tip-${colour.id}`} role="tooltip">
+        <span className="tile-tip-main">Click to copy {colour.hex}</span>
+        {colour.notes ? <span className="tile-tip-note">{colour.notes}</span> : null}
+      </span>
 
       <button
         type="button"

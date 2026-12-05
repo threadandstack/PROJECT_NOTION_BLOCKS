@@ -76,7 +76,7 @@ export function App() {
   const [pendingView, setPendingView] = useState<View | null>(null)
   const [pendingHeading, setPendingHeading] = useState<Segment[] | null>(null)
   const view: View = pendingView ?? viewOf(savedSettings)
-  const { layout, size, contrast: showContrast, roles: showRoles, alignX, alignY } = view
+  const { layout, size, contrast: showContrast, roles: showRoles, names: showNames, hexes: showHexes, alignX, alignY } = view
   const heading = pendingHeading ?? savedHeading
 
   useEffect(() => {
@@ -302,6 +302,20 @@ export function App() {
                   onChange={(next) => saveTitleRow({ alignX: next.x, alignY: next.y })}
                 />
                 <Toggle
+                  label="Names"
+                  title="Show each colour's name on its swatch"
+                  on={showNames}
+                  disabled={busy === "title"}
+                  onChange={(on) => saveTitleRow({ names: on })}
+                />
+                <Toggle
+                  label="Hex codes"
+                  title="Show each colour's hex code on its swatch"
+                  on={showHexes}
+                  disabled={busy === "title"}
+                  onChange={(on) => saveTitleRow({ hexes: on })}
+                />
+                <Toggle
                   label="Roles"
                   title="Show each colour's role, such as Primary or Accent, on its swatch"
                   on={showRoles}
@@ -343,11 +357,15 @@ export function App() {
 
       {shown.length > 0 ? (
         <ul className={`tiles tiles-${layout} align-x-${alignX} align-y-${alignY}`}>
-          {shown.map((colour) => (
+          {shown.map((colour, index) => (
             <Swatch
               key={colour.id}
               colour={colour}
               layout={layout}
+              index={index}
+              count={shown.length}
+              showName={showNames}
+              showHex={showHexes}
               showContrast={showContrast}
               showRole={showRoles}
               container={root}

@@ -240,7 +240,7 @@ test("finds the Title row even when the bridge dropped its Row type", () => {
 
 test("reads and writes the Title row's settings", () => {
   const heading = '{"v":1,"r":[{"t":"Brand","b":1}]}'
-  const settings = { layout: "pill", size: "small", contrast: true, roles: true, alignX: "centre", alignY: "top", heading }
+  const settings = { layout: "pill", size: "small", contrast: true, roles: true, names: false, hexes: false, alignX: "centre", alignY: "top", heading }
   assert.deepEqual(readSettings(writeSettings(settings)), settings)
   assert.equal(readSettings("not json"), null)
   assert.equal(readSettings('{"v":2}'), null)
@@ -249,6 +249,8 @@ test("reads and writes the Title row's settings", () => {
     size: "large",
     contrast: false,
     roles: false,
+    names: true,
+    hexes: true,
     alignX: "left",
     alignY: "bottom",
     heading: undefined,
@@ -262,10 +264,13 @@ test("palettes saved before newer settings keep their old look", () => {
   assert.equal(old.size, "large")
   assert.equal(old.contrast, false)
   assert.equal(old.roles, false)
+  // Names and hex codes show unless turned off.
+  assert.equal(old.names, true)
+  assert.equal(old.hexes, true)
   assert.equal(old.alignX, "left")
   assert.equal(old.alignY, "bottom")
   assert.equal(
-    writeSettings({ layout: "cards", size: "large", contrast: false, roles: false, alignX: "left", alignY: "bottom" }),
+    writeSettings({ layout: "cards", size: "large", contrast: false, roles: false, names: true, hexes: true, alignX: "left", alignY: "bottom" }),
     '{"v":1,"layout":"cards"}'
   )
 })
@@ -351,14 +356,36 @@ test("offers the standard roles, then this palette's own, each once", () => {
   assert.deepEqual(choices, [...ROLES, "Brand glow"])
 })
 
-test("Pill is one bar like Strip, rounded fully at its ends", async () => {
+test("Pill is one bar like Strip, with long smooth ends", async () => {
   const css = await readFile(new URL("index.css", blockDir), "utf8")
   // Laid out as a bar with no gaps, not as separate tiles.
   assert.match(css, /\.tiles-strip,\s*\.tiles-pill \{[^}]*grid-auto-flow: column;[^}]*gap: 0;/)
-  assert.match(css, /\.tile-pill:first-child \.tile-fill \{[^}]*border-radius: 9999px 0 0 9999px;/)
-  assert.match(css, /\.tile-pill:last-child \.tile-fill \{[^}]*border-radius: 0 9999px 9999px 0;/)
-  // No per-swatch outline inside a bar: doubled edges read as gaps.
-  assert.match(css, /\.tile-strip \.tile-fill,\s*\.tile-pill \.tile-fill \{[^}]*box-shadow: none;/)
+  // The ends are masked superellipse caps laid across the whole bar, not semicircles.
+  assert.match(css, /\.tiles-pill \{[^}]*container-type: inline-size;[^}]*--cap-left:/)
+  assert.match(css, /\.tile-pill \.tile-fill \{[^}]*--cap: min\(calc\(var\(--bar-height\) \* 0\.7\)[^}]*mask-image: var\(--cap-left\), var\(--cap-right\)/)
+  assert.doesNotMatch(css, /9999px 0 0 9999px/)
+})
+
+test("swatches have no outline, which looked pixelated on curves (Brendan, 5 Dec)", async () => {
+  const css = (await readFile(new URL("index.css", blockDir), "utf8")).replace(/\r\n/g, "\n")
+  for (const name of ["tile-fill", "colour-row-swatch", "paste-chip-swatch"]) {
+    const rule = css.match(new RegExp(`\\n\\.${name} \\{([^}]*)\\}`))
+    assert.ok(rule, `.${name} rule not found`)
+    assert.doesNotMatch(rule[1], /box-shadow|border: 1px/, `.${name} has an outline`)
+  }
+  assert.doesNotMatch(css, /\.tiles-strip::after|\.tiles-pill::after/)
+})
+
+test("copying is shown by a copy cursor and an instant tooltip", async () => {
+  const css = (await readFile(new URL("index.css", blockDir), "utf8")).replace(/\r\n/g, "\n")
+  assert.match(css, /\.tile-fill \{[^}]*cursor: var\(--cursor-copy\);/)
+  assert.match(css, /--cursor-copy: url\("data:image\/svg\+xml,[^"]+"\) 12 12, copy;/)
+  // No transition or delay on the tooltip.
+  const tip = css.match(/\n\.tile-tip \{([^}]*)\}/)[1]
+  assert.doesNotMatch(tip, /transition|delay/)
+  assert.match(css, /\.tile-fill:hover ~ \.tile-tip/)
+  const swatch = await readFile(new URL("Swatch.tsx", blockDir), "utf8")
+  assert.doesNotMatch(swatch, /title=\{colour/, "the swatch should not use the slow native tooltip")
 })
 
 test("Small redraws the palette at a smaller scale, through the same variables", async () => {

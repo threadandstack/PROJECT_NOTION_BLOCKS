@@ -56,6 +56,10 @@ export type Settings = {
   contrast: boolean
   /** Show each colour's role (Primary, Accent…) as a tag on its swatch. Off unless chosen. */
   roles: boolean
+  /** Show each colour's name on its swatch. On unless turned off. */
+  names: boolean
+  /** Show each colour's hex code on its swatch. On unless turned off. */
+  hexes: boolean
   /** Where the text sits in each swatch. Bottom left unless chosen. */
   alignX: AlignX
   alignY: AlignY
@@ -63,7 +67,7 @@ export type Settings = {
   heading?: string
 }
 
-export const DEFAULT_SETTINGS: Settings = { layout: "cards", size: "large", contrast: false, roles: false, alignX: "left", alignY: "bottom" }
+export const DEFAULT_SETTINGS: Settings = { layout: "cards", size: "large", contrast: false, roles: false, names: true, hexes: true, alignX: "left", alignY: "bottom" }
 
 function oneOf<T extends string>(value: unknown, options: readonly T[], fallback: T): T {
   return options.includes(value as T) ? (value as T) : fallback
@@ -91,6 +95,8 @@ export function readSettings(value: unknown): Settings | null {
       size?: unknown
       contrast?: unknown
       roles?: unknown
+      names?: unknown
+      hexes?: unknown
       alignX?: unknown
       alignY?: unknown
       heading?: unknown
@@ -101,6 +107,8 @@ export function readSettings(value: unknown): Settings | null {
       size: oneOf(parsed.size, SIZES.map((option) => option.value), DEFAULT_SETTINGS.size),
       contrast: parsed.contrast === true,
       roles: parsed.roles === true,
+      names: parsed.names !== false,
+      hexes: parsed.hexes !== false,
       alignX: oneOf(parsed.alignX, ALIGN_X, DEFAULT_SETTINGS.alignX),
       alignY: oneOf(parsed.alignY, ALIGN_Y, DEFAULT_SETTINGS.alignY),
       heading: typeof parsed.heading === "string" ? parsed.heading : undefined,
@@ -117,6 +125,8 @@ export function writeSettings(settings: Settings): string {
     ...(settings.size !== DEFAULT_SETTINGS.size ? { size: settings.size } : {}),
     ...(settings.contrast ? { contrast: true } : {}),
     ...(settings.roles ? { roles: true } : {}),
+    ...(settings.names ? {} : { names: false }),
+    ...(settings.hexes ? {} : { hexes: false }),
     ...(settings.alignX !== DEFAULT_SETTINGS.alignX ? { alignX: settings.alignX } : {}),
     ...(settings.alignY !== DEFAULT_SETTINGS.alignY ? { alignY: settings.alignY } : {}),
     ...(settings.heading ? { heading: settings.heading } : {}),
@@ -195,6 +205,8 @@ export function sameView(a: View, b: View): boolean {
     a.size === b.size &&
     a.contrast === b.contrast &&
     a.roles === b.roles &&
+    a.names === b.names &&
+    a.hexes === b.hexes &&
     a.alignX === b.alignX &&
     a.alignY === b.alignY
   )
