@@ -62,22 +62,35 @@ export function SkyIcon({ sky, isDay }: { sky: Sky; isDay: boolean }) {
 }
 
 /**
- * A task's circle, drawn for the step it is at: an open ring, a dashed ring
- * while it is being planned, half full while in progress, and full with a tick
- * when done. The same four drawings Notion uses for a status, more or less.
+ * A task's circle, drawn the way Brendan's Tasks database marks each status
+ * with a Notion icon: a dashed ring for not started, a ring with an eighth
+ * filled while planning, three eighths filled in progress, and a full disc
+ * with a tick when done. Drawn here because a block can't load Notion's own
+ * icon files. The colour comes from the step's class in index.css.
  */
 export function StatusIcon({ step }: { step: "Not started" | "Planning" | "In progress" | "Done" }) {
+  const slug = step.toLowerCase().replace(" ", "-")
+  const ring = { cx: 10, cy: 10, r: 6.5625, fill: "none", stroke: "currentColor", strokeWidth: 1.875 }
   return (
-    <svg className="status-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" {...stroke}>
-      {step === "Done" ? (
+    <svg className={`status-icon is-${slug}`} viewBox="0 0 20 20" width="22" height="22" aria-hidden="true">
+      {/* Eight dashes, one centred on each compass point. */}
+      {step === "Not started" && <circle {...ring} strokeDasharray="3.9 1.254" strokeDashoffset="1.95" />}
+      {step === "Planning" && (
         <>
-          <circle cx="10" cy="10" r="8" fill="currentColor" />
-          <path className="status-tick" d="m6.4 10.4 2.5 2.5 4.8-5.6" strokeWidth={1.9} />
+          <circle {...ring} />
+          <path d="M10 10V4.375a5.625 5.625 0 0 1 3.978 1.647Z" fill="currentColor" />
         </>
-      ) : (
+      )}
+      {step === "In progress" && (
         <>
-          <circle cx="10" cy="10" r="8" strokeDasharray={step === "Planning" ? "2.9 2.69" : undefined} />
-          {step === "In progress" && <path d="M10 5a5 5 0 0 1 0 10Z" fill="currentColor" stroke="none" />}
+          <circle {...ring} />
+          <path d="M10 10V4.375a5.625 5.625 0 0 1 3.978 9.603Z" fill="currentColor" />
+        </>
+      )}
+      {step === "Done" && (
+        <>
+          <circle cx="10" cy="10" r="7.5" fill="currentColor" />
+          <path className="status-tick" d="m6.3 9.75 2.76 2.75L14 7.55" fill="none" strokeWidth="1.9" />
         </>
       )}
     </svg>

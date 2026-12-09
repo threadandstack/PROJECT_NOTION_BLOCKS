@@ -201,7 +201,7 @@ function TaskLine({
     <li className={closing ? "task is-closing" : "task"}>
       <button
         type="button"
-        className={step === "Not started" ? "task-step" : "task-step is-moving"}
+        className="task-step"
         aria-label={`“${task.title}” is ${step.toLowerCase()}. Mark it as ${next.toLowerCase()}`}
         title={`${step}. Click for ${next.toLowerCase()}`}
         disabled={!canStep || closing}

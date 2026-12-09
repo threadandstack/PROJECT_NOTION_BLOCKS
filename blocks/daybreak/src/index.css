@@ -438,13 +438,12 @@
 .task-step {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: none;
-  color: var(--ink-soft);
   cursor: pointer;
   transition:
     color 0.15s ease,
@@ -456,18 +455,33 @@
   filter: drop-shadow(0 1px 5px rgba(0, 0, 0, 0.4));
 }
 
+/*
+ * Each status keeps the colour its icon has in the Tasks database, lightened
+ * so it reads on a photograph.
+ */
+.status-icon.is-not-started {
+  color: rgba(245, 237, 227, 0.72);
+}
+
+.status-icon.is-planning {
+  color: #cbacec;
+}
+
+.status-icon.is-in-progress {
+  color: #8fc3ea;
+}
+
+.status-icon.is-done {
+  color: #92d3aa;
+}
+
 /* The tick is cut out of the filled circle, in the page's own dark. */
 .status-tick {
   stroke: #1c2533;
 }
 
-.task-step.is-moving {
-  color: var(--ink);
-}
-
 .task-step:hover:not(:disabled) {
-  color: var(--ink);
-  transform: scale(1.12);
+  transform: scale(1.14);
 }
 
 .task-step:disabled {
