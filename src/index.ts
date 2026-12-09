@@ -1,7 +1,6 @@
 import { imageCover, Worker } from "@notionhq/workers"
 import * as Builder from "@notionhq/workers/builder"
 import * as Schema from "@notionhq/workers/schema"
-import { eventsUrl, TIME_ZONE, toEventRows, type GoogleEvent } from "./daybreak-calendar.js"
 import { BANDS, pickNew, searchesFor, searchUrl, SEEN_LIMIT, type UnsplashPhoto } from "./daybreak-photos.js"
 
 // The worker runs on Node, but the project doesn't otherwise need Node's types.
@@ -394,7 +393,7 @@ worker.customBlock("daybreak", {
     { action: "page.read", resource: "data_source:meetings" },
     { action: "page.read", resource: "data_source:sessions" },
     { action: "page.read", resource: "data_source:links" },
-    // The day's calendar, copied in from Google Calendar by the daybreakCalendarSync worker sync.
+    // The day's calendar, read from the Daybreak calendar database.
     { action: "page.read", resource: "data_source:events" },
     // The photographs: the pool is read from Notion, and each image comes straight from Unsplash.
     { action: "page.read", resource: "data_source:photos" },
@@ -491,7 +490,7 @@ worker.customBlock("daybreak", {
     },
     events: {
       name: "Daybreak calendar",
-      description: "The next few days of Brendan's calendar, kept up to date by the daybreakCalendarSync worker sync.",
+      description: "The next few days of Brendan's calendar, filled from his Google calendar.",
       icon: { type: "emoji", emoji: "📅" },
       properties: {
         title: { name: "Name", description: "The event.", type: "title" },
@@ -615,19 +614,15 @@ worker.sync("daybreakPhotosSync", {
 
 // ─── Daybreak calendar ──────────────────────────────────────────────────────
 //
-// A block can't reach a calendar, so this sync copies the next few days of
-// Brendan's Thread & Stack Google calendar into a small Notion database, and
-// the Daybreak page reads that. Only names, times, places and links are kept.
+// A block can't reach a calendar, so the Daybreak page reads the next few days
+// of Brendan's calendar from this small Notion database. Only names, times,
+// places and links are kept; src/daybreak-calendar.ts decides what is kept.
 //
-// Sign in once with `ntn workers oauth start googleCalendar`. The sync runs in
-// "replace" mode: each run sends every coming event, and anything that has
-// passed or been cancelled is removed, so the database never grows.
-const googleCalendar = worker.oauth("googleCalendar", {
-  name: "daybreak-google-calendar",
-  provider: "google",
-})
-
-const daybreakEvents = worker.database("daybreakEvents", {
+// The sync that fills it from Google Calendar is not connected yet. Notion's
+// own Google sign-in for workers (worker.oauth with provider "google") is not
+// enabled for this account: a deploy that declares it is refused. Until a
+// connection is chosen the database stays empty and the page shows no calendar.
+worker.database("daybreakEvents", {
   type: "managed",
   initialTitle: "Daybreak calendar",
   primaryKeyProperty: "Event ID",
@@ -644,48 +639,5 @@ const daybreakEvents = worker.database("daybreakEvents", {
       Link: Schema.url(),
       Call: Schema.url(),
     },
-  },
-})
-
-worker.sync("daybreakCalendarSync", {
-  database: daybreakEvents,
-  mode: "replace",
-  schedule: "15m",
-  execute: async () => {
-    const token = await googleCalendar.accessToken()
-    const now = new Date()
-    const events: GoogleEvent[] = []
-    let pageToken: string | undefined
-    // A few days of one calendar is a page or two; the cap only guards against a loop.
-    for (let page = 0; page < 5; page++) {
-      const response = await fetch(eventsUrl(now, pageToken), { headers: { Authorization: `Bearer ${token}` } })
-      if (!response.ok) throw new Error(`Google Calendar answered ${response.status}.`)
-      const body = (await response.json()) as { items?: GoogleEvent[]; nextPageToken?: string }
-      events.push(...(body.items ?? []))
-      pageToken = body.nextPageToken
-      if (!pageToken) break
-    }
-
-    const changes = toEventRows(events).map((row) => ({
-      type: "upsert" as const,
-      key: row.id,
-      properties: {
-        Name: Builder.title(row.name),
-        "Event ID": Builder.richText(row.id),
-        When: row.allDay
-          ? row.ends > row.starts
-            ? Builder.dateRange(row.starts, row.ends)
-            : Builder.date(row.starts)
-          : Builder.dateTimeRange(row.starts, row.ends, TIME_ZONE),
-        Starts: Builder.richText(row.starts),
-        Ends: Builder.richText(row.ends),
-        "All day": Builder.checkbox(row.allDay),
-        Location: Builder.richText(row.location),
-        ...(row.link ? { Link: Builder.url(row.link) } : {}),
-        ...(row.call ? { Call: Builder.url(row.call) } : {}),
-      },
-    }))
-
-    return { changes, hasMore: false }
   },
 })
