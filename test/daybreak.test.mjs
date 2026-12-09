@@ -268,3 +268,163 @@ test("a pool row becomes a photograph, unless it is hidden or not an Unsplash im
   assert.equal(inkFor("#808080"), "#f5ede3", "a grey photograph takes the brand off-white")
   assert.match(inkFor("#26598c"), /^hsl\(21\d /, "a blue photograph takes a blue tint")
 })
+
+// ── Status steps ───────────────────────────────────────────────────────────
+
+test("a task's circle steps through its statuses and comes back round from Done", async () => {
+  const { nextStep, stepOf, PROGRESS_STEPS } = await import("../blocks/daybreak/src/day.ts")
+  assert.deepEqual([...PROGRESS_STEPS], ["Not started", "Planning", "In progress", "Done"])
+  assert.equal(nextStep("Not started"), "Planning")
+  assert.equal(nextStep("Planning"), "In progress")
+  assert.equal(nextStep("In progress"), "Done")
+  assert.equal(nextStep("Done"), "Not started")
+  // Something the page doesn't know counts as not started.
+  assert.equal(stepOf("Blocked"), "Not started")
+  assert.equal(stepOf(""), "Not started")
+  // A database without Planning skips it.
+  assert.equal(nextStep("Not started", ["Not started", "In progress", "Done"]), "In progress")
+})
+
+test("a taller window shows more lines, and events never squeeze the tasks below three", async () => {
+  const { linesFor, taskLimit } = await import("../blocks/daybreak/src/day.ts")
+  assert.equal(linesFor(640), 7)
+  assert.equal(linesFor(900), 13)
+  assert.equal(linesFor(2000), 13)
+  assert.equal(linesFor(300), 6)
+  assert.equal(taskLimit(10, 0), 10)
+  assert.equal(taskLimit(10, 4), 5)
+  assert.equal(taskLimit(6, 4), 3)
+})
+
+// ── Calendar ───────────────────────────────────────────────────────────────
+
+const eventRow = (id, values) => ({ id, propertiesByKey: { title: id, allDay: false, ...values } })
+const local = (h, m = 0, day = 9) => new Date(2026, 11, day, h, m)
+const span = (id, from, to, more = {}) => eventRow(id, { starts: from.toISOString(), ends: to.toISOString(), ...more })
+
+test("the calendar shows what is left of today, timed events first", async () => {
+  const { planAgenda, toEvents, isNow, eventTime, eventNote } = await import("../blocks/daybreak/src/calendar.ts")
+  const events = toEvents([
+    span("standup", local(9), local(9, 30)),
+    span("review", local(13, 30), local(15)),
+    span("supper", local(19), local(21)),
+    eventRow("workshop", { starts: "2026-12-09", ends: "2026-12-09", allDay: true }),
+    span("tomorrow call", local(10, 0, 10), local(11, 0, 10)),
+    eventRow("unreadable", { starts: "soon", ends: "later" }),
+  ])
+  assert.equal(events.length, 5, "a row whose times can't be read is left out")
+
+  const now = local(14)
+  const agenda = planAgenda(events, now, 4)
+  assert.equal(agenda.label, "Today")
+  assert.deepEqual(agenda.shown.map((event) => event.title), ["review", "supper", "workshop"])
+  assert.equal(isNow(agenda.shown[0], now), true)
+  assert.equal(eventNote(agenda.shown[0], now), "now, until 15:00")
+  assert.equal(eventTime(agenda.shown[1]), "19:00")
+  assert.equal(eventTime(agenda.shown[2]), "All day")
+  assert.equal(eventNote(agenda.shown[1], local(18, 40)), "in 20 min")
+
+  const tight = planAgenda(events, now, 2)
+  assert.deepEqual(tight.shown.map((event) => event.title), ["review", "supper"])
+  assert.equal(tight.more, 1)
+})
+
+test("once today is over the calendar offers the start of tomorrow, and says nothing when there is nothing", async () => {
+  const { planAgenda, toEvents, eventWhen } = await import("../blocks/daybreak/src/calendar.ts")
+  const events = toEvents([span("standup", local(9), local(9, 30)), span("tomorrow call", local(10, 0, 10), local(11, 0, 10))])
+  const evening = planAgenda(events, local(22), 4)
+  assert.equal(evening.label, "Tomorrow")
+  assert.deepEqual(evening.shown.map((event) => event.title), ["tomorrow call"])
+  assert.equal(eventWhen(evening.shown[0], local(22)), "Tomorrow, 10:00 to 11:00")
+  assert.deepEqual(planAgenda([], local(22), 4), { label: "", shown: [], more: 0 })
+
+  const [days] = toEvents([eventRow("away", { starts: "2026-12-09", ends: "2026-12-10", allDay: true })])
+  assert.equal(eventWhen(days, local(8)), "Today to Tomorrow")
+})
+
+test("the calendar sync keeps real events only, and nothing about guests", async () => {
+  const { toEventRow, toEventRows, eventsUrl } = await import("../src/daybreak-calendar.ts")
+  const timed = toEventRow({
+    id: "a1",
+    summary: " Client catch-up ",
+    start: { dateTime: "2026-12-09T14:00:00+01:00" },
+    end: { dateTime: "2026-12-09T15:00:00+01:00" },
+    hangoutLink: "https://meet.example/abc",
+    htmlLink: "https://calendar.example/a1",
+    attendees: [{ self: true, responseStatus: "accepted" }, { responseStatus: "needsAction" }],
+  })
+  assert.deepEqual(timed, {
+    id: "a1",
+    name: "Client catch-up",
+    location: "",
+    link: "https://calendar.example/a1",
+    call: "https://meet.example/abc",
+    allDay: false,
+    starts: "2026-12-09T13:00:00.000Z",
+    ends: "2026-12-09T14:00:00.000Z",
+  })
+
+  // Google's end day for an all-day event is the day after its last.
+  const away = toEventRow({ id: "a2", summary: "Away", start: { date: "2026-12-09" }, end: { date: "2026-12-12" } })
+  assert.equal(away.allDay, true)
+  assert.equal(away.starts, "2026-12-09")
+  assert.equal(away.ends, "2026-12-11")
+  assert.equal(toEventRow({ id: "a3", start: { date: "2026-12-09" }, end: { date: "2026-12-10" } }).ends, "2026-12-09")
+  assert.equal(toEventRow({ id: "a3", start: { date: "2026-12-09" }, end: { date: "2026-12-10" } }).name, "Busy")
+
+  const base = { start: { dateTime: "2026-12-09T14:00:00Z" }, end: { dateTime: "2026-12-09T15:00:00Z" } }
+  assert.equal(toEventRow({ ...base, id: "x", status: "cancelled" }), undefined)
+  assert.equal(toEventRow({ ...base, id: "x", eventType: "workingLocation" }), undefined)
+  assert.equal(toEventRow({ ...base, id: "x", attendees: [{ self: true, responseStatus: "declined" }] }), undefined)
+  assert.equal(toEventRow({ ...base }), undefined, "an event with no id can't be kept")
+  assert.equal(toEventRows([{ ...base, id: "x" }, { ...base, id: "x" }]).length, 1)
+
+  const url = new URL(eventsUrl(new Date("2026-12-09T08:00:00Z")))
+  assert.equal(url.origin + url.pathname, "https://www.googleapis.com/calendar/v3/calendars/primary/events")
+  assert.equal(url.searchParams.get("singleEvents"), "true")
+  assert.equal(url.searchParams.get("timeMin"), "2026-12-09T08:00:00.000Z")
+  assert.equal(url.searchParams.get("timeMax"), "2026-12-13T08:00:00.000Z")
+  assert.doesNotMatch(url.searchParams.get("fields"), /description|email|displayName/)
+})
+
+test("the page reads the calendar by keys the worker declares, and the sync fills the same columns", async () => {
+  const worker = await readFile(new URL("../src/index.ts", import.meta.url), "utf8")
+  const daybreak = worker.slice(worker.indexOf('customBlock("daybreak"'), worker.indexOf("// ─── Daybreak photos"))
+  assert.match(daybreak, /resource: "data_source:events"/)
+  const declared = daybreak.slice(daybreak.indexOf("    events: {"))
+  const sync = worker.slice(worker.indexOf('worker.database("daybreakEvents"'))
+  for (const [key, column] of [["title", "Name"], ["starts", "Starts"], ["ends", "Ends"], ["allDay", "All day"], ["location", "Location"], ["link", "Link"], ["call", "Call"]]) {
+    assert.match(declared, new RegExp(`\\b${key}: \\{ name: "${column}"`), `the page declares ${key} as ${column}`)
+    assert.match(sync, new RegExp(`"?${column}"?: Schema\\.`), `the sync's database has ${column}`)
+  }
+})
+
+// ── The reader ─────────────────────────────────────────────────────────────
+
+test("the reader says what is worth knowing about a task, an event and a menu row", async () => {
+  const { taskFacts, eventFacts } = await import("../blocks/daybreak/src/facts.ts")
+  const { toEvents } = await import("../blocks/daybreak/src/calendar.ts")
+  const { menus } = await import("../blocks/daybreak/src/menus.ts")
+
+  const [task] = toTasks([row("t", { title: "Send the proposal", deadline: "2026-12-08", start: "2026-12-07", area: "Client" })])
+  assert.deepEqual(taskFacts(task, TODAY), [
+    { label: "Deadline", value: "Tuesday 8 December, due today", urgent: true },
+    { label: "Start", value: "Monday 7 December" },
+    { label: "Schedule", value: "This week" },
+    { label: "Area", value: "Client" },
+  ])
+  assert.deepEqual(taskFacts(toTasks([row("t", { title: "Loose", schedule: "" })])[0], TODAY), [])
+
+  const [event] = toEvents([span("review", local(13, 30), local(15), { location: "The studio" })])
+  assert.deepEqual(eventFacts(event, local(14)), [
+    { label: "When", value: "Today, 13:30 to 15:00 (now, until 15:00)", urgent: true },
+    { label: "Where", value: "The studio" },
+  ])
+
+  const byKind = Object.fromEntries(menus(2026).map((menu) => [menu.kind, menu]))
+  assert.deepEqual(byKind.Project.facts({ progress: "In progress", deadline: "2027-01-14" }), [
+    { label: "Progress", value: "In progress" },
+    { label: "Deadline", value: "Thursday 14 January 2027" },
+  ])
+  assert.deepEqual(byKind.Meeting.facts({ date: null }), [], "an empty property is left out")
+})

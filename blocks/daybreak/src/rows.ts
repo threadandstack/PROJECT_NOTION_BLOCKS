@@ -48,6 +48,8 @@ export function plainValue(value: NotionPagePropertyValue | null | undefined): R
       return value.date?.start ? value.date.start.slice(0, 10) : undefined
     case "url":
       return value.url ?? undefined
+    case "created_time":
+      return value.createdTime ? value.createdTime.slice(0, 10) : undefined
     default:
       return undefined
   }

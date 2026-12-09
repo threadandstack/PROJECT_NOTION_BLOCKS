@@ -1,6 +1,7 @@
 import { imageCover, Worker } from "@notionhq/workers"
 import * as Builder from "@notionhq/workers/builder"
 import * as Schema from "@notionhq/workers/schema"
+import { eventsUrl, TIME_ZONE, toEventRows, type GoogleEvent } from "./daybreak-calendar.js"
 import { BANDS, pickNew, searchesFor, searchUrl, SEEN_LIMIT, type UnsplashPhoto } from "./daybreak-photos.js"
 
 // The worker runs on Node, but the project doesn't otherwise need Node's types.
@@ -393,6 +394,8 @@ worker.customBlock("daybreak", {
     { action: "page.read", resource: "data_source:meetings" },
     { action: "page.read", resource: "data_source:sessions" },
     { action: "page.read", resource: "data_source:links" },
+    // The day's calendar, copied in from Google Calendar by the daybreakCalendarSync worker sync.
+    { action: "page.read", resource: "data_source:events" },
     // The photographs: the pool is read from Notion, and each image comes straight from Unsplash.
     { action: "page.read", resource: "data_source:photos" },
     { action: "network.fetch", resource: "https://images.unsplash.com" },
@@ -484,6 +487,20 @@ worker.customBlock("daybreak", {
         band: { name: "Part of day", description: "Dawn, Morning, Afternoon, Evening or Night.", type: "select" },
         colour: { name: "Colour", description: "The photo's dominant colour. Tints the logo.", type: "rich_text" },
         hide: { name: "Hide", description: "Ticked photographs are never shown.", type: "checkbox" },
+      },
+    },
+    events: {
+      name: "Daybreak calendar",
+      description: "The next few days of Brendan's calendar, kept up to date by the daybreakCalendarSync worker sync.",
+      icon: { type: "emoji", emoji: "📅" },
+      properties: {
+        title: { name: "Name", description: "The event.", type: "title" },
+        starts: { name: "Starts", description: "When it starts: an instant for a timed event, a day for an all-day one.", type: "rich_text" },
+        ends: { name: "Ends", description: "When it ends, in the same form as Starts.", type: "rich_text" },
+        allDay: { name: "All day", description: "Ticked for events without a time.", type: "checkbox" },
+        location: { name: "Location", description: "Where it is, if the event says.", type: "rich_text" },
+        link: { name: "Link", description: "The event in Google Calendar.", type: "url" },
+        call: { name: "Call", description: "The video call link, if there is one.", type: "url" },
       },
     },
     links: {
@@ -593,5 +610,82 @@ worker.sync("daybreakPhotosSync", {
     }
 
     return { changes, hasMore: false, nextState: { seen: [...seen].slice(-SEEN_LIMIT), runs: runs + 1 } }
+  },
+})
+
+// ─── Daybreak calendar ──────────────────────────────────────────────────────
+//
+// A block can't reach a calendar, so this sync copies the next few days of
+// Brendan's Thread & Stack Google calendar into a small Notion database, and
+// the Daybreak page reads that. Only names, times, places and links are kept.
+//
+// Sign in once with `ntn workers oauth start googleCalendar`. The sync runs in
+// "replace" mode: each run sends every coming event, and anything that has
+// passed or been cancelled is removed, so the database never grows.
+const googleCalendar = worker.oauth("googleCalendar", {
+  name: "daybreak-google-calendar",
+  provider: "google",
+})
+
+const daybreakEvents = worker.database("daybreakEvents", {
+  type: "managed",
+  initialTitle: "Daybreak calendar",
+  primaryKeyProperty: "Event ID",
+  schema: {
+    properties: {
+      Name: Schema.title(),
+      "Event ID": Schema.richText(),
+      // For reading in Notion. The page reads Starts and Ends, which carry no time zone to misread.
+      When: Schema.date(),
+      Starts: Schema.richText(),
+      Ends: Schema.richText(),
+      "All day": Schema.checkbox(),
+      Location: Schema.richText(),
+      Link: Schema.url(),
+      Call: Schema.url(),
+    },
+  },
+})
+
+worker.sync("daybreakCalendarSync", {
+  database: daybreakEvents,
+  mode: "replace",
+  schedule: "15m",
+  execute: async () => {
+    const token = await googleCalendar.accessToken()
+    const now = new Date()
+    const events: GoogleEvent[] = []
+    let pageToken: string | undefined
+    // A few days of one calendar is a page or two; the cap only guards against a loop.
+    for (let page = 0; page < 5; page++) {
+      const response = await fetch(eventsUrl(now, pageToken), { headers: { Authorization: `Bearer ${token}` } })
+      if (!response.ok) throw new Error(`Google Calendar answered ${response.status}.`)
+      const body = (await response.json()) as { items?: GoogleEvent[]; nextPageToken?: string }
+      events.push(...(body.items ?? []))
+      pageToken = body.nextPageToken
+      if (!pageToken) break
+    }
+
+    const changes = toEventRows(events).map((row) => ({
+      type: "upsert" as const,
+      key: row.id,
+      properties: {
+        Name: Builder.title(row.name),
+        "Event ID": Builder.richText(row.id),
+        When: row.allDay
+          ? row.ends > row.starts
+            ? Builder.dateRange(row.starts, row.ends)
+            : Builder.date(row.starts)
+          : Builder.dateTimeRange(row.starts, row.ends, TIME_ZONE),
+        Starts: Builder.richText(row.starts),
+        Ends: Builder.richText(row.ends),
+        "All day": Builder.checkbox(row.allDay),
+        Location: Builder.richText(row.location),
+        ...(row.link ? { Link: Builder.url(row.link) } : {}),
+        ...(row.call ? { Call: Builder.url(row.call) } : {}),
+      },
+    }))
+
+    return { changes, hasMore: false }
   },
 })

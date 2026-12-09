@@ -61,10 +61,33 @@ export function SkyIcon({ sky, isDay }: { sky: Sky; isDay: boolean }) {
   )
 }
 
-export function TickIcon() {
+/**
+ * A task's circle, drawn for the step it is at: an open ring, a dashed ring
+ * while it is being planned, half full while in progress, and full with a tick
+ * when done. The same four drawings Notion uses for a status, more or less.
+ */
+export function StatusIcon({ step }: { step: "Not started" | "Planning" | "In progress" | "Done" }) {
   return (
-    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" {...stroke} strokeWidth={2}>
-      <path d="m3.5 8.5 3 3 6-7" />
+    <svg className="status-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" {...stroke}>
+      {step === "Done" ? (
+        <>
+          <circle cx="10" cy="10" r="8" fill="currentColor" />
+          <path className="status-tick" d="m6.4 10.4 2.5 2.5 4.8-5.6" strokeWidth={1.9} />
+        </>
+      ) : (
+        <>
+          <circle cx="10" cy="10" r="8" strokeDasharray={step === "Planning" ? "2.9 2.69" : undefined} />
+          {step === "In progress" && <path d="M10 5a5 5 0 0 1 0 10Z" fill="currentColor" stroke="none" />}
+        </>
+      )}
+    </svg>
+  )
+}
+
+export function CloseIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" {...stroke} strokeWidth={1.6}>
+      <path d="m4 4 8 8M12 4l-8 8" />
     </svg>
   )
 }

@@ -1,6 +1,8 @@
 import { getViewer } from "@notionhq/custom-blocks/users"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import type { Band, Task } from "./day"
+import type { CalEvent } from "./calendar"
+import { eventNote, eventTime, isNow, planAgenda, toEvents } from "./calendar"
+import type { Band, Step, Task } from "./day"
 import {
   bandAt,
   clock,
@@ -10,36 +12,60 @@ import {
   firstName,
   greeting,
   isoDay,
+  linesFor,
   longDate,
   minutesOf,
+  nextStep,
   outlook,
   planDay,
-  PROGRESS_DONE,
+  PROGRESS_STEPS,
   SCHEDULE_DONE,
   skyWord,
+  stepOf,
+  taskLimit,
   toTasks,
 } from "./day"
-import { ChevronIcon, ShiftIcon, SkyIcon, TickIcon } from "./icons"
+import { ChevronIcon, ShiftIcon, SkyIcon, StatusIcon } from "./icons"
 import { Logo } from "./Logo"
+import type { ReaderItem } from "./Reader"
+import { Reader } from "./Reader"
+import { eventFacts, taskFacts } from "./facts"
+import type { OpenRow } from "./TopMenus"
 import { Menus } from "./TopMenus"
 import type { Photo } from "./photos"
 import { photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
-import type { Row } from "./rows"
+import type { Row, WriteResult } from "./rows"
 import { openLink, useRows, useSchemasByKey } from "./rows"
 import { PLACE, useWeather } from "./weather"
 import { wordFor } from "./words"
 
 const TASKS = "tasks"
-/** How many of today's tasks sit under the greeting before the rest move to the list. */
-const CENTRE_LIMIT = 3
+const EVENTS = "events"
+/** How many events sit above the tasks before the rest become "and 2 more". */
+const EVENT_LIMIT = 4
+/** A click on a task's circle waits this long before it is saved, so clicking through the steps saves once. */
+const STEP_WAIT = 700
 const PANEL_KEY = "daybreak-panel-open"
 const SHIFT_KEY = "daybreak-photo-shift"
 const PHOTOS = "photos"
 /** How long the page waits for the photo database before showing a bundled photograph. */
 const POOL_WAIT = 4000
+const EVENT_SORTS = [{ key: "starts", direction: "ascending" as const }]
 const BAND_NAMES: Record<Band, string> = { dawn: "Dawn", morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "Night" }
 
 type PageTask = Task<Row>
+type PageEvent = CalEvent<Row>
+
+/** The height of the window, which decides how many lines the page has room for. */
+function useWindowHeight(): number {
+  const [height, setHeight] = useState(() => window.innerHeight)
+  useEffect(() => {
+    const read = () => setHeight(window.innerHeight)
+    window.addEventListener("resize", read)
+    return () => window.removeEventListener("resize", read)
+  }, [])
+  return height
+}
 
 /** The current time, re-read when the minute changes (and when the tab wakes up). */
 function useNow(): Date {
@@ -153,30 +179,37 @@ function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boole
 
 function TaskLine({
   task,
+  step,
+  next,
   today,
   closing,
-  canTick,
-  onTick,
+  canStep,
+  onStep,
+  onOpen,
 }: {
   task: PageTask
+  step: Step
+  next: Step
   today: string
   closing: boolean
-  canTick: boolean
-  onTick: (task: PageTask) => void
+  canStep: boolean
+  onStep: (task: PageTask, step: Step) => void
+  onOpen: (task: PageTask) => void
 }) {
   const note = dateNote(task, today)
   return (
     <li className={closing ? "task is-closing" : "task"}>
       <button
         type="button"
-        className="task-tick"
-        aria-label={`Mark “${task.title}” as done`}
-        disabled={!canTick || closing}
-        onClick={() => onTick(task)}
+        className={step === "Not started" ? "task-step" : "task-step is-moving"}
+        aria-label={`“${task.title}” is ${step.toLowerCase()}. Mark it as ${next.toLowerCase()}`}
+        title={`${step}. Click for ${next.toLowerCase()}`}
+        disabled={!canStep || closing}
+        onClick={() => onStep(task, next)}
       >
-        <TickIcon />
+        <StatusIcon step={step} />
       </button>
-      <button type="button" className="task-title" onClick={() => void task.row.open()} title="Open in Notion">
+      <button type="button" className="task-title" onClick={() => onOpen(task)}>
         {task.title}
       </button>
       {note && <span className={note.urgent ? "task-note is-urgent" : "task-note"}>{note.text}</span>}
@@ -184,8 +217,22 @@ function TaskLine({
   )
 }
 
+function EventLine({ event, now, onOpen }: { event: PageEvent; now: Date; onOpen: (event: PageEvent) => void }) {
+  const note = eventNote(event, now)
+  return (
+    <li className={isNow(event, now) ? "event is-now" : "event"}>
+      <button type="button" className="event-line" onClick={() => onOpen(event)}>
+        <span className="event-time">{eventTime(event)}</span>
+        <span className="event-title">{event.title}</span>
+        {note && <span className="task-note is-urgent">{note}</span>}
+      </button>
+    </li>
+  )
+}
+
 export function App() {
   const now = useNow()
+  const height = useWindowHeight()
   const name = useFirstName()
   const weather = useWeather()
 
@@ -240,13 +287,20 @@ export function App() {
   const { rows, isLoading, error } = useRows(TASKS, { filter, limit: 300 })
   const schemas = useSchemasByKey(TASKS)
 
-  const doneOptionId = useMemo(() => {
+  // The steps the database really has, and the option each one saves as.
+  const stepIds = useMemo(() => {
+    const ids = new Map<Step, string>()
     const schema = schemas.progress
-    if (!schema || schema.type !== "status") return undefined
-    return schema.options?.find((option) => option.name === PROGRESS_DONE)?.id
+    if (!schema || schema.type !== "status") return ids
+    for (const step of PROGRESS_STEPS) {
+      const id = schema.options?.find((option) => option.name === step)?.id
+      if (id) ids.set(step, id)
+    }
+    return ids
   }, [schemas.progress])
+  const steps = useMemo(() => PROGRESS_STEPS.filter((step) => stepIds.has(step)), [stepIds])
 
-  // Ticked tasks linger for a moment, struck through, then leave; Notion's own update follows.
+  // A finished task lingers for a moment, struck through, then leaves; Notion's own update follows.
   const [closing, setClosing] = useState<ReadonlySet<string>>(new Set())
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
   const [notice, setNotice] = useState("")
@@ -281,33 +335,128 @@ export function App() {
     return () => clearTimeout(wait)
   }, [upcoming])
 
-  const tick = useCallback(
-    (task: PageTask) => {
-      if (!doneOptionId) return
+  // Steps chosen on the page but not yet back from Notion. The circle shows these at once.
+  const [pending, setPending] = useState<ReadonlyMap<string, Step>>(new Map())
+  const stepTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+
+  const setStep = useCallback(
+    (task: PageTask, step: Step) => {
+      const optionId = stepIds.get(step)
+      if (!optionId) return
       const without = (set: ReadonlySet<string>) => new Set([...set].filter((id) => id !== task.id))
-      setClosing((set) => new Set(set).add(task.id))
-      const leave = setTimeout(() => setHidden((set) => new Set(set).add(task.id)), 900)
-      void task.row.update({ properties: { progress: { type: "status", status: { id: doneOptionId } } } }).then((result) => {
-        if (result.status === "success") return
-        clearTimeout(leave)
-        setClosing(without)
-        setHidden(without)
-        say(`Couldn't mark that as done. ${result.error.message}`)
+      setPending((map) => new Map(map).set(task.id, step))
+      // Each click restarts the wait, so stepping through to Done saves once, as Done.
+      clearTimeout(stepTimers.current.get(task.id))
+      stepTimers.current.set(
+        task.id,
+        setTimeout(() => {
+          stepTimers.current.delete(task.id)
+          let leave: ReturnType<typeof setTimeout> | undefined
+          if (step === "Done") {
+            setClosing((set) => new Set(set).add(task.id))
+            leave = setTimeout(() => setHidden((set) => new Set(set).add(task.id)), 900)
+          }
+          void task.row.update({ properties: { progress: { type: "status", status: { id: optionId } } } }).then((result) => {
+            if (result.status === "success") return
+            clearTimeout(leave)
+            setClosing(without)
+            setHidden(without)
+            setPending((map) => new Map([...map].filter(([id]) => id !== task.id)))
+            say(`Couldn't save that. ${result.error.message}`)
+          })
+        }, STEP_WAIT)
+      )
+    },
+    [stepIds, say]
+  )
+
+  // Once Notion's own copy of a task agrees, the page stops holding its step.
+  useEffect(() => {
+    setPending((current) => {
+      if (current.size === 0) return current
+      const saved = new Map(rows.map((row) => [row.id, row.propertiesByKey.progress]))
+      const next = new Map([...current].filter(([id, step]) => stepTimers.current.has(id) || saved.get(id) !== step))
+      return next.size === current.size ? current : next
+    })
+  }, [rows])
+
+  const stepFor = useCallback(
+    (id: string, fallback: string): Step => pending.get(id) ?? stepOf(String(rows.find((row) => row.id === id)?.propertiesByKey.progress ?? fallback)),
+    [pending, rows]
+  )
+
+  // The reader: Daybreak's own way of opening a task, an event or a row from a menu.
+  const [reading, setReading] = useState<(ReaderItem & { task?: PageTask }) | null>(null)
+  const closeReader = useCallback(() => setReading(null), [])
+  /** Opening the page itself puts the reader away, so it isn't waiting underneath. */
+  const inNotion = useCallback(
+    (row: Row) => async (): Promise<WriteResult> => {
+      const result = await row.open()
+      if (result.status === "success") setReading(null)
+      return result
+    },
+    []
+  )
+
+  const openTask = useCallback(
+    (task: PageTask) =>
+      setReading({
+        id: task.id,
+        kind: "Task",
+        title: task.title,
+        facts: taskFacts(task, today),
+        isTask: true,
+        task,
+        actions: [{ label: "Open in Notion", primary: true, run: inNotion(task.row) }],
+      }),
+    [today, inNotion]
+  )
+
+  const openEvent = useCallback((event: PageEvent) => {
+    const { call, link } = event
+    setReading({
+      id: event.id,
+      kind: "Event",
+      title: event.title,
+      facts: eventFacts(event, new Date()),
+      actions: [
+        ...(call ? [{ label: "Join the call", primary: true, run: () => openLink(call) }] : []),
+        ...(link ? [{ label: "Open in Google Calendar", primary: !call, run: () => openLink(link) }] : []),
+      ],
+    })
+  }, [])
+
+  const openRow = useCallback<OpenRow>(
+    (menu, row, title) => {
+      if (menu.source === TASKS) return openTask(toTasks([row])[0])
+      setReading({
+        id: row.id,
+        kind: menu.kind,
+        title,
+        facts: menu.facts(row.propertiesByKey),
+        actions: [{ label: "Open in Notion", primary: true, run: inNotion(row) }],
       })
     },
-    [doneOptionId, say]
+    [openTask, inNotion]
   )
+
+  // The calendar: what is left of today, or the start of tomorrow once today is over.
+  const eventsQuery = useRows(EVENTS, { sorts: EVENT_SORTS, limit: 100 })
+  const agenda = useMemo(() => planAgenda(toEvents(eventsQuery.rows), now, EVENT_LIMIT), [eventsQuery.rows, now])
 
   const day = useMemo(() => {
     const tasks = toTasks(rows).filter((task) => !hidden.has(task.id))
     return planDay(tasks, today)
   }, [rows, hidden, today])
 
-  const centre = day.today.slice(0, CENTRE_LIMIT)
-  const overflow = day.today.slice(CENTRE_LIMIT)
-  // With nothing pinned to today, the first of the week's list is offered as the next thing.
-  const nextUp = centre.length === 0 ? day.week.slice(0, 1) : []
-  const listed = [...overflow, ...day.week.slice(nextUp.length)]
+  // Events take the lines they need; the tasks have the rest of the window's height.
+  const limit = taskLimit(linesFor(height), agenda.shown.length)
+  const centre = day.today.slice(0, limit)
+  const overflow = day.today.slice(limit)
+  // Room left under today's tasks goes to the rest of the week's list. Its label takes a line.
+  const room = overflow.length > 0 ? 0 : limit - centre.length - (centre.length > 0 ? 1 : 0)
+  const weekShown = day.week.slice(0, Math.max(0, room))
+  const listed = [...overflow, ...day.week.slice(weekShown.length)]
   const summary = daySummary(day, isLoading)
 
   const [panelOpen, setPanelOpen] = useState(readPanelOpen)
@@ -322,9 +471,22 @@ export function App() {
     })
   }
 
-  const line = (task: PageTask) => (
-    <TaskLine key={task.id} task={task} today={today} closing={closing.has(task.id)} canTick={doneOptionId !== undefined} onTick={tick} />
-  )
+  const line = (task: PageTask) => {
+    const step = stepFor(task.id, task.progress)
+    return (
+      <TaskLine
+        key={task.id}
+        task={task}
+        step={step}
+        next={nextStep(step, steps)}
+        today={today}
+        closing={closing.has(task.id)}
+        canStep={steps.length > 1}
+        onStep={setStep}
+        onOpen={openTask}
+      />
+    )
+  }
 
   const outlookLine = weather ? outlook(weather.sky, weather.hours) : ""
 
@@ -336,7 +498,7 @@ export function App() {
         <div className="mark" style={{ color: photo.ink }}>
           <Logo className="mark-logo" />
         </div>
-        <Menus year={now.getFullYear()} onNotice={say} />
+        <Menus year={now.getFullYear()} onNotice={say} onOpen={openRow} />
         {weather && (
           <div className="weather" aria-label={`Weather in ${PLACE.name}`}>
             <div className="weather-now">
@@ -354,9 +516,20 @@ export function App() {
         )}
       </header>
 
-      {/* Tasks on the left, the time on the right: the middle of the photograph is left alone. */}
+      {/* The calendar and the tasks on the left, the time on the right: the middle of the photograph is left alone. */}
       <section className="middle">
         <div className="focus" aria-live="polite">
+          {agenda.shown.length > 0 && (
+            <div className="agenda">
+              <p className="label">{agenda.label === "Tomorrow" ? "Tomorrow" : "Calendar"}</p>
+              <ul className="events">
+                {agenda.shown.map((event) => (
+                  <EventLine key={event.id} event={event} now={now} onOpen={openEvent} />
+                ))}
+              </ul>
+              {agenda.more > 0 && <p className="events-more">and {agenda.more} more</p>}
+            </div>
+          )}
           {error && rows.length === 0 ? (
             <p className="focus-quiet">Your tasks aren't reachable just now.</p>
           ) : (
@@ -373,10 +546,10 @@ export function App() {
                 </>
               )}
               {summary && <p className="focus-quiet">{summary}</p>}
-              {nextUp.length > 0 && (
+              {weekShown.length > 0 && (
                 <>
-                  <p className="label">Next up</p>
-                  <ul className="tasks">{nextUp.map(line)}</ul>
+                  <p className="label">This week</p>
+                  <ul className="tasks">{weekShown.map(line)}</ul>
                 </>
               )}
             </>
@@ -446,6 +619,17 @@ export function App() {
           </span>
         </p>
       </footer>
+
+      {reading && (
+        <Reader
+          item={reading}
+          step={reading.task ? stepFor(reading.task.id, reading.task.progress) : undefined}
+          steps={steps}
+          onStep={(step) => reading.task && setStep(reading.task, step)}
+          onClose={closeReader}
+          onNotice={say}
+        />
+      )}
 
       {notice && (
         <div className="notice" role="alert">

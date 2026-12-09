@@ -1,0 +1,83 @@
+{
+  "type": "worker",
+  "name": "Daybreak sample calendar",
+  "icon": "📅",
+  "schema": {
+    "title": {
+      "name": "Name",
+      "type": "title"
+    },
+    "starts": {
+      "name": "Starts",
+      "type": "rich_text"
+    },
+    "ends": {
+      "name": "Ends",
+      "type": "rich_text"
+    },
+    "allDay": {
+      "name": "All day",
+      "type": "checkbox"
+    },
+    "location": {
+      "name": "Location",
+      "type": "rich_text"
+    },
+    "link": {
+      "name": "Link",
+      "type": "url"
+    },
+    "call": {
+      "name": "Call",
+      "type": "url"
+    }
+  },
+  "rows": [
+    {
+      "id": "e1",
+      "title": "Morning planning",
+      "starts": "2026-12-09T09:30:00.000Z",
+      "ends": "2026-12-09T10:00:00.000Z",
+      "allDay": false
+    },
+    {
+      "id": "e2",
+      "title": "Client catch-up",
+      "starts": "2026-12-09T14:00:00.000Z",
+      "ends": "2026-12-09T14:45:00.000Z",
+      "allDay": false,
+      "call": "https://example.com/call",
+      "link": "https://example.com/event"
+    },
+    {
+      "id": "e3",
+      "title": "Studio visit",
+      "starts": "2026-12-09T16:30:00.000Z",
+      "ends": "2026-12-09T17:30:00.000Z",
+      "allDay": false,
+      "location": "12 Example Street, London"
+    },
+    {
+      "id": "e4",
+      "title": "Supper with friends",
+      "starts": "2026-12-09T23:00:00.000Z",
+      "ends": "2026-12-09T23:59:00.000Z",
+      "allDay": false
+    },
+    {
+      "id": "e5",
+      "title": "Workshop day",
+      "starts": "2026-12-09",
+      "ends": "2026-12-09",
+      "allDay": true
+    },
+    {
+      "id": "e6",
+      "title": "Discovery call",
+      "starts": "2026-12-10T10:00:00.000Z",
+      "ends": "2026-12-10T10:30:00.000Z",
+      "allDay": false,
+      "call": "https://example.com/call"
+    }
+  ]
+}

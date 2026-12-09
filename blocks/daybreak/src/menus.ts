@@ -1,3 +1,5 @@
+import { fullDate } from "./day.ts"
+import type { Fact } from "./facts"
 import type { RowValue } from "./rows"
 
 /**
@@ -15,6 +17,10 @@ export type Menu = {
   /** The declared data source key in src/index.ts. */
   source: string
   label: string
+  /** What one row is called, for the reader: "Project", "Meeting". */
+  kind: string
+  /** The row's details, for the reader. Tasks have their own, in reader.ts. */
+  facts: (values: Values) => Fact[]
   filter?: Record<string, unknown>
   sorts: MenuSort[]
   /** Rows the query can't exclude by itself. */
@@ -45,10 +51,18 @@ const text = (value: RowValue): string => (typeof value === "string" ? value : "
 
 export function menus(thisYear: number): Menu[] {
   const date = (key: string) => (values: Values) => shortDate(values[key], thisYear)
+  /** The facts that have something to say; an empty property is left out. */
+  const facts = (...pairs: [label: string, key: string, kind?: "date"][]) => (values: Values): Fact[] =>
+    pairs.flatMap(([label, key, kind]) => {
+      const value = kind === "date" ? fullDate(text(values[key]), thisYear) : text(values[key])
+      return value ? [{ label, value }] : []
+    })
   return [
     {
       source: "tasks",
       label: "Tasks",
+      kind: "Task",
+      facts: () => [],
       filter: { key: "schedule", status: { equals: "This week" } },
       sorts: [{ key: "deadline", direction: "ascending" }],
       keep: (values) => !["Done", "Cancelled"].includes(text(values.progress)),
@@ -58,6 +72,8 @@ export function menus(thisYear: number): Menu[] {
     {
       source: "projects",
       label: "Projects",
+      kind: "Project",
+      facts: facts(["Progress", "progress"], ["Deadline", "deadline", "date"]),
       filter: { key: "progress", status: { doesNotEqual: "Done" } },
       sorts: [{ key: "deadline", direction: "ascending" }],
       keep: (values) => text(values.progress) !== "Cancelled",
@@ -67,6 +83,8 @@ export function menus(thisYear: number): Menu[] {
     {
       source: "documents",
       label: "Documents",
+      kind: "Document",
+      facts: facts(["Type", "kind"], ["Created", "created", "date"]),
       sorts: [{ key: "created", direction: "descending" }],
       note: (values) => text(values.kind),
       empty: "No documents yet.",
@@ -74,6 +92,8 @@ export function menus(thisYear: number): Menu[] {
     {
       source: "meetings",
       label: "Meetings",
+      kind: "Meeting",
+      facts: facts(["Date", "date", "date"]),
       sorts: [{ key: "date", direction: "descending" }],
       note: date("date"),
       empty: "No meetings yet.",
@@ -81,6 +101,8 @@ export function menus(thisYear: number): Menu[] {
     {
       source: "sessions",
       label: "Setup sessions",
+      kind: "Setup session",
+      facts: facts(["Date", "date", "date"]),
       sorts: [{ key: "date", direction: "descending" }],
       note: date("date"),
       empty: "No setup sessions yet.",
@@ -88,6 +110,8 @@ export function menus(thisYear: number): Menu[] {
     {
       source: "links",
       label: "Links",
+      kind: "Link",
+      facts: facts(["Kind", "kind"], ["Address", "url"]),
       sorts: [{ key: "title", direction: "ascending" }],
       note: (values) => text(values.kind),
       external: true,

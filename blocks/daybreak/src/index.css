@@ -345,6 +345,71 @@
   background: rgba(245, 237, 227, 0.12);
 }
 
+/* ── The calendar, above the tasks ────────────────────────────────────────── */
+
+.agenda {
+  margin-bottom: 20px;
+}
+
+.events {
+  display: grid;
+  justify-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-line {
+  display: grid;
+  grid-template-columns: 54px minmax(0, auto) auto;
+  align-items: baseline;
+  column-gap: 10px;
+  max-width: 100%;
+  padding: 4px 6px 4px 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+.event-line:hover .event-title {
+  background: rgba(245, 237, 227, 0.12);
+}
+
+.event-time {
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.event-title {
+  min-width: 0;
+  margin: -2px -4px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event.is-now .event-time {
+  color: var(--ember);
+}
+
+.events-more {
+  margin: 4px 0 0 64px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
 /* ── Tasks ────────────────────────────────────────────────────────────────── */
 
 .tasks {
@@ -369,30 +434,43 @@
   transition: opacity 0.5s ease 0.35s;
 }
 
-.task-tick {
+/* The circle is the task's status. Each click moves it on a step; the drawing says which. */
+.task-step {
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   padding: 0;
-  border: 1.5px solid var(--ink-soft);
+  border: 0;
   border-radius: 50%;
-  background: rgba(20, 27, 38, 0.18);
-  color: transparent;
+  background: none;
+  color: var(--ink-soft);
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    transform 0.15s ease;
 }
 
-.task-tick:hover:not(:disabled) {
-  border-color: var(--ink);
-  background: rgba(245, 237, 227, 0.2);
+.status-icon {
+  display: block;
+  filter: drop-shadow(0 1px 5px rgba(0, 0, 0, 0.4));
+}
+
+/* The tick is cut out of the filled circle, in the page's own dark. */
+.status-tick {
+  stroke: #1c2533;
+}
+
+.task-step.is-moving {
   color: var(--ink);
 }
 
-.task-tick:disabled {
+.task-step:hover:not(:disabled) {
+  color: var(--ink);
+  transform: scale(1.12);
+}
+
+.task-step:disabled {
   cursor: default;
 }
 
@@ -433,12 +511,6 @@
 
 .task.is-closing {
   opacity: 0;
-}
-
-.task.is-closing .task-tick {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: #1c2533;
 }
 
 .task.is-closing .task-title {
@@ -649,6 +721,187 @@
   color: var(--ink-soft);
 }
 
+/* ── The reader: a task, event or page opened on the photograph ───────────── */
+
+.reader-veil {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(10, 14, 20, 0.34);
+  animation: veil-in 0.18s ease both;
+}
+
+@keyframes veil-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.reader {
+  position: relative;
+  width: min(520px, 100%);
+  max-height: 100%;
+  padding: 30px 32px 26px;
+  overflow-y: auto;
+  border: 1px solid var(--glass-line);
+  border-radius: 22px;
+  background: rgba(20, 27, 38, 0.66);
+  backdrop-filter: blur(28px) saturate(1.2);
+  -webkit-backdrop-filter: blur(28px) saturate(1.2);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+  outline: none;
+  animation: reader-in 0.22s ease both;
+}
+
+@keyframes reader-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.reader-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+
+.reader-close:hover {
+  background: rgba(245, 237, 227, 0.12);
+  color: var(--ink);
+}
+
+.reader-title {
+  margin: 0;
+  padding-right: 24px;
+  font-family: var(--font-serif);
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+}
+
+.reader-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 20px 0 0 -6px;
+}
+
+.reader-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px 5px 6px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.reader-step .status-icon {
+  width: 16px;
+  height: 16px;
+  filter: none;
+}
+
+.reader-step:hover {
+  color: var(--ink);
+  background: rgba(245, 237, 227, 0.08);
+}
+
+.reader-step.is-current {
+  border-color: var(--glass-line);
+  background: rgba(245, 237, 227, 0.12);
+  color: var(--ink);
+  cursor: default;
+}
+
+.reader-facts {
+  display: grid;
+  gap: 10px;
+  margin: 22px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--glass-line);
+}
+
+.reader-fact {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+
+.reader-fact dt {
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.reader-fact dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.reader-fact dd.is-urgent {
+  color: var(--ember);
+}
+
+.reader-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.reader-action {
+  padding: 9px 18px;
+  border: 1px solid var(--glass-line);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.reader-action:hover {
+  background: rgba(245, 237, 227, 0.12);
+}
+
+.reader-action.is-primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #1c2533;
+}
+
+.reader-action.is-primary:hover {
+  background: #fff8ef;
+}
+
 /* ── Messages ─────────────────────────────────────────────────────────────── */
 
 .notice {
@@ -676,12 +929,15 @@
 @media (prefers-reduced-motion: reduce) {
   .backdrop-photo,
   .panel,
-  .menu-list {
+  .menu-list,
+  .reader,
+  .reader-veil {
     animation: none;
   }
 
   .backdrop,
-  .task {
+  .task,
+  .task-step {
     transition: none;
   }
 }

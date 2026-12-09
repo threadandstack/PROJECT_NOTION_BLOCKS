@@ -1,0 +1,43 @@
+{
+  "type": "worker",
+  "name": "Daybreak calendar",
+  "schema": {
+    "Name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "Event ID": {
+      "name": "Event ID",
+      "type": "rich_text"
+    },
+    "When": {
+      "name": "When",
+      "type": "date"
+    },
+    "Starts": {
+      "name": "Starts",
+      "type": "rich_text"
+    },
+    "Ends": {
+      "name": "Ends",
+      "type": "rich_text"
+    },
+    "All day": {
+      "name": "All day",
+      "type": "checkbox"
+    },
+    "Location": {
+      "name": "Location",
+      "type": "rich_text"
+    },
+    "Link": {
+      "name": "Link",
+      "type": "url"
+    },
+    "Call": {
+      "name": "Call",
+      "type": "url"
+    }
+  },
+  "rows": []
+}

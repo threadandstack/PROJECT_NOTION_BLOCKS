@@ -1,0 +1,39 @@
+{
+  "type": "worker",
+  "name": "Daybreak photos",
+  "schema": {
+    "Name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "Photo ID": {
+      "name": "Photo ID",
+      "type": "rich_text"
+    },
+    "Image": {
+      "name": "Image",
+      "type": "url"
+    },
+    "Photographer": {
+      "name": "Photographer",
+      "type": "rich_text"
+    },
+    "Profile": {
+      "name": "Profile",
+      "type": "url"
+    },
+    "Part of day": {
+      "name": "Part of day",
+      "type": "select"
+    },
+    "Colour": {
+      "name": "Colour",
+      "type": "rich_text"
+    },
+    "Added": {
+      "name": "Added",
+      "type": "date"
+    }
+  },
+  "rows": []
+}

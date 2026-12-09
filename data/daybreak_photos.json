@@ -1,0 +1,25 @@
+{
+  "type": "worker",
+  "name": "Daybreak sample photos",
+  "icon": "🏞️",
+  "schema": {
+    "title": { "name": "Name", "type": "title" },
+    "image": { "name": "Image", "type": "url" },
+    "author": { "name": "Photographer", "type": "rich_text" },
+    "profile": { "name": "Profile", "type": "url" },
+    "band": {
+      "name": "Part of day",
+      "type": "select",
+      "options": [
+        { "id": "dawn", "name": "Dawn" },
+        { "id": "morning", "name": "Morning" },
+        { "id": "afternoon", "name": "Afternoon" },
+        { "id": "evening", "name": "Evening" },
+        { "id": "night", "name": "Night" }
+      ]
+    },
+    "colour": { "name": "Colour", "type": "rich_text" },
+    "hide": { "name": "Hide", "type": "checkbox" }
+  },
+  "rows": []
+}

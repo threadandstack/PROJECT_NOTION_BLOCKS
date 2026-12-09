@@ -50,6 +50,15 @@ export function longDate(date: Date): string {
   return `${weekday} ${date.getDate()} ${month}`
 }
 
+/** "2026-12-18" as "Friday 18 December", with the year when it isn't this one. Empty when there is no date. */
+export function fullDate(day: string | undefined, thisYear: number): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(day ?? "")
+  if (!match) return ""
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+  const text = longDate(date)
+  return date.getFullYear() === thisYear ? text : `${text} ${date.getFullYear()}`
+}
+
 /** "17:04" */
 export function clock(date: Date): string {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`
@@ -82,6 +91,30 @@ export const SCHEDULE_THIS_WEEK = "This week"
 export const SCHEDULE_INBOX = "Inbox"
 /** What ticking a task sets Progress to; the database's own automation moves Schedule Status. */
 export const PROGRESS_DONE = "Done"
+
+/**
+ * The statuses a task's circle steps through, one click each. Blocked and
+ * Cancelled aren't steps: they take a task off the page, so they stay a
+ * deliberate choice made in Notion.
+ */
+export const PROGRESS_STEPS = ["Not started", "Planning", "In progress", "Done"] as const
+export type Step = (typeof PROGRESS_STEPS)[number]
+
+/** The step a Progress value sits at. Anything unfamiliar counts as not started. */
+export function stepOf(progress: string): Step {
+  return (PROGRESS_STEPS as readonly string[]).includes(progress) ? (progress as Step) : "Not started"
+}
+
+/**
+ * The step a click moves to. Only steps the database actually has are used,
+ * and a click on Done goes back round to the start, so an overshoot can be undone.
+ */
+export function nextStep(progress: string, available: readonly string[] = PROGRESS_STEPS): Step {
+  const steps = PROGRESS_STEPS.filter((step) => available.includes(step))
+  if (steps.length === 0) return stepOf(progress)
+  const at = steps.indexOf(stepOf(progress))
+  return steps[(at + 1) % steps.length]
+}
 
 export type TaskRow = { id: string; propertiesByKey: Record<string, string | boolean | null | undefined> }
 
@@ -164,6 +197,19 @@ export function planDay<T extends Task>(tasks: readonly T[], today: string): Day
   const week = accepted.filter((task) => task.schedule === SCHEDULE_THIS_WEEK && !inToday.has(task.id)).sort(byDates)
 
   return { today: todayTasks, week, inbox: open.filter((task) => task.schedule === SCHEDULE_INBOX).length }
+}
+
+/**
+ * How many lines of events and tasks the left of the page has room for, from
+ * the height of the window. A tall window shows more; a short one still shows a few.
+ */
+export function linesFor(height: number): number {
+  return Math.max(6, Math.min(13, Math.floor((height - 380) / 36)))
+}
+
+/** Share the lines out: events take what they need, tasks get the rest and never fewer than three. */
+export function taskLimit(lines: number, eventLines: number): number {
+  return Math.max(3, lines - eventLines - (eventLines > 0 ? 1 : 0))
 }
 
 /** A short, human note about a task's dates, or nothing when there is nothing worth saying. */
