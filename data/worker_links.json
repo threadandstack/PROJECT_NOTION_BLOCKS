@@ -1,0 +1,19 @@
+{
+  "type": "worker",
+  "name": "Links",
+  "schema": {
+    "title": {
+      "name": "Name",
+      "type": "title"
+    },
+    "url": {
+      "name": "URL",
+      "type": "url"
+    },
+    "kind": {
+      "name": "Select",
+      "type": "select"
+    }
+  },
+  "rows": []
+}

@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import test from "node:test"
 
-const BLOCKS = ["steplist", "tilting-callout", "palette", "bright-up-callout", "gallery"]
+const BLOCKS = ["steplist", "tilting-callout", "palette", "bright-up-callout", "gallery", "daybreak"]
 
 test("every stylesheet closes each rule it opens", async () => {
   // One missing "}" makes the browser swallow every rule after it. In Palette

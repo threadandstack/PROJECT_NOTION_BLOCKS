@@ -1,0 +1,31 @@
+{
+  "type": "worker",
+  "name": "Tasks",
+  "schema": {
+    "title": {
+      "name": "Task Name",
+      "type": "title"
+    },
+    "progress": {
+      "name": "Progress",
+      "type": "status"
+    },
+    "schedule": {
+      "name": "Schedule Status",
+      "type": "status"
+    },
+    "start": {
+      "name": "Start date",
+      "type": "date"
+    },
+    "deadline": {
+      "name": "Hard deadline",
+      "type": "date"
+    },
+    "area": {
+      "name": "Area",
+      "type": "select"
+    }
+  },
+  "rows": []
+}

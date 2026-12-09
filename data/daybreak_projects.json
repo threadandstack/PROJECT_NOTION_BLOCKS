@@ -1,0 +1,78 @@
+{
+  "type": "worker",
+  "name": "Daybreak sample projects",
+  "icon": "📁",
+  "schema": {
+    "title": {
+      "name": "Project name",
+      "type": "title"
+    },
+    "progress": {
+      "name": "Progress",
+      "type": "status",
+      "options": [
+        {
+          "id": "not-started",
+          "name": "Not started"
+        },
+        {
+          "id": "in-progress",
+          "name": "In progress"
+        },
+        {
+          "id": "blocked",
+          "name": "Blocked"
+        },
+        {
+          "id": "done",
+          "name": "Done"
+        },
+        {
+          "id": "cancelled",
+          "name": "Cancelled"
+        }
+      ],
+      "groups": [
+        {
+          "id": "g1",
+          "name": "To-do",
+          "option_ids": [
+            "not-started"
+          ]
+        }
+      ]
+    },
+    "deadline": {
+      "name": "Hard deadline",
+      "type": "date"
+    }
+  },
+  "rows": [
+    {
+      "id": "p1",
+      "title": "Spring workshop series",
+      "progress": "In progress",
+      "deadline": {
+        "start": "2026-12-18"
+      }
+    },
+    {
+      "id": "p2",
+      "title": "Website refresh",
+      "progress": "In progress"
+    },
+    {
+      "id": "p3",
+      "title": "Community evening",
+      "progress": "Not started",
+      "deadline": {
+        "start": "2027-01-14"
+      }
+    },
+    {
+      "id": "p4",
+      "title": "Old campaign",
+      "progress": "Cancelled"
+    }
+  ]
+}

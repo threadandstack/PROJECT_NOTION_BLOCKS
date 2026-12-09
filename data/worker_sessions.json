@@ -1,0 +1,15 @@
+{
+  "type": "worker",
+  "name": "Setup Sessions",
+  "schema": {
+    "title": {
+      "name": "Name",
+      "type": "title"
+    },
+    "date": {
+      "name": "Date",
+      "type": "date"
+    }
+  },
+  "rows": []
+}

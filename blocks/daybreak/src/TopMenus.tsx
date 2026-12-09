@@ -1,0 +1,92 @@
+import type { DataSourceQueryOptions } from "@notionhq/custom-blocks/data-sources"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { ChevronIcon } from "./icons"
+import type { Menu } from "./menus"
+import { MENU_LIMIT, menus } from "./menus"
+import { openLink, useRows } from "./rows"
+
+/** The open menu's rows. Mounted only while its menu is open, so a closed menu asks Notion for nothing. */
+function MenuList({ menu, onNotice }: { menu: Menu; onNotice: (message: string) => void }) {
+  // A few extra rows are asked for, so dropping the ones `keep` rejects still leaves a full list.
+  // menus.ts is kept free of the SDK, so its filters are typed here.
+  const filter = menu.filter as DataSourceQueryOptions["filter"]
+  const { rows, isLoading, error } = useRows(menu.source, { filter, sorts: menu.sorts, limit: MENU_LIMIT * 2 })
+  const shown = rows.filter((row) => (menu.keep ? menu.keep(row.propertiesByKey) : true)).slice(0, MENU_LIMIT)
+
+  if (error && rows.length === 0) return <p className="menu-quiet">This list isn't reachable just now.</p>
+  if (shown.length === 0) return <p className="menu-quiet">{isLoading ? "Fetching…" : menu.empty}</p>
+
+  return (
+    <ul className="menu-rows">
+      {shown.map((row) => {
+        const title = typeof row.propertiesByKey.title === "string" && row.propertiesByKey.title ? row.propertiesByKey.title : "Untitled"
+        const url = menu.external && typeof row.propertiesByKey.url === "string" ? row.propertiesByKey.url : ""
+        const note = menu.note(row.propertiesByKey)
+        const go = async () => {
+          const result = url ? await openLink(url) : await row.open()
+          if (result.status === "error") onNotice(`Couldn't open that. ${result.error.message}`)
+        }
+        return (
+          <li key={row.id}>
+            <button type="button" className="menu-row" onClick={() => void go()} title={url || "Open in Notion"}>
+              <span className="menu-row-title">{title}</span>
+              {note && <span className="menu-row-note">{note}</span>}
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/**
+ * The row of menus along the top. One is open at a time; a click anywhere
+ * else, or Escape, closes it.
+ */
+export function Menus({ year, onNotice }: { year: number; onNotice: (message: string) => void }) {
+  const list = useMemo(() => menus(year), [year])
+  const [open, setOpen] = useState<string | null>(null)
+  const nav = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const outside = (event: PointerEvent) => {
+      if (nav.current && event.target instanceof Node && !nav.current.contains(event.target)) setOpen(null)
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(null)
+    }
+    document.addEventListener("pointerdown", outside)
+    document.addEventListener("keydown", escape)
+    return () => {
+      document.removeEventListener("pointerdown", outside)
+      document.removeEventListener("keydown", escape)
+    }
+  }, [open])
+
+  return (
+    <nav className="menus" ref={nav} aria-label="Shortcuts">
+      {list.map((menu) => {
+        const isOpen = open === menu.source
+        return (
+          <div key={menu.source} className="menu">
+            <button
+              type="button"
+              className={isOpen ? "menu-button is-open" : "menu-button"}
+              aria-expanded={isOpen}
+              onClick={() => setOpen(isOpen ? null : menu.source)}
+            >
+              {menu.label}
+              <ChevronIcon up={isOpen} />
+            </button>
+            {isOpen && (
+              <div className="menu-list" role="region" aria-label={menu.label}>
+                <MenuList menu={menu} onNotice={onNotice} />
+              </div>
+            )}
+          </div>
+        )
+      })}
+    </nav>
+  )
+}

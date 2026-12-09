@@ -1,0 +1,19 @@
+{
+  "type": "worker",
+  "name": "Galleries",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "settings": {
+      "name": "Settings",
+      "type": "rich_text"
+    },
+    "block": {
+      "name": "Block ID",
+      "type": "rich_text"
+    }
+  },
+  "rows": []
+}

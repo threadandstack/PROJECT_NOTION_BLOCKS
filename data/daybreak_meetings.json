@@ -1,0 +1,38 @@
+{
+  "type": "worker",
+  "name": "Daybreak sample meetings",
+  "icon": "🗓️",
+  "schema": {
+    "title": {
+      "name": "Page",
+      "type": "title"
+    },
+    "date": {
+      "name": "Date",
+      "type": "date"
+    }
+  },
+  "rows": [
+    {
+      "id": "m1",
+      "title": "Client catch-up",
+      "date": {
+        "start": "2026-12-09"
+      }
+    },
+    {
+      "id": "m2",
+      "title": "Sprint session",
+      "date": {
+        "start": "2026-12-04"
+      }
+    },
+    {
+      "id": "m3",
+      "title": "Discovery call",
+      "date": {
+        "start": "2025-11-20"
+      }
+    }
+  ]
+}

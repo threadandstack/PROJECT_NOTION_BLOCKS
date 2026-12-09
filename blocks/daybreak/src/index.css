@@ -1,0 +1,738 @@
+/*
+ * Daybreak: a photograph, the time, and the day's few tasks.
+ *
+ * The page keeps its own colours in both of Notion's themes, because the
+ * photograph is the background either way. Thread & Stack's brand supplies the
+ * type (Crimson Pro for display, Inter for everything small) and the warm
+ * off-white and ember of its dark palette.
+ */
+
+#root {
+  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-serif: "Crimson Pro Variable", Georgia, "Times New Roman", serif;
+  --ink: #f5ede3;
+  --ink-soft: rgba(245, 237, 227, 0.78);
+  --ink-faint: rgba(245, 237, 227, 0.56);
+  --ember: #ff9d73;
+  --glass: rgba(20, 27, 38, 0.5);
+  --glass-line: rgba(245, 237, 227, 0.16);
+  --shadow: 0 1px 18px rgba(0, 0, 0, 0.45);
+  font-family: var(--font-sans);
+  color: var(--ink);
+}
+
+/*
+ * As a custom page the frame is the height of the window, so the page fills
+ * it. As a block the frame takes the page's own height, which settles at the
+ * lower bound. The upper bound stops the two from chasing each other.
+ */
+.daybreak {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: clamp(640px, 100vh, 1400px);
+  overflow: hidden;
+  isolation: isolate;
+  background: #1c2533;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── The photograph ───────────────────────────────────────────────────────── */
+
+.backdrop,
+.backdrop-photo,
+.backdrop-shade {
+  position: absolute;
+  inset: 0;
+}
+
+.backdrop {
+  z-index: -1;
+  transition: background-color 1.2s ease;
+}
+
+.backdrop-photo {
+  background-size: cover;
+  background-position: center;
+  animation: photo-in 0.9s ease both;
+}
+
+/* Darkens the two sides, where the words are, and leaves the middle of the photograph clear. */
+.backdrop-shade {
+  background:
+    linear-gradient(to right, rgba(10, 14, 20, 0.5), rgba(10, 14, 20, 0.12) 38%, rgba(10, 14, 20, 0) 52%, rgba(10, 14, 20, 0.14) 66%, rgba(10, 14, 20, 0.46)),
+    linear-gradient(to bottom, rgba(10, 14, 20, 0.34), rgba(10, 14, 20, 0.04) 26%, rgba(10, 14, 20, 0.06) 64%, rgba(10, 14, 20, 0.56));
+}
+
+@keyframes photo-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── Top: the mark and the weather ────────────────────────────────────────── */
+
+.top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 28px;
+  padding: 28px 36px 0;
+  text-shadow: var(--shadow);
+}
+
+/* The logo takes a tint of the photograph it sits on, set per photo in photos.ts. */
+.mark {
+  flex: none;
+  transition: color 1.6s ease;
+}
+
+.mark-logo {
+  display: block;
+  width: auto;
+  height: 64px;
+  filter: drop-shadow(0 1px 10px rgba(0, 0, 0, 0.35));
+}
+
+/* The menus: plain words until one is opened, so they don't compete with the photograph. */
+.menus {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  margin-top: 14px;
+}
+
+.menu {
+  position: relative;
+}
+
+.menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  text-shadow: inherit;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.menu-button svg {
+  opacity: 0.55;
+}
+
+.menu-button:hover,
+.menu-button.is-open {
+  border-color: var(--glass-line);
+  background: var(--glass);
+  color: var(--ink);
+}
+
+.menu-button:focus-visible,
+.menu-row:focus-visible {
+  outline: 2px solid var(--ink-soft);
+  outline-offset: 1px;
+}
+
+.menu-list {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(340px, calc(100vw - 48px));
+  max-height: min(440px, 60vh);
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--glass-line);
+  border-radius: 16px;
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.32);
+  text-shadow: none;
+  animation: menu-in 0.16s ease both;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.menu-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-row:hover {
+  background: rgba(245, 237, 227, 0.1);
+}
+
+.menu-row-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-row-note {
+  flex: none;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.menu-quiet {
+  margin: 0;
+  padding: 10px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.weather {
+  flex: none;
+  text-align: right;
+}
+
+.weather-now {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.sky-icon {
+  filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.4));
+}
+
+.weather-temp {
+  font-family: var(--font-serif);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.weather-words {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.weather-detail {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+/* ── Middle: tasks on the left, the time on the right ─────────────────────── */
+
+.middle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 48px;
+  min-height: 0;
+  padding: 12px 36px;
+  text-shadow: var(--shadow);
+}
+
+.time {
+  text-align: right;
+}
+
+.date {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.clock {
+  margin: 2px 0 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(88px, 16vh, 160px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.greeting {
+  margin: 6px 0 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(24px, 4vh, 38px);
+  line-height: 1.15;
+}
+
+.focus {
+  max-width: 520px;
+  min-width: 0;
+}
+
+.label {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.tasks + .label {
+  margin-top: 18px;
+}
+
+.focus-quiet {
+  margin: 0 0 14px;
+  max-width: 320px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 20px;
+  color: var(--ink-soft);
+}
+
+.more {
+  margin: 6px 0 0 24px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-soft);
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+.more:hover {
+  color: var(--ink);
+  background: rgba(245, 237, 227, 0.12);
+}
+
+/* ── Tasks ────────────────────────────────────────────────────────────────── */
+
+.tasks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Beside the photograph the list is only as wide as its longest task. */
+.focus .tasks {
+  display: grid;
+  justify-items: start;
+}
+
+.task {
+  display: grid;
+  grid-template-columns: auto minmax(0, auto) auto;
+  justify-content: start;
+  align-items: center;
+  column-gap: 10px;
+  padding: 3px 0;
+  transition: opacity 0.5s ease 0.35s;
+}
+
+.task-tick {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: 50%;
+  background: rgba(20, 27, 38, 0.18);
+  color: transparent;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.task-tick:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: rgba(245, 237, 227, 0.2);
+  color: var(--ink);
+}
+
+.task-tick:disabled {
+  cursor: default;
+}
+
+.task-title {
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ink);
+  text-align: left;
+  text-shadow: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.task-title:hover {
+  background: rgba(245, 237, 227, 0.12);
+}
+
+.task-note {
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
+.task-note.is-urgent {
+  color: var(--ember);
+}
+
+.task.is-closing {
+  opacity: 0;
+}
+
+.task.is-closing .task-tick {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #1c2533;
+}
+
+.task.is-closing .task-title {
+  text-decoration: line-through;
+  color: var(--ink-soft);
+}
+
+/* ── Bottom: credit, word of the day, the week ────────────────────────────── */
+
+.bottom {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 24px;
+  padding: 0 36px 26px;
+  text-shadow: var(--shadow);
+}
+
+.corner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* Steps to another photograph of the same time of day. Quiet until hovered. */
+.shift {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-right: -8px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease, transform 0.4s ease;
+}
+
+.shift:hover {
+  border-color: var(--glass-line);
+  background: var(--glass);
+  color: var(--ink);
+  transform: rotate(180deg);
+}
+
+.shift.is-busy {
+  color: var(--ink);
+}
+
+.shift.is-busy svg {
+  animation: shift-turn 0.9s linear infinite;
+}
+
+@keyframes shift-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.shift:focus-visible {
+  outline: 2px solid var(--ink-soft);
+  outline-offset: 1px;
+}
+
+.credit {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.credit span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink-faint);
+}
+
+.credit-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(245, 237, 227, 0.3);
+  text-underline-offset: 2px;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+.credit-link:hover {
+  color: var(--ink);
+}
+
+.word {
+  margin: 0;
+  text-align: center;
+}
+
+.word-hanzi {
+  display: block;
+  font-family: "Noto Serif SC", "Songti SC", "SimSun", "PingFang SC", "Microsoft YaHei", serif;
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+}
+
+.word-gloss {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.week {
+  position: relative;
+  flex: none;
+}
+
+.week-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--glass-line);
+  border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.week-toggle:hover {
+  background: rgba(20, 27, 38, 0.66);
+}
+
+.week-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(245, 237, 227, 0.18);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.panel {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  width: min(380px, calc(100vw - 48px));
+  max-height: min(420px, 52vh);
+  padding: 14px 14px 12px;
+  overflow-y: auto;
+  border: 1px solid var(--glass-line);
+  border-radius: 16px;
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.32);
+  text-shadow: none;
+  animation: panel-in 0.18s ease both;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.panel .task {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  justify-content: stretch;
+  padding: 4px 0;
+}
+
+.panel .task-title {
+  font-size: 14px;
+  font-weight: 450;
+}
+
+.panel-empty {
+  margin: 4px 4px 6px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.panel-foot {
+  margin: 10px 4px 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--glass-line);
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+/* ── Messages ─────────────────────────────────────────────────────────────── */
+
+.notice {
+  position: absolute;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100% - 48px));
+  padding: 10px 16px;
+  border: 1px solid var(--glass-line);
+  border-radius: 12px;
+  background: rgba(20, 27, 38, 0.82);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: #f5ede3;
+}
+
+/* ── Keyboard, motion, small frames ───────────────────────────────────────── */
+
+.daybreak button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-photo,
+  .panel,
+  .menu-list {
+    animation: none;
+  }
+
+  .backdrop,
+  .task {
+    transition: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .top {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 20px 20px 0;
+  }
+
+  /* The menus drop to their own line under the logo and weather. */
+  .menus {
+    order: 3;
+    flex-basis: 100%;
+    margin-top: 0;
+  }
+
+  .menu {
+    position: static;
+  }
+
+  .menu-list {
+    top: auto;
+    left: 20px;
+    margin-top: 8px;
+  }
+
+  /* Too narrow for two columns: the time goes above the tasks. */
+  .middle {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 28px;
+    padding: 12px 20px;
+  }
+
+  .time {
+    order: -1;
+    text-align: left;
+  }
+
+  .bottom {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 20px 20px;
+  }
+
+  .word {
+    display: none;
+  }
+
+  .clock {
+    font-size: clamp(64px, 20vw, 112px);
+  }
+}

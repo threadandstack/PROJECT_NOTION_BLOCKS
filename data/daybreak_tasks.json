@@ -1,0 +1,256 @@
+{
+  "type": "worker",
+  "name": "Daybreak sample tasks",
+  "icon": "✅",
+  "schema": {
+    "title": {
+      "name": "Task Name",
+      "type": "title"
+    },
+    "progress": {
+      "name": "Progress",
+      "type": "status",
+      "options": [
+        {
+          "id": "not-started",
+          "name": "Not started"
+        },
+        {
+          "id": "planning",
+          "name": "Planning"
+        },
+        {
+          "id": "in-progress",
+          "name": "In progress"
+        },
+        {
+          "id": "blocked",
+          "name": "Blocked"
+        },
+        {
+          "id": "done",
+          "name": "Done"
+        },
+        {
+          "id": "cancelled",
+          "name": "Cancelled"
+        }
+      ],
+      "groups": [
+        {
+          "id": "g1",
+          "name": "To-do",
+          "option_ids": [
+            "not-started",
+            "planning"
+          ]
+        },
+        {
+          "id": "g2",
+          "name": "In progress",
+          "option_ids": [
+            "in-progress",
+            "blocked"
+          ]
+        },
+        {
+          "id": "g3",
+          "name": "Complete",
+          "option_ids": [
+            "done",
+            "cancelled"
+          ]
+        }
+      ]
+    },
+    "schedule": {
+      "name": "Schedule Status",
+      "type": "status",
+      "options": [
+        {
+          "id": "inbox",
+          "name": "Inbox"
+        },
+        {
+          "id": "later",
+          "name": "Later"
+        },
+        {
+          "id": "this-week",
+          "name": "This week"
+        },
+        {
+          "id": "blocked",
+          "name": "Blocked"
+        },
+        {
+          "id": "completed",
+          "name": "Completed"
+        }
+      ],
+      "groups": [
+        {
+          "id": "s1",
+          "name": "To-do",
+          "option_ids": [
+            "inbox",
+            "later"
+          ]
+        },
+        {
+          "id": "s2",
+          "name": "In progress",
+          "option_ids": [
+            "this-week",
+            "blocked"
+          ]
+        },
+        {
+          "id": "s3",
+          "name": "Complete",
+          "option_ids": [
+            "completed"
+          ]
+        }
+      ]
+    },
+    "start": {
+      "name": "Start date",
+      "type": "date"
+    },
+    "deadline": {
+      "name": "Hard deadline",
+      "type": "date"
+    },
+    "area": {
+      "name": "Area",
+      "type": "select",
+      "options": [
+        {
+          "id": "client",
+          "name": "Client"
+        },
+        {
+          "id": "sales",
+          "name": "Sales"
+        },
+        {
+          "id": "marketing",
+          "name": "Marketing"
+        },
+        {
+          "id": "community",
+          "name": "Community"
+        },
+        {
+          "id": "ops",
+          "name": "Ops"
+        },
+        {
+          "id": "personal",
+          "name": "Personal"
+        }
+      ]
+    }
+  },
+  "rows": [
+    {
+      "id": "db-1",
+      "title": "Send the workshop proposal",
+      "progress": "In progress",
+      "schedule": "This week",
+      "start": {
+        "start": "2026-12-07"
+      },
+      "deadline": {
+        "start": "2026-12-08"
+      },
+      "area": "Sales"
+    },
+    {
+      "id": "db-2",
+      "title": "Draft the community event running order",
+      "progress": "Not started",
+      "schedule": "This week",
+      "start": {
+        "start": "2026-12-08"
+      },
+      "area": "Community"
+    },
+    {
+      "id": "db-3",
+      "title": "Record the walkthrough video",
+      "progress": "Not started",
+      "schedule": "This week",
+      "start": {
+        "start": "2026-12-08"
+      },
+      "area": "Marketing"
+    },
+    {
+      "id": "db-4",
+      "title": "Review the month-end invoices",
+      "progress": "Not started",
+      "schedule": "This week",
+      "start": {
+        "start": "2026-12-10"
+      },
+      "deadline": {
+        "start": "2026-12-11"
+      },
+      "area": "Ops"
+    },
+    {
+      "id": "db-5",
+      "title": "Write up the newsletter outline",
+      "progress": "Planning",
+      "schedule": "This week",
+      "area": "Marketing"
+    },
+    {
+      "id": "db-6",
+      "title": "Book the venue walk-round",
+      "progress": "Not started",
+      "schedule": "This week",
+      "start": {
+        "start": "2026-12-12"
+      },
+      "area": "Community"
+    },
+    {
+      "id": "db-7",
+      "title": "Renew the domain",
+      "progress": "Not started",
+      "schedule": "Later",
+      "area": "Ops"
+    },
+    {
+      "id": "db-8",
+      "title": "Chase the supplier",
+      "progress": "Blocked",
+      "schedule": "This week",
+      "area": "Client"
+    },
+    {
+      "id": "db-9",
+      "title": "Suggested: tidy the CRM",
+      "progress": "Not started",
+      "schedule": "Inbox",
+      "area": "Ops"
+    },
+    {
+      "id": "db-10",
+      "title": "Suggested: update the case study",
+      "progress": "Not started",
+      "schedule": "Inbox",
+      "area": "Marketing"
+    },
+    {
+      "id": "db-11",
+      "title": "Sent the agenda",
+      "progress": "Done",
+      "schedule": "Completed",
+      "area": "Client"
+    }
+  ]
+}

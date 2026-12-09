@@ -1,0 +1,19 @@
+{
+  "type": "worker",
+  "name": "Documents",
+  "schema": {
+    "title": {
+      "name": "Name",
+      "type": "title"
+    },
+    "kind": {
+      "name": "Document Type",
+      "type": "select"
+    },
+    "created": {
+      "name": "Created time",
+      "type": "created_time"
+    }
+  },
+  "rows": []
+}

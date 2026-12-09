@@ -1,0 +1,43 @@
+{
+  "type": "worker",
+  "name": "Daybreak sample links",
+  "icon": "🔗",
+  "schema": {
+    "title": {
+      "name": "Name",
+      "type": "title"
+    },
+    "url": {
+      "name": "URL",
+      "type": "url"
+    },
+    "kind": {
+      "name": "Select",
+      "type": "select",
+      "options": [
+        {
+          "id": "profile-page",
+          "name": "Profile Page"
+        },
+        {
+          "id": "discovery-booking",
+          "name": "Discovery Booking"
+        }
+      ]
+    }
+  },
+  "rows": [
+    {
+      "id": "l1",
+      "title": "Discovery booking",
+      "url": "https://example.com/book",
+      "kind": "Discovery Booking"
+    },
+    {
+      "id": "l2",
+      "title": "Profile page",
+      "url": "https://example.com/profile",
+      "kind": "Profile Page"
+    }
+  ]
+}

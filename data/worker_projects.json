@@ -1,0 +1,19 @@
+{
+  "type": "worker",
+  "name": "Projects",
+  "schema": {
+    "title": {
+      "name": "Project name",
+      "type": "title"
+    },
+    "progress": {
+      "name": "Progress",
+      "type": "status"
+    },
+    "deadline": {
+      "name": "Hard deadline",
+      "type": "date"
+    }
+  },
+  "rows": []
+}

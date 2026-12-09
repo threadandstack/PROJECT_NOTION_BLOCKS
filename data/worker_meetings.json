@@ -1,0 +1,15 @@
+{
+  "type": "worker",
+  "name": "Meetings",
+  "schema": {
+    "title": {
+      "name": "Page",
+      "type": "title"
+    },
+    "date": {
+      "name": "Date",
+      "type": "date"
+    }
+  },
+  "rows": []
+}

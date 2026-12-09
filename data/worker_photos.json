@@ -1,0 +1,27 @@
+{
+  "type": "worker",
+  "name": "Photos",
+  "schema": {
+    "name": {
+      "name": "Name",
+      "type": "title"
+    },
+    "photo": {
+      "name": "Photo",
+      "type": "files"
+    },
+    "tags": {
+      "name": "Tags",
+      "type": "multi_select"
+    },
+    "date": {
+      "name": "Date",
+      "type": "date"
+    },
+    "description": {
+      "name": "Description",
+      "type": "rich_text"
+    }
+  },
+  "rows": []
+}

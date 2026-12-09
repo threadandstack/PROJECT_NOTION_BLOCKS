@@ -1,0 +1,50 @@
+{
+  "type": "worker",
+  "name": "Daybreak sample documents",
+  "icon": "📄",
+  "schema": {
+    "title": {
+      "name": "Name",
+      "type": "title"
+    },
+    "kind": {
+      "name": "Document Type",
+      "type": "select",
+      "options": [
+        {
+          "id": "strategy",
+          "name": "Strategy"
+        },
+        {
+          "id": "proposal",
+          "name": "Proposal"
+        },
+        {
+          "id": "explainer",
+          "name": "Explainer"
+        }
+      ]
+    },
+    "created": {
+      "name": "Created time",
+      "type": "created_time"
+    }
+  },
+  "rows": [
+    {
+      "id": "d1",
+      "title": "Workshop proposal",
+      "kind": "Proposal"
+    },
+    {
+      "id": "d2",
+      "title": "Brand strategy notes",
+      "kind": "Strategy"
+    },
+    {
+      "id": "d3",
+      "title": "How the onboarding works",
+      "kind": "Explainer"
+    }
+  ]
+}
