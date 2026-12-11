@@ -1,6 +1,7 @@
 import { imageCover, Worker } from "@notionhq/workers"
 import * as Builder from "@notionhq/workers/builder"
 import * as Schema from "@notionhq/workers/schema"
+import { MEDIA_PROPERTY, parseUpload } from "./media-upload.js"
 import { BANDS, pickNew, searchesFor, searchUrl, SEEN_LIMIT, type UnsplashPhoto } from "./daybreak-photos.js"
 
 // The worker runs on Node, but the project doesn't otherwise need Node's types.
@@ -728,5 +729,64 @@ worker.database("daybreakEvents", {
       Link: Schema.url(),
       Call: Schema.url(),
     },
+  },
+})
+
+// ─── Pictures for posts ─────────────────────────────────────────────────────
+//
+// A custom page can't upload a file. The Daybreak CMS page sends a picture
+// here instead, as JSON, and this puts it into Notion and adds it to the
+// post's media. It only ever adds: nothing already on the post is removed.
+//
+// The webhook's address is the only thing that lets a request in, so it is
+// kept out of this repository. A request must also name a page that has the
+// media column, which only someone who can see the posts can do.
+declare const Buffer: { from(data: string, encoding: "base64"): Uint8Array }
+declare const Blob: new (parts: Uint8Array[], options: { type: string }) => unknown
+
+const decodeBase64 = (data: string) => new Uint8Array(Buffer.from(data, "base64"))
+
+worker.webhook("postMedia", {
+  title: "Post media",
+  description: "Takes a picture sent by the Daybreak CMS page and adds it to a post's media.",
+  // Answers at once, so the page learns whether the picture was taken. No Notion calls here.
+  verify: (request) => {
+    if (request.method !== "POST") return { status: 200, body: "ok", deliver: false }
+    const parsed = parseUpload(request.rawBody, () => new Uint8Array())
+    if (!parsed.ok) return { status: 400, contentType: "application/json", body: JSON.stringify({ ok: false, reason: parsed.reason }) }
+    return { status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, received: request.rawBody.length }) }
+  },
+  execute: async (events, { notion }) => {
+    for (const event of events) {
+      const parsed = parseUpload(event.rawBody, decodeBase64)
+      if (!parsed.ok) {
+        console.log(`postMedia: refused. ${parsed.reason}`)
+        continue
+      }
+      const { pageId, name, type, bytes } = parsed.upload
+
+      // The page must have the media column, and what is there already is kept.
+      const page = (await notion.pages.retrieve({ page_id: pageId })) as { properties?: Record<string, { type?: string; files?: unknown[] }> }
+      const media = page.properties?.[MEDIA_PROPERTY]
+      if (media?.type !== "files") {
+        console.log(`postMedia: refused. The page has no "${MEDIA_PROPERTY}" files column.`)
+        continue
+      }
+      type Kept = { type: "file"; name: string; file: { url: string } } | { type: "external"; name: string; external: { url: string } }
+      const kept = (media.files ?? []).flatMap((file): Kept[] => {
+        const item = file as { name?: string; type?: string; file?: { url: string }; external?: { url: string } }
+        if (item.type === "file" && item.file) return [{ type: "file", name: item.name ?? "file", file: { url: item.file.url } }]
+        if (item.type === "external" && item.external) return [{ type: "external", name: item.name ?? "file", external: { url: item.external.url } }]
+        return []
+      })
+
+      const made = await notion.fileUploads.create({ mode: "single_part", filename: name, content_type: type })
+      await notion.fileUploads.send({ file_upload_id: made.id, file: { filename: name, data: new Blob([bytes], { type }) as never } })
+      await notion.pages.update({
+        page_id: pageId,
+        properties: { [MEDIA_PROPERTY]: { files: [...kept, { type: "file_upload" as const, name, file_upload: { id: made.id } }] } } as never,
+      })
+      console.log(`postMedia: added ${name} (${bytes.length} bytes) to a post that had ${kept.length}.`)
+    }
   },
 })
