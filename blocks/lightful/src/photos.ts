@@ -78,7 +78,9 @@ export function readSun(body: unknown): Sun | undefined {
 }
 
 export function dayOfYear(date: Date): number {
-  return Math.floor((date.getTime() - new Date(date.getFullYear(), 0, 0).getTime()) / 86400000)
+  // Counted from midnight to midnight, as Daybreak counts it, so a change of clocks never moves the day.
+  const start = new Date(date.getFullYear(), 0, 0)
+  return Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() - start.getTime()) / 86400000)
 }
 
 /** One photograph per part of the day, changing each day. */

@@ -31,3 +31,20 @@ export function settle(entries: readonly PoolEntry[], now: Date, day: number, mi
   }
   return shared >= 0 ? shared : ((day % entries.length) + entries.length) % entries.length
 }
+
+/**
+ * The time to write to a row when it is chosen. Notion keeps a date to the
+ * minute, so two presses in one minute would tie and pages could disagree
+ * about which came last. Each choice is therefore stamped at least a minute
+ * after the latest one already made today: the order of presses is the order
+ * of the stamps, on every page.
+ */
+export function stamp(entries: readonly PoolEntry[], now: Date): number {
+  let latest = 0
+  for (const entry of entries) {
+    const at = entry.chosen ? Date.parse(entry.chosen) : NaN
+    if (!Number.isNaN(at) && sameDay(new Date(at), now) && at > latest) latest = at
+  }
+  const minute = Math.floor(now.getTime() / 60000) * 60000
+  return Math.max(minute, latest + 60000)
+}

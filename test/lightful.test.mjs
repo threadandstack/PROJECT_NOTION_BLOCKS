@@ -474,3 +474,24 @@ test("a press on the scratchpad walks idea, drafting, on hold, and never sends",
   assert.deepEqual(circleFor({ status: "Idea", icon: { name: "circle-half", color: "green" } }), { name: "circle-half", color: "green" })
   assert.equal(circleFor({ status: "Drafting", icon: { name: "star" } }).name, "circle-three-eighths")
 })
+
+test("photo choices keep the order they were pressed in, though Notion keeps a date only to the minute", async () => {
+  const { settle, stamp } = await import("../blocks/lightful/src/pool.ts")
+  const now = new Date(2026, 11, 11, 20, 10, 45)
+  const minute = new Date(2026, 11, 11, 20, 10).getTime()
+  const entries = [{ photo: { id: 1 } }, { photo: { id: 2 } }, { photo: { id: 3 } }]
+  // The first press of the minute is stamped on the minute, as Notion will store it.
+  const first = stamp(entries, now)
+  assert.equal(first, minute)
+  entries[1].chosen = new Date(first).toISOString()
+  // A second press in the same minute, from any page, lands a minute later and so wins everywhere.
+  const second = stamp(entries, now)
+  assert.equal(second, minute + 60000)
+  entries[2].chosen = new Date(second).toISOString()
+  assert.equal(settle(entries, now, 0), 2)
+  // The page that pressed first follows the later press of another page.
+  assert.equal(settle(entries, now, 0, { id: 2, at: first }), 2)
+  // Yesterday's choices don't push today's stamps on.
+  assert.equal(stamp([{ photo: { id: 1 }, chosen: new Date(2026, 11, 10, 23, 59).toISOString() }], now), minute)
+})
+

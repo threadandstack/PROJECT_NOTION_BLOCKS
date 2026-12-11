@@ -36,7 +36,7 @@ import type { OpenRow } from "./TopMenus"
 import { Menus } from "./TopMenus"
 import type { Photo } from "./photos"
 import { photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
-import { settle } from "./pool"
+import { settle, stamp } from "./pool"
 import type { Row, WriteResult } from "./rows"
 import { openLink, useRows, useSchemasByKey } from "./rows"
 import { PLACE, useWeather } from "./weather"
@@ -289,8 +289,12 @@ export function App() {
       // Shown here at once, and written to the row so every other Daybreak page follows.
       const next = pool[(place + 1) % pool.length]
       setShifting(true)
-      setMine({ scope, id: next.photo.id, at: Date.now() })
-      void next.row.update({ properties: { chosen: { type: "date", date: { start: new Date().toISOString() } } } })
+      const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 60000 : 0)
+      setMine({ scope, id: next.photo.id, at })
+      void next.row.update({ properties: { chosen: { type: "date", date: { start: new Date(at).toISOString() } } } }).then((saved) => {
+        // Unsaved, the choice stays on this page only: say so, since the other pages won't follow.
+        if (saved.status === "error") say(`This photograph is only showing here: the choice couldn't be saved for your other Daybreak pages. ${saved.error.message}`)
+      })
       return
     }
     const by = shiftBy + 1
