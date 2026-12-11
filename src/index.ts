@@ -543,10 +543,10 @@ worker.customBlock("content", {
     // How posts did, and the links to the other pages: read only.
     { action: "page.read", resource: "data_source:results" },
     { action: "page.read", resource: "data_source:pages" },
-    // Opening a link needs its origin granted. The switcher opens the sibling
-    // pages in Notion; the rest are where published posts live, taken from the
-    // Post URL column. Add an origin here when a new network is connected.
-    { action: "network.fetch", resource: "https://app.notion.com" },
+    // Opening a link needs its origin granted. These are where published posts
+    // live, taken from the Post URL column; add an origin when a new network is
+    // connected. Notion refuses its own addresses here, so the buttons to the
+    // sibling pages cannot be granted this way.
     { action: "network.fetch", resource: "https://www.linkedin.com" },
     { action: "network.fetch", resource: "https://bsky.app" },
     { action: "network.fetch", resource: "https://x.com" },
