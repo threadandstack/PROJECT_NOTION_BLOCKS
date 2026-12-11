@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from "react"
+import type { ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import type { StatusKind } from "./Composer"
 import { Composer } from "./Composer"
-import { PAGE_NAME, POST_LIMIT, RESULT_DAYS, RESULT_LIMIT } from "./config"
-import { OutIcon, PlusIcon } from "./icons"
+import { POST_LIMIT, RESULT_DAYS, RESULT_LIMIT } from "./config"
+import { ChevronIcon, OutIcon, PlusIcon } from "./icons"
+import { Logo } from "./Logo"
 import type { Photo } from "./photos"
 import { bandAt, dayOfYear, photoFor } from "./photos"
 import type { Post } from "./posts"
@@ -47,40 +49,36 @@ function channelNote(post: Post): string {
   return names.join(", ")
 }
 
-function PostList({
-  heading,
-  posts,
-  empty,
-  note,
-  onOpen,
-}: {
-  heading: string
-  posts: readonly Post<Row>[]
-  empty: string
-  note: (post: Post<Row>) => string
-  onOpen: (post: Post<Row>) => void
-}) {
+/**
+ * One menu along the top: a button, and a sheet of rows that drops from it.
+ * The page keeps one open at a time; a click anywhere else, or Escape, closes it.
+ */
+function Menu({ label, count, open, onToggle, children }: { label: ReactNode; count?: number; open: boolean; onToggle: () => void; children: ReactNode }) {
   return (
-    <section className="list" aria-label={heading}>
-      <h2 className="list-heading">
-        {heading}
-        {posts.length > 0 && <span className="list-count">{posts.length}</span>}
-      </h2>
-      {posts.length === 0 ? (
-        <p className="list-quiet">{empty}</p>
-      ) : (
-        <ul className="list-rows">
-          {posts.map((post) => (
-            <li key={post.id}>
-              <button type="button" className="list-row" onClick={() => onOpen(post)}>
-                <span className="list-title">{postName(post)}</span>
-                <span className="list-note">{note(post)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <div className="menu">
+      <button type="button" className={open ? "menu-button is-open" : "menu-button"} aria-expanded={open} onClick={onToggle}>
+        {label}
+        {count !== undefined && count > 0 && <span className="menu-count">{count}</span>}
+        <ChevronIcon up={open} />
+      </button>
+      {open && <div className="menu-list">{children}</div>}
+    </div>
+  )
+}
+
+function PostRows({ posts, empty, note, onOpen }: { posts: readonly Post<Row>[]; empty: string; note: (post: Post<Row>) => string; onOpen: (post: Post<Row>) => void }) {
+  if (posts.length === 0) return <p className="menu-quiet">{empty}</p>
+  return (
+    <ul className="menu-rows">
+      {posts.map((post) => (
+        <li key={post.id}>
+          <button type="button" className="menu-row" onClick={() => onOpen(post)}>
+            <span className="menu-row-title">{postName(post)}</span>
+            <span className="menu-row-note">{note(post)}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -96,7 +94,7 @@ export function App() {
   const desk = useMemo(() => planDesk(posts), [posts])
   const results = useMemo(() => toResults(resultRows.rows), [resultRows.rows])
   const summary = useMemo(() => summarise(results, now, RESULT_DAYS), [results, now])
-  const recent = results.filter((result) => result.publishedAt).slice(0, 5)
+  const recent = results.filter((result) => result.publishedAt).slice(0, 6)
 
   const channels = useMemo(() => {
     const schema = schemas.channels as { options?: readonly { name?: string }[] } | undefined
@@ -104,15 +102,37 @@ export function App() {
   }, [schemas.channels])
   const statusKind: StatusKind = (schemas.status as { type?: string } | undefined)?.type === "status" ? "status" : "select"
 
-  // The post open in the writing screen: an id once it exists, "new" before it does.
-  const [open, setOpen] = useState<string | null>(null)
-  // Counts each time the writing screen is opened, so a new post keeps its screen when it gains an id.
+  const [menu, setMenu] = useState<string | null>(null)
+  const toggle = (name: string) => setMenu((current) => (current === name ? null : name))
+
+  // The post on the writing surface: an id once it exists, "new" before it does.
+  // The page always has one, so it opens ready to write.
+  const [open, setOpen] = useState<string>("new")
+  // Counts each change of post, so a new post keeps its surface when it gains an id.
   const [session, setSession] = useState(0)
   const show = (id: string) => {
     setSession((count) => count + 1)
     setOpen(id)
+    setMenu(null)
   }
-  const openPost = open && open !== "new" ? posts.find((post) => post.id === open) : undefined
+  const openPost = open !== "new" ? posts.find((post) => post.id === open) : undefined
+
+  const top = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!menu) return
+    const outside = (event: PointerEvent) => {
+      if (top.current && event.target instanceof Node && !top.current.contains(event.target)) setMenu(null)
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenu(null)
+    }
+    document.addEventListener("pointerdown", outside)
+    document.addEventListener("keydown", escape)
+    return () => {
+      document.removeEventListener("pointerdown", outside)
+      document.removeEventListener("keydown", escape)
+    }
+  }, [menu])
 
   const [notice, setNotice] = useState<string | null>(null)
   useEffect(() => {
@@ -121,112 +141,110 @@ export function App() {
     return () => clearTimeout(timer)
   }, [notice])
 
-  const unreachable = postRows.error && posts.length === 0
+  const quiet = postRows.error && posts.length === 0 ? "The posts aren't reachable just now." : postRows.isLoading && posts.length === 0 ? "Fetching…" : null
+  const openUrl = async (url: string) => {
+    const opened = await openLink(url)
+    if (opened.status === "error") setNotice(`Couldn't open that. ${opened.error.message}`)
+  }
 
   return (
-    <div className={open ? "daybreak content is-writing" : "daybreak content"}>
+    <div className="daybreak content">
       <Backdrop photo={photo} />
 
-      <header className="top">
-        <span className="page-name">{PAGE_NAME}</span>
-        <button type="button" className="chip new-post" onClick={() => show("new")}>
-          <PlusIcon /> New post
-        </button>
-      </header>
-
-      <main className="desk">
-        <div className="desk-lists panel">
-          <h1 className="desk-title">Content</h1>
-          {unreachable ? (
-            <p className="list-quiet">The posts aren't reachable just now.</p>
-          ) : postRows.isLoading && posts.length === 0 ? (
-            <p className="list-quiet">Fetching…</p>
-          ) : (
-            <>
-              {desk.failed.length > 0 && (
-                <PostList heading="Needs a look" posts={desk.failed} empty="" note={(post) => post.note || "Didn't send"} onOpen={(post) => show(post.id)} />
-              )}
-              <PostList
-                heading="Drafts"
-                posts={desk.drafts}
-                empty="Nothing in draft. Start one with New post."
-                note={(post) => channelNote(post) || post.status || "Draft"}
-                onOpen={(post) => show(post.id)}
-              />
-              <PostList
-                heading="Going out"
-                posts={desk.queued}
-                empty="Nothing queued."
-                note={(post) => [whenText(post.publishAt, now) || post.status, channelNote(post)].filter(Boolean).join(" · ")}
-                onOpen={(post) => show(post.id)}
-              />
-            </>
-          )}
+      <header className="top" ref={top}>
+        <div className="mark">
+          <Logo className="mark-logo" />
         </div>
 
-        <aside className="desk-results panel" aria-label="How it went">
-          <h2 className="list-heading">The last {RESULT_DAYS} days</h2>
-          {resultRows.error && results.length === 0 ? (
-            <p className="list-quiet">The results aren't reachable just now.</p>
-          ) : summary.posts === 0 ? (
-            <p className="list-quiet">{resultRows.isLoading ? "Fetching…" : "No results yet."}</p>
-          ) : (
-            <dl className="figures">
-              <div className="figure">
-                <dt>Posts</dt>
-                <dd>{summary.posts}</dd>
-              </div>
-              <div className="figure">
-                <dt>Impressions</dt>
-                <dd>{compact(summary.impressions)}</dd>
-              </div>
-              <div className="figure">
-                <dt>Engagement</dt>
-                <dd>{summary.engagement.toFixed(1)}%</dd>
-              </div>
-            </dl>
+        <nav className="menus" aria-label="Posts">
+          <button type="button" className="menu-button is-new" onClick={() => show("new")}>
+            <PlusIcon /> New post
+          </button>
+          <Menu label="Drafts" count={desk.drafts.length} open={menu === "drafts"} onToggle={() => toggle("drafts")}>
+            <PostRows
+              posts={desk.drafts}
+              empty={quiet ?? "Nothing in draft."}
+              note={(post) => channelNote(post) || post.status || "Draft"}
+              onOpen={(post) => show(post.id)}
+            />
+          </Menu>
+          <Menu label="Going out" count={desk.queued.length} open={menu === "queued"} onToggle={() => toggle("queued")}>
+            <PostRows
+              posts={desk.queued}
+              empty={quiet ?? "Nothing queued."}
+              note={(post) => [whenText(post.publishAt, now) || post.status, channelNote(post)].filter(Boolean).join(" · ")}
+              onOpen={(post) => show(post.id)}
+            />
+          </Menu>
+          {desk.failed.length > 0 && (
+            <Menu label="Needs a look" count={desk.failed.length} open={menu === "failed"} onToggle={() => toggle("failed")}>
+              <PostRows posts={desk.failed} empty="" note={(post) => post.note || "Didn't send"} onOpen={(post) => show(post.id)} />
+            </Menu>
           )}
-          {summary.best && (
-            <p className="best">
-              <span className="best-label">Most seen</span>
-              {summary.best.title}
-              <span className="best-figure">{compact(summary.best.impressions)}</span>
-            </p>
-          )}
-          {recent.length > 0 && (
-            <>
-              <h2 className="list-heading">Lately</h2>
-              <ul className="list-rows">
-                {recent.map((result) => (
-                  <li key={result.id}>
-                    <button
-                      type="button"
-                      className="list-row"
-                      disabled={!result.url}
-                      onClick={async () => {
-                        if (!result.url) return
-                        const opened = await openLink(result.url)
-                        if (opened.status === "error") setNotice(`Couldn't open that. ${opened.error.message}`)
-                      }}
-                    >
-                      <span className="list-title">{result.title}</span>
-                      <span className="list-note">
-                        {compact(result.impressions)} seen {result.url && <OutIcon />}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </aside>
-      </main>
+          <Menu label="Published" open={menu === "published"} onToggle={() => toggle("published")}>
+            <PostRows
+              posts={desk.published}
+              empty={quiet ?? "Nothing published yet."}
+              note={(post) => whenText(post.sentAt, now) || channelNote(post)}
+              onOpen={(post) => show(post.id)}
+            />
+          </Menu>
+        </nav>
 
-      <footer className="foot">
-        <span className="credit">Photograph by {photo.author}</span>
-      </footer>
+        {/* Where Daybreak has the weather: how the last month went. Press it for the posts behind the numbers. */}
+        {summary.posts > 0 && (
+          <div className="menu figures-menu">
+            <button
+              type="button"
+              className={menu === "results" ? "figures is-open" : "figures"}
+              aria-expanded={menu === "results"}
+              aria-label={`The last ${RESULT_DAYS} days`}
+              onClick={() => toggle("results")}
+            >
+              <span className="figures-row">
+                <span className="figure">
+                  <span className="figure-value">{compact(summary.impressions)}</span>
+                  <span className="figure-label">seen</span>
+                </span>
+                <span className="figure">
+                  <span className="figure-value">{summary.engagement.toFixed(1)}%</span>
+                  <span className="figure-label">engaged</span>
+                </span>
+                <span className="figure">
+                  <span className="figure-value">{summary.posts}</span>
+                  <span className="figure-label">{summary.posts === 1 ? "post" : "posts"}</span>
+                </span>
+              </span>
+              <span className="figures-period">Last {RESULT_DAYS} days</span>
+            </button>
+            {menu === "results" && (
+              <div className="menu-list is-right">
+                {summary.best && (
+                  <p className="menu-best">
+                    <span className="menu-best-label">Most seen</span>
+                    <span className="menu-row-title">{summary.best.title}</span>
+                    <span className="menu-row-note">{compact(summary.best.impressions)}</span>
+                  </p>
+                )}
+                <ul className="menu-rows">
+                  {recent.map((result) => (
+                    <li key={result.id}>
+                      <button type="button" className="menu-row" disabled={!result.url} onClick={() => result.url && void openUrl(result.url)}>
+                        <span className="menu-row-title">{result.title}</span>
+                        <span className="menu-row-note">
+                          {compact(result.impressions)} seen {result.url && <OutIcon />}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </header>
 
-      {open && (
+      <main className="surface">
         <Composer
           key={session}
           post={openPost}
@@ -234,10 +252,14 @@ export function App() {
           statusKind={statusKind}
           now={now}
           onCreated={(id) => setOpen(id)}
-          onClose={() => setOpen(null)}
+          onClose={() => show("new")}
           onNotice={setNotice}
         />
-      )}
+      </main>
+
+      <footer className="foot">
+        <span className="credit">Photograph by {photo.author}</span>
+      </footer>
 
       {notice && (
         <div className="notice" role="status">

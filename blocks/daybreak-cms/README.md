@@ -23,8 +23,11 @@ glass) but shares no code with it, and neither page knows about the other.
 - Words are saved a moment after you stop typing. A new post is made on its
   first save, as a draft.
 - Sending takes two presses: one to choose how, one to confirm.
-- While a post is open the lists step aside, so there is only ever one sheet
-  of glass on the photograph.
+- The whole page is the writing surface: the words on the left, the
+  likenesses on the right, nothing in a window. It opens on a blank post.
+- The post lists are menus along the top, as on Daybreak. Where Daybreak has
+  the weather, this has the last 30 days of results; press it for the posts
+  behind the numbers.
 - A custom page cannot open another Notion page in its place, so there are no
   buttons to other pages: move between them with Notion's sidebar.
 - A post can be edited until it has been handed to the publishing worker.
@@ -39,8 +42,9 @@ glass) but shares no code with it, and neither page knows about the other.
 | --- | --- |
 | `src/posts.ts` | Statuses, network limits, what may be sent, the results summary. No React, no SDK. |
 | `src/Previews.tsx` | The network likenesses. |
-| `src/Composer.tsx` | The writing screen. |
-| `src/App.tsx` | The page: the lists and the results. |
+| `src/Composer.tsx` | The writing surface. |
+| `src/App.tsx` | The page: the logo, the menus and the results. |
+| `src/Logo.tsx` | The logo at the top left. Swap it for your own. |
 | `src/rows.ts` | Every call to Notion. |
-| `src/config.ts` | The page's name and how far back results look. |
+| `src/config.ts` | How far back results look, and how many rows are asked for. |
 | `STYLE.md` | The glass, pills and motion shared with Daybreak. |

@@ -1,6 +1,6 @@
 import type { NotionPagePropertyWrites } from "@notionhq/custom-blocks/pages"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { CloseIcon, OutIcon } from "./icons"
+import { OutIcon } from "./icons"
 import type { Post, PublishAction } from "./posts"
 import { blockers, confirmLine, fromLocalInput, isEditable, NEW_STATUS, postName, PUBLISH_ACTIONS, toLocalInput, whenText } from "./posts"
 import { PostPreview } from "./Previews"
@@ -8,9 +8,10 @@ import type { Row } from "./rows"
 import { addRow, openLink } from "./rows"
 
 /**
- * The writing screen: the words on the left, and on the right how they will
- * look on each channel chosen. It saves as you write. Sending is two presses:
- * one to choose how, one to confirm, because the second one is real.
+ * The writing surface, which is the page itself: the words on the left, and
+ * on the right how they will look on each channel chosen. It saves as you
+ * write. Sending is two presses: one to choose how, one to confirm, because
+ * the second one is real.
  */
 
 type Draft = { title: string; copy: string; firstComment: string; channels: string[]; publishAt: string }
@@ -74,7 +75,6 @@ export function Composer({
   const [shown, setShown] = useState<string | null>(null)
   const creating = useRef(false)
   const madeId = useRef<string | null>(post?.id ?? null)
-  const pane = useRef<HTMLDivElement>(null)
 
   const editable = post ? isEditable(post) : true
   const dirty = !same(draft, saved)
@@ -128,15 +128,12 @@ export function Composer({
   }, [draft, dirty, editable, sending, row])
 
   useEffect(() => {
-    pane.current?.focus()
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return
-      if (asking) setAsking(null)
-      else onClose()
+      if (event.key === "Escape" && asking) setAsking(null)
     }
     document.addEventListener("keydown", escape)
     return () => document.removeEventListener("keydown", escape)
-  }, [asking, onClose])
+  }, [asking])
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setAsking(null)
@@ -163,11 +160,16 @@ export function Composer({
     onClose()
   }
 
-  const close = () => {
-    // Don't lose the last few words to the save delay.
-    if (dirty && editable && (madeId.current || draft.copy.trim())) void save(draft)
-    onClose()
-  }
+  // Leaving for another post: don't lose the last few words to the save delay.
+  const leaving = useRef({ draft, dirty, editable })
+  leaving.current = { draft, dirty, editable }
+  useEffect(
+    () => () => {
+      const last = leaving.current
+      if (last.dirty && last.editable && (madeId.current || last.draft.copy.trim())) void latest.current.save(last.draft)
+    },
+    []
+  )
 
   // One preview at a time on a narrow screen; all of them side by side where there's room.
   const active = shown && draft.channels.includes(shown) ? shown : (draft.channels[0] ?? null)
@@ -180,11 +182,7 @@ export function Composer({
   }, [state, dirty, editable])
 
   return (
-    <div className="reader-veil" onPointerDown={(event) => event.target === event.currentTarget && close()}>
-      <div className="composer" role="dialog" aria-modal="true" aria-label="Write a post" tabIndex={-1} ref={pane}>
-        <button type="button" className="reader-close" onClick={close} aria-label="Close">
-          <CloseIcon />
-        </button>
+    <div className="composer">
 
         <section className="composer-write">
           <div className="composer-heading">
@@ -362,7 +360,6 @@ export function Composer({
             </>
           )}
         </section>
-      </div>
     </div>
   )
 }

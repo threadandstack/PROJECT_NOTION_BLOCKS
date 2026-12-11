@@ -5,7 +5,6 @@
  * on its own. STYLE.md beside this block says when to use which.
  */
 
-
 #root {
   --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   --font-serif: "Crimson Pro Variable", Georgia, "Times New Roman", serif;
@@ -100,7 +99,6 @@
     opacity: 1;
   }
 }
-
 
 /* ── Glass parts shared with Daybreak ─────────────────────────────────────── */
 
@@ -254,6 +252,127 @@
   color: #f5ede3;
 }
 
+/* ── Menus along the top, as on Daybreak ──────────────────────────────────── */
+
+.menus {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  margin-top: 14px;
+}
+
+.menu {
+  position: relative;
+}
+
+.menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  text-shadow: inherit;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.menu-button svg {
+  opacity: 0.55;
+}
+
+.menu-button:hover,
+.menu-button.is-open {
+  border-color: var(--glass-line);
+  background: var(--glass);
+  color: var(--ink);
+}
+
+.menu-button:focus-visible,
+.menu-row:focus-visible {
+  outline: 2px solid var(--ink-soft);
+  outline-offset: 1px;
+}
+
+.menu-list {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(340px, calc(100vw - 48px));
+  max-height: min(440px, 60vh);
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-sheet);
+  background: var(--glass-sheet);
+  backdrop-filter: var(--blur-sheet);
+  -webkit-backdrop-filter: var(--blur-sheet);
+  box-shadow: var(--glass-shine), var(--lift-sheet);
+  text-shadow: none;
+  animation: menu-in 0.16s ease both;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.menu-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-row:hover {
+  background: rgba(245, 237, 227, 0.1);
+}
+
+.menu-row-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-row-note {
+  flex: none;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.menu-quiet {
+  margin: 0;
+  padding: 10px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
 
 /* ── The page ─────────────────────────────────────────────────────────────── */
 
@@ -261,183 +380,78 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
+/* The whole photograph is written on, so it is darkened evenly, a little more at the edges. */
+.content .backdrop-shade {
+  background:
+    linear-gradient(to bottom, rgba(10, 14, 20, 0.5), rgba(10, 14, 20, 0.3) 30%, rgba(10, 14, 20, 0.36) 70%, rgba(10, 14, 20, 0.6)),
+    rgba(10, 14, 20, 0.16);
+}
+
 .top {
+  position: relative;
+  z-index: 2;
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 22px 28px 0;
+  align-items: flex-start;
+  gap: 28px;
+  padding: 28px 36px 0;
   text-shadow: var(--shadow);
 }
 
-.page-name {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--ink-soft);
-}
-
-/*
- * While a post is being written the desk steps aside. Glass laid over glass
- * shows both through each other, so only one layer of it is ever on the
- * photograph at a time.
- */
-.is-writing .desk,
-.is-writing .top,
-.is-writing .foot {
-  visibility: hidden;
-}
-
-.new-post {
-  text-shadow: none;
-  backdrop-filter: var(--blur-chip);
-  -webkit-backdrop-filter: var(--blur-chip);
-}
-
-.desk {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 22px;
-  width: min(1040px, 100%);
-  min-height: 0;
-  margin: 0 auto;
-  padding: 26px 28px 12px;
-  overflow-y: auto;
-}
-
-/* A sheet of glass that stays put: the lists live on these. */
-.panel {
-  padding: 22px 22px 16px;
-  border: 1px solid var(--glass-line);
-  border-radius: var(--radius-pane);
-  background: rgba(20, 27, 38, 0.62);
-  backdrop-filter: var(--blur-pane);
-  -webkit-backdrop-filter: var(--blur-pane);
-  box-shadow: var(--glass-shine), var(--lift-sheet);
-}
-
-.desk-title {
-  margin: 0 0 6px;
-  font-family: var(--font-serif);
-  font-size: 40px;
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-}
-
-.list + .list {
-  margin-top: 6px;
-}
-
-.list-heading {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 18px 0 6px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--ink-faint);
-}
-
-.desk-results > .list-heading:first-child {
-  margin-top: 2px;
-}
-
-.list-count {
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--ink-faint);
-}
-
-.list-rows {
-  margin: 0 -10px;
-  padding: 0;
-  list-style: none;
-}
-
-.list-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 14px;
-  width: 100%;
-  padding: 9px 10px;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  font: inherit;
-  font-size: 15px;
+.mark {
+  flex: none;
   color: var(--ink);
-  text-align: left;
-  cursor: pointer;
 }
 
-.list-row:hover:not(:disabled) {
-  background: rgba(245, 237, 227, 0.1);
+.mark-logo {
+  display: block;
+  width: auto;
+  height: 64px;
+  filter: drop-shadow(0 1px 10px rgba(0, 0, 0, 0.35));
 }
 
-.list-row:disabled {
+/* Starts a new post: always lit, so it reads as a thing to do, not a list to open. */
+.menu-button.is-new {
+  flex: none;
+  margin-right: 6px;
+  border-color: var(--glass-line);
+  background: var(--glass);
+  color: var(--ink);
+}
+
+.menu-count {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+}
+
+.menu-list.is-right {
+  right: 0;
+  left: auto;
+}
+
+.menu-row:disabled {
   cursor: default;
 }
 
-.list-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.list-note {
+.menu-row-note {
   display: inline-flex;
-  flex: none;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  color: var(--ink-faint);
 }
 
-.list-quiet {
-  margin: 4px 0 8px;
-  font-size: 14px;
-  color: var(--ink-soft);
-}
-
-/* ── How it went ──────────────────────────────────────────────────────────── */
-
-.figures {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin: 8px 0 4px;
-}
-
-.figure dt {
-  font-size: 12px;
-  color: var(--ink-faint);
-}
-
-.figure dd {
-  margin: 2px 0 0;
-  font-family: var(--font-serif);
-  font-size: 34px;
-  font-weight: 500;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-
-.best {
+.menu-best {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  margin: 14px 0 0;
+  margin: 0 0 4px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--glass-line);
   font-size: 14px;
-  color: var(--ink-soft);
+  color: var(--ink);
 }
 
-.best-label {
+.menu-best-label {
   flex: none;
   font-size: 11px;
   font-weight: 600;
@@ -446,17 +460,73 @@
   color: var(--ink-faint);
 }
 
-.best-figure {
-  flex: none;
+.menu-best .menu-row-note {
   margin-left: auto;
-  font-variant-numeric: tabular-nums;
+}
+
+/* ── How the month went, where Daybreak keeps the weather ─────────────────── */
+
+.figures-menu {
+  flex: none;
+}
+
+.figures {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: none;
+  font: inherit;
   color: var(--ink);
+  text-shadow: inherit;
+  cursor: pointer;
+  transition: background var(--time-quick) ease, border-color var(--time-quick) ease;
+}
+
+.figures:hover,
+.figures.is-open {
+  border-color: var(--glass-line);
+  background: var(--glass);
+}
+
+.figures-row {
+  display: flex;
+  gap: 22px;
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.figure-value {
+  font-family: var(--font-serif);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.figure-label {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.figures-period {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink-faint);
 }
 
 .foot {
   display: flex;
   justify-content: flex-end;
-  padding: 0 28px 16px;
+  padding: 0 36px 16px;
   text-shadow: var(--shadow);
 }
 
@@ -465,33 +535,36 @@
   color: var(--ink-faint);
 }
 
-/* ── The writing screen ───────────────────────────────────────────────────── */
+/* ── The writing surface: the page itself ─────────────────────────────────── */
 
+.surface {
+  min-height: 0;
+}
+
+/*
+ * Nothing here sits in a window. The words and the likenesses rest straight
+ * on the photograph, each field its own piece of glass, so there is only ever
+ * one layer of it.
+ */
 .composer {
-  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  width: min(1040px, 100%);
-  height: min(760px, 100%);
-  overflow: hidden;
-  border: 1px solid var(--glass-line);
-  border-radius: var(--radius-pane);
-  /* A working surface with a lot of small text: much heavier than a pane, so it
-     reads the same whether or not the browser blurs what is behind it. */
-  background: rgba(17, 23, 33, 0.86);
-  backdrop-filter: var(--blur-pane);
-  -webkit-backdrop-filter: var(--blur-pane);
-  box-shadow: var(--glass-shine), var(--lift-pane);
-  outline: none;
-  animation: reader-in 0.22s ease both;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 48px;
+  width: min(1320px, 100%);
+  height: 100%;
+  margin: 0 auto;
+  padding: 26px 36px 10px;
 }
 
 .composer-write {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 28px 28px 20px;
+  padding-right: 6px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 237, 227, 0.25) transparent;
+  text-shadow: var(--shadow);
 }
 
 .composer-heading {
@@ -507,15 +580,20 @@
   border: 0;
   background: none;
   font-family: var(--font-serif);
-  font-size: 28px;
+  font-size: 40px;
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
   color: var(--ink);
+  text-shadow: inherit;
   outline: none;
   text-overflow: ellipsis;
 }
 
-.composer-title::placeholder,
+.composer-title::placeholder {
+  color: var(--ink-soft);
+}
+
 .composer-copy::placeholder,
 .composer-comment::placeholder {
   color: var(--ink-faint);
@@ -524,20 +602,24 @@
 .composer-state {
   flex: none;
   font-size: 12px;
-  color: var(--ink-faint);
+  color: var(--ink-soft);
 }
 
+/* The two fields are the page's panes of glass. */
 .composer-copy,
 .composer-comment {
   width: 100%;
-  margin-top: 14px;
-  padding: 14px 16px;
+  margin-top: 16px;
+  padding: 18px 20px;
   border: 1px solid var(--glass-line);
-  border-radius: 14px;
-  background: rgba(10, 14, 20, 0.22);
+  border-radius: var(--radius-sheet);
+  background: rgba(17, 23, 33, 0.62);
+  backdrop-filter: var(--blur-sheet);
+  -webkit-backdrop-filter: var(--blur-sheet);
+  box-shadow: var(--glass-shine), var(--lift-sheet);
   font: inherit;
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: 16px;
+  line-height: 1.6;
   color: var(--ink);
   resize: none;
   outline: none;
@@ -545,30 +627,32 @@
 }
 
 .composer-copy {
-  flex: 1 0 190px;
+  flex: 1 0 220px;
 }
 
 .composer-comment {
   flex: none;
-  height: 62px;
-  margin-top: 6px;
+  height: 70px;
+  margin-top: 8px;
+  padding: 12px 16px;
   font-size: 14px;
+  line-height: 1.5;
 }
 
 .composer-copy:focus,
 .composer-comment:focus {
-  border-color: rgba(245, 237, 227, 0.4);
-  background: rgba(10, 14, 20, 0.3);
+  border-color: rgba(245, 237, 227, 0.42);
+  background: rgba(17, 23, 33, 0.72);
 }
 
 .composer-label {
   display: block;
-  margin: 16px 0 0;
+  margin: 18px 0 0;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--ink-faint);
+  color: var(--ink-soft);
 }
 
 .composer-channels {
@@ -578,8 +662,26 @@
   margin-top: 8px;
 }
 
+/* Pills rest on the photograph here, so they carry their own blur and a darker tint. */
+.composer .chip,
+.composer .reader-action:not(.is-primary) {
+  background: rgba(17, 23, 33, 0.5);
+  backdrop-filter: var(--blur-chip);
+  -webkit-backdrop-filter: var(--blur-chip);
+  text-shadow: none;
+}
+
+.composer .chip.is-empty {
+  color: var(--ink-soft);
+}
+
+.composer .chip:hover,
+.composer .reader-action:not(.is-primary):hover:not(:disabled) {
+  background: rgba(17, 23, 33, 0.68);
+}
+
 /* A channel that is switched on. */
-.chip.is-on {
+.composer .chip.is-on {
   border-color: var(--ink);
   background: var(--ink);
   color: #1c2533;
@@ -609,6 +711,7 @@
   font: inherit;
   font-size: 12px;
   color: var(--ink-soft);
+  text-shadow: inherit;
   cursor: pointer;
 }
 
@@ -621,11 +724,11 @@
   margin: 0;
   font-size: 12px;
   line-height: 1.45;
-  color: var(--ink-faint);
+  color: var(--ink-soft);
 }
 
 .composer-copy + .composer-hint {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .composer-note {
@@ -633,18 +736,22 @@
   padding: 10px 12px;
   border-left: 2px solid var(--ember);
   font-size: 13px;
-  color: var(--ink-soft);
+  color: var(--ink);
 }
 
 .composer-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 20px;
+  margin-top: 22px;
+}
+
+.reader-action {
+  text-shadow: none;
 }
 
 .reader-action:disabled {
-  opacity: 0.42;
+  opacity: 0.5;
   cursor: default;
 }
 
@@ -656,15 +763,18 @@
 /* The second press. It says back what is about to happen. */
 .composer-confirm {
   width: 100%;
-  padding: 14px 16px;
+  padding: 16px 18px;
   border: 1px solid var(--ember);
-  border-radius: 14px;
-  background: rgba(255, 157, 115, 0.1);
+  border-radius: var(--radius-sheet);
+  background: rgba(34, 24, 22, 0.72);
+  backdrop-filter: var(--blur-sheet);
+  -webkit-backdrop-filter: var(--blur-sheet);
+  text-shadow: none;
 }
 
 .composer-confirm p {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .composer-confirm-buttons {
@@ -676,7 +786,7 @@
 .composer-foot {
   display: flex;
   gap: 18px;
-  margin-top: 14px;
+  margin: 14px 0 8px;
 }
 
 /* ── How it will look ─────────────────────────────────────────────────────── */
@@ -685,22 +795,24 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 28px 28px 20px 22px;
+  padding-right: 6px;
   overflow-y: auto;
-  border-left: 1px solid var(--glass-line);
-  background: rgba(8, 11, 16, 0.3);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 237, 227, 0.25) transparent;
 }
 
 .composer-looks-heading {
-  margin: 0 40px 16px 0;
+  margin: 14px 0 14px;
+  text-shadow: var(--shadow);
 }
 
 .composer-quiet {
-  margin: auto;
-  max-width: 240px;
+  margin: 60px auto 0;
+  max-width: 260px;
   font-size: 14px;
   text-align: center;
   color: var(--ink-soft);
+  text-shadow: var(--shadow);
 }
 
 .composer-tabs {
@@ -710,8 +822,9 @@
 .composer-previews {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding-right: 22px;
+  gap: 26px;
+  width: min(560px, 100%);
+  padding-bottom: 12px;
 }
 
 .mock-top {
@@ -723,7 +836,8 @@
   font-weight: 600;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--ink-faint);
+  color: var(--ink-soft);
+  text-shadow: var(--shadow);
 }
 
 .mock-count {
@@ -746,13 +860,14 @@
   --card-line: #e3e6e9;
   --card-link: #0a66c2;
   padding: 14px 16px 12px;
+  overflow: hidden;
   border-radius: 12px;
   background: var(--card);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   font-size: 14px;
   line-height: 1.45;
   color: var(--card-ink);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.34);
 }
 
 .mock.is-x .mock-card,
@@ -850,7 +965,7 @@
 .mock-media img {
   display: block;
   width: 100%;
-  max-height: 300px;
+  max-height: 340px;
   object-fit: cover;
 }
 
@@ -909,7 +1024,9 @@
 .mock-warning {
   margin: 7px 0 0;
   font-size: 12px;
+  font-weight: 500;
   color: var(--ember);
+  text-shadow: var(--shadow);
 }
 
 /* ── Keyboard, motion, small frames ───────────────────────────────────────── */
@@ -922,52 +1039,77 @@
 
 @media (prefers-reduced-motion: reduce) {
   .backdrop-photo,
-  .composer,
-  .reader-veil {
+  .menu-list {
     animation-duration: 0.01s;
   }
 }
 
-@media (max-width: 860px) {
-  .desk {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 18px 16px 8px;
-  }
-
+@media (max-width: 900px) {
   .top {
-    padding: 14px 16px 0;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 20px 20px 0;
   }
 
-  .desk-title {
-    font-size: 32px;
+  /* The menus drop to their own line and slide sideways rather than stacking. */
+  .menus {
+    order: 3;
+    flex-basis: 100%;
+    flex-wrap: nowrap;
+    margin: 0 -20px;
+    padding: 0 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
-  .reader-veil {
-    padding: 0;
+  .menus::-webkit-scrollbar {
+    display: none;
   }
 
-  /* One column: write first, then look. */
+  .menu {
+    flex: none;
+    position: static;
+  }
+
+  .menu-list,
+  .menu-list.is-right {
+    right: 20px;
+    left: 20px;
+    width: auto;
+  }
+
+  .mark-logo {
+    height: 52px;
+  }
+
+  .figure-value {
+    font-size: 24px;
+  }
+
+  /* One column that scrolls as a whole: write first, then look. */
+  .surface {
+    overflow-y: auto;
+  }
+
   .composer {
     display: block;
-    height: 100%;
-    overflow-y: auto;
-    border-radius: 0;
+    height: auto;
+    padding: 18px 20px 8px;
   }
 
   .composer-write,
   .composer-looks {
     overflow: visible;
-    padding: 22px 18px 16px;
+    padding-right: 0;
+  }
+
+  .composer-title {
+    font-size: 30px;
   }
 
   .composer-copy {
     flex: none;
-    height: 200px;
-  }
-
-  .composer-looks {
-    border-top: 1px solid var(--glass-line);
-    border-left: 0;
+    height: 220px;
   }
 
   /* One likeness at a time, chosen by its tab. */
@@ -983,19 +1125,15 @@
     padding: 6px 12px;
     border: 1px solid var(--glass-line);
     border-radius: var(--radius-chip);
-    background: none;
+    background: rgba(17, 23, 33, 0.5);
     font: inherit;
     font-size: 12px;
     color: var(--ink-soft);
   }
 
   .composer-tab.is-on {
-    background: var(--glass-chip-press);
-    color: var(--ink);
-  }
-
-  .composer-previews {
-    padding-right: 0;
+    background: var(--ink);
+    color: #1c2533;
   }
 
   .composer-preview:not(.is-active) {
@@ -1004,12 +1142,8 @@
 }
 
 /* Notion's phone app floats a bar over the foot of the page; leave it room. */
-@media (max-width: 860px) and (pointer: coarse) {
+@media (max-width: 900px) and (pointer: coarse) {
   .foot {
     padding-bottom: 92px;
-  }
-
-  .composer-looks {
-    padding-bottom: 100px;
   }
 }
