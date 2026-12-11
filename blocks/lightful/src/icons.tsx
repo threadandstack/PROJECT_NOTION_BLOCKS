@@ -135,3 +135,37 @@ export function ShiftIcon() {
     </svg>
   )
 }
+
+// ── A post's circle ──────────────────────────────────────────────────────────
+
+/** Notion's icon colours, lightened so they read on a photograph. */
+const ICON_COLOURS: Record<string, string> = {
+  gray: "rgba(245, 237, 227, 0.72)",
+  lightgray: "rgba(245, 237, 227, 0.72)",
+  brown: "#d3b59c",
+  yellow: "#ecd58a",
+  orange: "#efb485",
+  green: "#92d3aa",
+  blue: "#8fc3ea",
+  purple: "#cbacec",
+  pink: "#eeaaca",
+  red: "#f0a39b",
+}
+
+/**
+ * One of Notion's circle icons, drawn here because a page can't load Notion's
+ * own icon files: a dashed ring, or a ring with part of it filled. `ring` is
+ * what posts.ts reads from the icon's name.
+ */
+export function CircleIcon({ ring, color }: { ring: "dashed" | number; color?: string }) {
+  const line = { cx: 10, cy: 10, r: 6.5625, fill: "none", stroke: "currentColor", strokeWidth: 1.875 }
+  const turn = typeof ring === "number" ? ring * Math.PI * 2 : 0
+  const x = (10 + 5.625 * Math.sin(turn)).toFixed(3)
+  const y = (10 - 5.625 * Math.cos(turn)).toFixed(3)
+  return (
+    <svg className="circle-icon" viewBox="0 0 20 20" width="22" height="22" aria-hidden="true" style={{ color: ICON_COLOURS[color ?? "gray"] ?? ICON_COLOURS.gray }}>
+      {ring === "dashed" ? <circle {...line} strokeDasharray="3.9 1.254" strokeDashoffset="1.95" /> : <circle {...line} />}
+      {typeof ring === "number" && ring > 0 && <path d={`M10 10V4.375A5.625 5.625 0 ${ring > 0.5 ? 1 : 0} 1 ${x} ${y}Z`} fill="currentColor" />}
+    </svg>
+  )
+}

@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react"
 import { resultsFor, withCommas } from "./analytics"
 import type { MetricName } from "./icons"
-import { MetricIcon, NetworkIcons, PlusIcon } from "./icons"
+import { CircleIcon, MetricIcon, NetworkIcons, PlusIcon } from "./icons"
 import type { Board as BoardPlan, Post, Result } from "./posts"
-import { NETWORKS, networkOf, postName, whenText } from "./posts"
+import { circleFor, NETWORKS, networkOf, nextStep, postName, ringOf, STATUS_IDEA, whenText } from "./posts"
 import type { Row } from "./rows"
 
 /**
@@ -93,7 +93,9 @@ export function ScratchPad({
   onAdd,
   onOpen,
   onDraft,
+  onStep,
 }: {
+  /** Everything not yet sent on its way: ideas, drafts and posts on hold. */
   ideas: readonly Post<Row>[]
   quiet: string | null
   /** Make an idea from a name. Resolves true once Notion has taken it. */
@@ -101,6 +103,8 @@ export function ScratchPad({
   onOpen: (post: Post<Row>) => void
   /** Move an idea on to drafting and open it to write. */
   onDraft: (post: Post<Row>) => void
+  /** Move a post on to its next step, in place. */
+  onStep: (post: Post<Row>) => void
 }) {
   const [name, setName] = useState("")
   const [adding, setAdding] = useState(false)
@@ -113,11 +117,11 @@ export function ScratchPad({
     if (made) setName("")
   }
   return (
-    <div className="view is-narrow">
+    <div className="view is-scratch">
       <header className="view-head">
         <h1 className="view-title">Scratchpad</h1>
       </header>
-      <p className="view-lede">Ideas are only a name. Start drafting one when it is ready to be written.</p>
+      <p className="view-lede">Ideas, drafts and posts on hold. Press a circle to move one on a step.</p>
 
       <form
         className="scratch-add"
@@ -138,17 +142,32 @@ export function ScratchPad({
       </form>
 
       {ideas.length === 0 ? (
-        <p className="board-empty">{quiet ?? "No ideas waiting."}</p>
+        <p className="board-empty">{quiet ?? "Nothing waiting."}</p>
       ) : (
         <ul className="scratch-list">
           {ideas.map((idea) => (
             <li key={idea.id} className="scratch-row" onClick={() => onOpen(idea)}>
+              <button
+                type="button"
+                className="scratch-step"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onStep(idea)
+                }}
+                aria-label={`${idea.status}. Move to ${nextStep(idea.status).status}`}
+                title={`${idea.status}: press for ${nextStep(idea.status).status}`}
+              >
+                <CircleIcon ring={ringOf(circleFor(idea).name) ?? "dashed"} color={circleFor(idea).color} />
+              </button>
               <button type="button" className="scratch-idea">
                 {postName(idea)}
               </button>
-              <button type="button" className="composer-link scratch-start" onClick={(event) => { event.stopPropagation(); onDraft(idea) }}>
-                Start drafting
-              </button>
+              <span className="scratch-status">{idea.status}</span>
+              {idea.status === STATUS_IDEA && (
+                <button type="button" className="composer-link scratch-start" onClick={(event) => { event.stopPropagation(); onDraft(idea) }}>
+                  Start drafting
+                </button>
+              )}
             </li>
           ))}
         </ul>

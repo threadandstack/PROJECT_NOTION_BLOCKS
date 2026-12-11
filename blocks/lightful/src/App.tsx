@@ -8,10 +8,11 @@ import { PlusIcon, ShiftIcon } from "./icons"
 import { Logo } from "./Logo"
 import { prefersStill } from "./motion"
 import type { Photo } from "./photos"
-import { BAND_NAMES, bandAt, dayOfYear, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
+import { BAND_NAMES, bandAt, dayOfYear, minutesOf, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
+import { useSun } from "./sun"
 import { settle } from "./pool"
 import type { Post, Result } from "./posts"
-import { compact, NEW_STATUS, planBoard, STATUS_IDEA, STATUS_PUBLISHED, summarise, toPosts, toResults } from "./posts"
+import { compact, DRAFT_STATUSES, iconFor, NEW_STATUS, nextStep, planBoard, STATUS_IDEA, STATUS_PUBLISHED, summarise, toPosts, toResults } from "./posts"
 import { Published } from "./Published"
 import type { Row } from "./rows"
 import { addRow, openLink, useRows, useSchemasByKey } from "./rows"
@@ -77,7 +78,8 @@ function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boole
 export function App() {
   const now = useNow()
   // The photograph: from the same pool as Daybreak, and the same one of it (see pool.ts).
-  const band = bandAt(now.getHours())
+  const sun = useSun()
+  const band = bandAt(minutesOf(now), sun)
   const day = dayOfYear(now)
   const scope = `${day}:${band}`
   const poolFilter = useMemo(() => ({ key: "band", select: { equals: BAND_NAMES[band] } }), [band])
@@ -201,8 +203,32 @@ export function App() {
     if (opened.status === "error") setNotice(`Couldn't open that. ${opened.error.message}`)
   }
 
+  // Everything on the scratchpad, in the order Notion gives it, so a row stays put when its circle is pressed.
+  // `stepped` is a press not yet answered by Notion: it shows at once.
+  const [stepped, setStepped] = useState<Record<string, string>>({})
+  const scratch = useMemo(
+    () =>
+      posts
+        .filter((post) => DRAFT_STATUSES.includes(post.status))
+        .map((post) => (stepped[post.id] && stepped[post.id] !== post.status ? { ...post, status: stepped[post.id], icon: iconFor(stepped[post.id]) } : post)),
+    [posts, stepped]
+  )
+  const step = async (post: Post<Row>) => {
+    const next = nextStep(post.status)
+    setStepped((current) => ({ ...current, [post.id]: next.status }))
+    // The row's own Notion icon moves with it, as an automation in the database would move it.
+    const moved = await post.row.update({ properties: { status: statusWrite(next.status) }, icon: next.icon })
+    if (moved.status === "error") {
+      setStepped((current) => {
+        const { [post.id]: _undone, ...rest } = current
+        return rest
+      })
+      setNotice(`Couldn't change that. ${moved.error.message}`)
+    }
+  }
+
   const addIdea = async (name: string): Promise<boolean> => {
-    const made = await addRow("posts", { title: { type: "title", title: [{ plainText: name }] }, status: statusWrite(STATUS_IDEA) })
+    const made = await addRow("posts", { title: { type: "title", title: [{ plainText: name }] }, status: statusWrite(STATUS_IDEA) }, iconFor(STATUS_IDEA))
     if (made.status === "error") {
       setNotice(`Couldn't add the idea. ${made.error.message}`)
       return false
@@ -210,7 +236,7 @@ export function App() {
     return true
   }
   const startDrafting = async (idea: Post<Row>) => {
-    const moved = await idea.row.update({ properties: { status: statusWrite(NEW_STATUS) } })
+    const moved = await idea.row.update({ properties: { status: statusWrite(NEW_STATUS) }, icon: iconFor(NEW_STATUS) })
     if (moved.status === "error") {
       setNotice(`Couldn't move it to drafting. ${moved.error.message}`)
       return
@@ -243,7 +269,7 @@ export function App() {
               onClick={() => go(place.view)}
             >
               {place.label}
-              {place.view === "scratch" && board.ideas.length > 0 && <span className="menu-count">{board.ideas.length}</span>}
+              {place.view === "scratch" && scratch.length > 0 && <span className="menu-count">{scratch.length}</span>}
             </button>
           ))}
         </nav>
@@ -306,7 +332,7 @@ export function App() {
         <div className={leaving ? "dash-surface is-leaving" : "dash-surface"}>
           {view === "board" && <Board board={board} now={now} quiet={quiet} onOpen={(post) => show(post.id)} />}
           {view === "scratch" && (
-            <ScratchPad ideas={board.ideas} quiet={quiet} onAdd={addIdea} onOpen={(post) => show(post.id)} onDraft={(post) => void startDrafting(post)} />
+            <ScratchPad ideas={scratch} quiet={quiet} onAdd={addIdea} onOpen={(post) => show(post.id)} onDraft={(post) => void startDrafting(post)} onStep={(post) => void step(post)} />
           )}
           {view === "analytics" && (
             <>

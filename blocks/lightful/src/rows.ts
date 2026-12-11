@@ -17,10 +17,19 @@ export type RowValue = string | number | boolean | string[] | null | undefined
 
 export type WriteResult = { status: "success" } | { status: "error"; error: { message: string } }
 
+/** A page's icon when it is one of Notion's own: its name and colour. */
+export type RowIcon = { name: string; color?: string }
+
+/** Notion did not know the icon, or its colour. */
+const isIconRefusal = (code: string | undefined) => code === "invalid_icon_name" || code === "invalid_icon_color"
+
+const iconWrite = (icon: RowIcon) => ({ type: "icon" as const, icon: { name: icon.name, ...(icon.color ? { color: icon.color } : {}) } })
+
 export type Row = {
   id: string
   propertiesByKey: Record<string, RowValue>
-  update(args: { properties: NotionPagePropertyWrites }): Promise<WriteResult>
+  icon?: RowIcon
+  update(args: { properties: NotionPagePropertyWrites; icon?: RowIcon }): Promise<WriteResult>
   /** Open the row over the page, as Notion does from a database. */
   open(): Promise<WriteResult>
 }
@@ -86,23 +95,33 @@ function withTimeout<T extends WriteResult>(call: Promise<T>, what: string, wait
   return Promise.race([call, late])
 }
 
-function toRow(page: NotionPage<Extract<PageTarget, { pageId: string }>>, propertiesByKey: Record<string, RowValue>): Row {
+function toRow(page: NotionPage<Extract<PageTarget, { pageId: string }>>, propertiesByKey: Record<string, RowValue>, icon: RowIcon | undefined): Row {
   return {
     id: page.target.pageId,
     propertiesByKey,
-    update: (args) => withTimeout(page.updateByKey(args), "saving"),
+    icon,
+    // An icon Notion won't take must never stop the change it came with: try again without it.
+    update: async (args) => {
+      if (!args.icon) return withTimeout(page.updateByKey({ properties: args.properties }), "saving")
+      const both = await withTimeout(page.updateByKey({ properties: args.properties, icon: iconWrite(args.icon) }), "saving")
+      return both.status === "error" && isIconRefusal((both.error as { code?: string }).code) ? withTimeout(page.updateByKey({ properties: args.properties }), "saving") : both
+    },
     open: () => withTimeout(openPage(page, { mode: "center_peek" }), "opening the page"),
   }
 }
 
 /** Make a new row in a declared data source. Gives back its id, so the page can open it once it arrives. */
-export async function addRow(dataSourceKey: string, properties: NotionPagePropertyWrites): Promise<{ status: "success"; id: string } | Extract<WriteResult, { status: "error" }>> {
+export async function addRow(dataSourceKey: string, properties: NotionPagePropertyWrites, icon?: RowIcon): Promise<{ status: "success"; id: string } | Extract<WriteResult, { status: "error" }>> {
+  const parent = NotionDataSource.fromKey(dataSourceKey)
   const result = await withTimeout(
-    createPage({ parent: NotionDataSource.fromKey(dataSourceKey), properties }).then((created) =>
-      created.status === "success"
+    (async () => {
+      let created = await createPage({ parent, properties, ...(icon ? { icon: iconWrite(icon) } : {}) })
+      // An icon Notion won't take must not stop the row being made.
+      if (icon && created.status === "error" && isIconRefusal(created.error.code)) created = await createPage({ parent, properties })
+      return created.status === "success"
         ? ({ status: "success", id: created.page.target.pageId } as const)
         : ({ status: "error", error: { message: created.error.message } } as const)
-    ),
+    })(),
     "making the post"
   )
   if (result.status === "error") return result
@@ -120,7 +139,10 @@ export async function openLink(url: string): Promise<WriteResult> {
 }
 
 export function toRows(items: readonly DataSourceQueryItem[]): Row[] {
-  return items.map(({ page, data }) => toRow(page, plainValues(data)))
+  return items.map(({ page, data }) => {
+    const icon = data.icon && data.icon.type === "icon" ? (data.icon as { icon: { name: string; color?: string } }).icon : undefined
+    return toRow(page, plainValues(data), icon ? { name: String(icon.name), color: typeof icon.color === "string" ? icon.color : undefined } : undefined)
+  })
 }
 
 export type RowsQuery = {

@@ -41,17 +41,40 @@ export const PHOTOS: Record<Band, Photo[]> = {
   ],
 }
 
+/** Minutes since midnight for sunrise and sunset. */
+export type Sun = { sunrise: number; sunset: number }
+
+/** Roughly London at the equinox; used until the day's real sunrise and sunset arrive. Daybreak's own. */
+export const DEFAULT_SUN: Sun = { sunrise: 6 * 60 + 30, sunset: 18 * 60 + 30 }
+
+export function minutesOf(date: Date): number {
+  return date.getHours() * 60 + date.getMinutes()
+}
+
 /**
- * The part of the day by the clock. This page asks for no weather, so it has
- * no sunrise to follow: the hours are a middling day's.
+ * The part of the day, following the sun rather than the clock. Word for word
+ * Daybreak's rule, so both pages change photograph at the same minute.
  */
-export function bandAt(hour: number): Band {
-  if (hour < 5) return "night"
-  if (hour < 8) return "dawn"
-  if (hour < 12) return "morning"
-  if (hour < 17) return "afternoon"
-  if (hour < 21) return "evening"
+export function bandAt(minutes: number, sun: Sun = DEFAULT_SUN): Band {
+  const { sunrise, sunset } = sun
+  if (minutes < sunrise - 45) return "night"
+  if (minutes < sunrise + 75) return "dawn"
+  if (minutes < Math.min(12 * 60, sunset - 60)) return "morning"
+  if (minutes < sunset - 60) return "afternoon"
+  if (minutes < sunset + 90) return "evening"
   return "night"
+}
+
+/** Sunrise and sunset out of Open-Meteo's answer, or nothing if it isn't one. */
+export function readSun(body: unknown): Sun | undefined {
+  const daily = (body as { daily?: { sunrise?: string[]; sunset?: string[] } } | null)?.daily
+  const minutes = (time: string | undefined) => {
+    const match = /T(\d{2}):(\d{2})/.exec(time ?? "")
+    return match ? Number(match[1]) * 60 + Number(match[2]) : undefined
+  }
+  const sunrise = minutes(daily?.sunrise?.[0])
+  const sunset = minutes(daily?.sunset?.[0])
+  return sunrise === undefined || sunset === undefined ? undefined : { sunrise, sunset }
 }
 
 export function dayOfYear(date: Date): number {

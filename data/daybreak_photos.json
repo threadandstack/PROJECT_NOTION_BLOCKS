@@ -19,7 +19,8 @@
       ]
     },
     "colour": { "name": "Colour", "type": "rich_text" },
-    "hide": { "name": "Hide", "type": "checkbox" }
+    "hide": { "name": "Hide", "type": "checkbox" },
+    "chosen": { "name": "Chosen", "type": "date" }
   },
   "rows": []
 }

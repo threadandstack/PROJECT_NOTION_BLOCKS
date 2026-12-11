@@ -2,8 +2,8 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { readdir, readFile } from "node:fs/promises"
 import test from "node:test"
-import { against, bufferIdsOf, byChannel, byMonth, median, monthKey, postFor, resultsFor, usualFor, niceScale, topPosts, totals, withCommas } from "../blocks/daybreak-cms/src/analytics.ts"
-import { bandAt, PHOTOS, photoFor } from "../blocks/daybreak-cms/src/photos.ts"
+import { against, bufferIdsOf, byChannel, byMonth, median, monthKey, postFor, resultsFor, usualFor, niceScale, topPosts, totals, withCommas } from "../blocks/lightful/src/analytics.ts"
+import { bandAt, PHOTOS, photoFor } from "../blocks/lightful/src/photos.ts"
 import {
   blockers,
   compact,
@@ -26,9 +26,9 @@ import {
   toPosts,
   toResults,
   whenText,
-} from "../blocks/daybreak-cms/src/posts.ts"
+} from "../blocks/lightful/src/posts.ts"
 
-const blockDir = new URL("../blocks/daybreak-cms/src/", import.meta.url)
+const blockDir = new URL("../blocks/lightful/src/", import.meta.url)
 const row = (id, values) => ({ id, propertiesByKey: { status: "Drafting", channels: [], ...values } })
 const NOW = "2026-12-11T12:00:00.000Z"
 const [QUEUE, SCHEDULE, , PUBLISH_NOW] = PUBLISH_ACTIONS
@@ -214,9 +214,9 @@ test("every photograph is bundled, and each part of the day has one", async () =
     assert.ok(photos.length > 0, band)
     for (const photo of photos) assert.ok(files.includes(`${photo.id}.webp`), `${photo.id}.webp`)
   }
-  assert.equal(bandAt(3), "night")
-  assert.equal(bandAt(9), "morning")
-  assert.equal(bandAt(22), "night")
+  assert.equal(bandAt(3 * 60), "night")
+  assert.equal(bandAt(9 * 60), "morning")
+  assert.equal(bandAt(22 * 60), "night")
   assert.notEqual(photoFor("morning", 1).id, photoFor("morning", 2).id)
 })
 
@@ -237,6 +237,12 @@ test("the page never sends a post itself: its one request sends a picture to its
     if (file === "media.ts") {
       assert.deepEqual(source.match(/\bfetch\([^,)]*/g), ["fetch(webhook"], "media.ts sends anywhere but the picture webhook")
       assert.ok(!/XMLHttpRequest|buffer\.com|https?:\/\//i.test(source), "media.ts names an address")
+      continue
+    }
+    if (file === "sun.ts") {
+      // The one other request: today's sunrise and sunset, which carries nothing about the reader or a post.
+      assert.deepEqual(source.match(/\bfetch\([^,)]*/g), ["fetch(SUN_URL"], "sun.ts asks for anything but the sun")
+      assert.match(source, /https:\/\/api\.open-meteo\.com\/v1\/forecast/)
       continue
     }
     assert.ok(!/\bfetch\(|XMLHttpRequest|buffer\.com/i.test(source), `${file} reaches the network`)
@@ -388,7 +394,7 @@ test("the board keeps ideas, drafts and posts on hold apart, and lists every pub
 })
 
 test("a picture is drawn to fit and never enlarged, and small ones go as they are", async () => {
-  const { fitWithin, goesAsIs, SEND_LIMIT, toBase64 } = await import("../blocks/daybreak-cms/src/media.ts")
+  const { fitWithin, goesAsIs, SEND_LIMIT, toBase64 } = await import("../blocks/lightful/src/media.ts")
   assert.deepEqual(fitWithin(4000, 3000, 2048), { width: 2048, height: 1536 })
   assert.deepEqual(fitWithin(600, 1200, 800), { width: 400, height: 800 })
   assert.deepEqual(fitWithin(640, 480, 2048), { width: 640, height: 480 })
@@ -399,7 +405,7 @@ test("a picture is drawn to fit and never enlarged, and small ones go as they ar
 })
 
 test("a figure counting up keeps its shape and ends on the real value", async () => {
-  const { rollText } = await import("../blocks/daybreak-cms/src/roll.ts")
+  const { rollText } = await import("../blocks/lightful/src/roll.ts")
   assert.equal(rollText("89,469", 0.5), "44,735")
   assert.equal(rollText("89,469", 0), "0")
   assert.equal(rollText("3.8%", 0.5), "1.9%")
@@ -412,12 +418,12 @@ test("a figure counting up keeps its shape and ends on the real value", async ()
 
 test("every Daybreak page keeps the same rule for choosing a photograph", () => {
   const one = readFileSync(new URL("../blocks/daybreak/src/pool.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n")
-  const other = readFileSync(new URL("../blocks/daybreak-cms/src/pool.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n")
+  const other = readFileSync(new URL("../blocks/lightful/src/pool.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n")
   assert.equal(one, other)
 })
 
 test("the photograph chosen last today wins; otherwise the day picks", async () => {
-  const { settle } = await import("../blocks/daybreak-cms/src/pool.ts")
+  const { settle } = await import("../blocks/lightful/src/pool.ts")
   const now = new Date(2026, 11, 11, 15, 0)
   const at = (hour, day = 11) => new Date(2026, 11, day, hour, 0).toISOString()
   const pool = (...chosen) => chosen.map((value, place) => ({ photo: { id: place + 1 }, chosen: value }))
@@ -431,7 +437,7 @@ test("the photograph chosen last today wins; otherwise the day picks", async () 
 })
 
 test("both pages turn a pool row into the same photograph", async () => {
-  const cms = await import("../blocks/daybreak-cms/src/photos.ts")
+  const cms = await import("../blocks/lightful/src/photos.ts")
   const daybreak = await import("../blocks/daybreak/src/photos.ts")
   const values = { image: "https://images.unsplash.com/photo-1", author: "Ada", title: "A hill", colour: "#446688", profile: "https://unsplash.com/@ada" }
   const one = cms.poolPhoto("row-1", values)
@@ -439,4 +445,32 @@ test("both pages turn a pool row into the same photograph", async () => {
   assert.equal(one.id, other.id)
   assert.equal((await one.load()).default, (await other.load()).default)
   assert.equal(cms.poolPhoto("row-1", { ...values, hide: true }), undefined)
+})
+
+test("both pages change photograph at the same minute", async () => {
+  const cms = await import("../blocks/lightful/src/photos.ts")
+  const daybreak = await import("../blocks/daybreak/src/day.ts")
+  const sun = cms.readSun({ daily: { sunrise: ["2026-12-11T07:58"], sunset: ["2026-12-11T15:51"] } })
+  assert.deepEqual(sun, { sunrise: 478, sunset: 951 })
+  assert.equal(cms.readSun({}), undefined)
+  assert.deepEqual(cms.DEFAULT_SUN, daybreak.DEFAULT_SUN)
+  for (let minutes = 0; minutes < 24 * 60; minutes += 5) {
+    assert.equal(cms.bandAt(minutes, sun), daybreak.bandAt(minutes, sun), String(minutes))
+    assert.equal(cms.bandAt(minutes), daybreak.bandAt(minutes), String(minutes))
+  }
+})
+
+test("a press on the scratchpad walks idea, drafting, on hold, and never sends", async () => {
+  const { nextStep, SCRATCH_STEPS, ringOf, circleFor, DRAFT_STATUSES } = await import("../blocks/lightful/src/posts.ts")
+  assert.deepEqual(SCRATCH_STEPS.map((step) => step.status).sort(), [...DRAFT_STATUSES].sort())
+  assert.equal(nextStep("Idea").status, "Drafting")
+  assert.equal(nextStep("Drafting").status, "On Hold")
+  assert.equal(nextStep("On Hold").status, "Idea")
+  assert.equal(nextStep("Published").status, "Idea")
+  assert.equal(ringOf("circle-dashed"), "dashed")
+  assert.equal(ringOf("circle-three-eighths"), 0.375)
+  assert.equal(ringOf("star"), undefined)
+  // A row's own circle icon wins; any other icon gives way to the status's.
+  assert.deepEqual(circleFor({ status: "Idea", icon: { name: "circle-half", color: "green" } }), { name: "circle-half", color: "green" })
+  assert.equal(circleFor({ status: "Drafting", icon: { name: "star" } }).name, "circle-three-eighths")
 })

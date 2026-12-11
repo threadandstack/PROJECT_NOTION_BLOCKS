@@ -1,5 +1,5 @@
 /*
- * Daybreak CMS: writing and sending social posts, in Daybreak's look.
+ * Lightful: writing and sending social posts, in Daybreak's look.
  *
  * The glass, type and motion below are Daybreak's, copied so this page stands
  * on its own. STYLE.md beside this block says when to use which.
@@ -2429,4 +2429,65 @@
     transition: none;
     animation: none;
   }
+}
+
+/*
+ * The scratchpad starts at the left, in line with the board and the analytics.
+ * Its rows stay a readable width; they don't stretch across a wide window.
+ */
+.view.is-scratch .scratch-add,
+.view.is-scratch .scratch-list {
+  max-width: 820px;
+}
+
+.scratch-row {
+  align-items: center;
+  gap: 12px;
+}
+
+/* A post's circle is its status. Each press moves it on a step, as a task's does on Daybreak. */
+.scratch-step {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.scratch-step:hover {
+  transform: scale(1.14);
+}
+
+.circle-icon {
+  display: block;
+  filter: drop-shadow(0 1px 5px rgba(0, 0, 0, 0.4));
+}
+
+.scratch-status {
+  flex: none;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scratch-step {
+    transition: none;
+  }
+}
+
+/* Statuses line up down the right edge; "Start drafting" appears to their left. */
+.scratch-row .scratch-start {
+  order: 1;
+}
+
+.scratch-row .scratch-status {
+  order: 2;
+  min-width: 58px;
+  text-align: right;
 }

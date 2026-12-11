@@ -1,4 +1,4 @@
-# Daybreak CMS
+# Lightful
 
 A custom page for writing social posts, seeing how each network will show
 them, sending them, and seeing how they did.
@@ -63,3 +63,9 @@ glass) but shares no code with it, and neither page knows about the other.
 | `src/rows.ts` | Every call to Notion. |
 | `src/config.ts` | How far back results look, and how many rows are asked for. |
 | `STYLE.md` | The glass, pills, icons and motion shared with Daybreak, and the rule of few rectangles. |
+
+## Picture upload
+
+A custom page cannot upload files yet, so pictures go by way of a webhook on the
+worker. [UPLOADS.md](UPLOADS.md) says how that works and exactly what to remove
+when the SDK can upload.

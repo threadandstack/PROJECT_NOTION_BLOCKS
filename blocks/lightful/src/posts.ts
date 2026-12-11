@@ -45,7 +45,9 @@ const COMMAND_STATUSES = PUBLISH_ACTIONS.map((action) => action.status)
 
 // ── Posts ────────────────────────────────────────────────────────────────────
 
-export type PostRow = { id: string; propertiesByKey: Record<string, unknown> }
+export type PostIcon = { name: string; color?: string }
+
+export type PostRow = { id: string; propertiesByKey: Record<string, unknown>; icon?: PostIcon }
 
 export type Post<R extends PostRow = PostRow> = {
   id: string
@@ -66,6 +68,8 @@ export type Post<R extends PostRow = PostRow> = {
   handedOver: boolean
   /** The worker's record of where it went: "Channel=id", one to a line. */
   bufferIds: string
+  /** The page's Notion icon, when it is one of Notion's own. */
+  icon?: PostIcon
   row: R
 }
 
@@ -83,6 +87,7 @@ export function toPosts<R extends PostRow>(rows: readonly R[]): Post<R>[] {
       firstComment: text(p.firstComment),
       channels: list(p.channels),
       status: text(p.status),
+      icon: row.icon,
       publishAt: text(p.publishAt) || undefined,
       sentAt: text(p.sentAt) || undefined,
       postUrl: text(p.postUrl) || undefined,
@@ -401,4 +406,55 @@ export function compact(value: number): string {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}m`
   if (value >= 1000) return `${(value / 1000).toFixed(1).replace(/\.0$/, "")}k`
   return String(Math.round(value))
+}
+
+// ── The scratchpad's steps ──────────────────────────────────────────────────
+
+/**
+ * What a post on the scratchpad can be, in the order a press of its circle
+ * walks them, and the Notion icon the page gives it at each. The walk never
+ * leaves these three: a post is only ever sent from its own screen.
+ */
+export const SCRATCH_STEPS: readonly { status: string; icon: PostIcon }[] = [
+  { status: STATUS_IDEA, icon: { name: "circle-dashed", color: "gray" } },
+  { status: NEW_STATUS, icon: { name: "circle-three-eighths", color: "blue" } },
+  { status: STATUS_HOLD, icon: { name: "circle-one-eighth", color: "pink" } },
+]
+
+/** The step after this status, round to the first again. */
+export function nextStep(status: string): { status: string; icon: PostIcon } {
+  const at = SCRATCH_STEPS.findIndex((step) => step.status === status)
+  return SCRATCH_STEPS[(at + 1) % SCRATCH_STEPS.length]
+}
+
+export function iconFor(status: string): PostIcon | undefined {
+  return SCRATCH_STEPS.find((step) => step.status === status)?.icon
+}
+
+const FILLS: Record<string, number> = {
+  "one-eighth": 1 / 8,
+  "one-quarter": 2 / 8,
+  quarter: 2 / 8,
+  "three-eighths": 3 / 8,
+  half: 4 / 8,
+  "five-eighths": 5 / 8,
+  "three-quarters": 6 / 8,
+  "seven-eighths": 7 / 8,
+}
+
+/**
+ * How one of Notion's circle icons is drawn, read from its name: a dashed
+ * ring, or a ring filled by some part. Nothing for an icon that isn't a circle.
+ */
+export function ringOf(name: string): "dashed" | number | undefined {
+  if (name === "circle-dashed") return "dashed"
+  if (name === "circle") return 0
+  const part = /^circle-(.+)$/.exec(name)?.[1]
+  return part !== undefined && part in FILLS ? FILLS[part] : undefined
+}
+
+/** The circle a post wears: its own Notion icon if that is a circle, else the one its status stands for. */
+export function circleFor(post: { status: string; icon?: PostIcon }): PostIcon {
+  if (post.icon && ringOf(post.icon.name) !== undefined) return post.icon
+  return iconFor(post.status) ?? SCRATCH_STEPS[0].icon
 }
