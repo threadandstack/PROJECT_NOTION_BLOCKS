@@ -61,6 +61,8 @@ export type Post<R extends PostRow = PostRow> = {
   mediaCount: number
   /** Set by the worker once a post has gone to it; its presence is what stops a second send. */
   handedOver: boolean
+  /** The worker's record of where it went: "Channel=id", one to a line. */
+  bufferIds: string
   row: R
 }
 
@@ -85,6 +87,7 @@ export function toPosts<R extends PostRow>(rows: readonly R[]): Post<R>[] {
       media: media[0],
       mediaCount: media.length,
       handedOver: text(p.bufferIds).trim() !== "",
+      bufferIds: text(p.bufferIds),
       row,
     }
   })
@@ -304,6 +307,13 @@ export type Result = {
   /** 0 when there is no rate; hasEngagement says which. */
   engagement: number
   hasEngagement: boolean
+  /** False where the network reports none, which is not the same as nobody seeing it. */
+  hasImpressions: boolean
+  /** Buffer's id for the post, which ties a result to the post that was written here. */
+  bufferId: string
+  clicks?: number
+  reposts?: number
+  shares?: number
   reactions: number
   comments: number
   url?: string
@@ -324,6 +334,11 @@ export function toResults(rows: readonly PostRow[]): Result[] {
       impressions: number(p.impressions),
       engagement: number(p.engagement),
       hasEngagement: typeof p.engagement === "number" && Number.isFinite(p.engagement),
+      hasImpressions: typeof p.impressions === "number" && Number.isFinite(p.impressions),
+      bufferId: text(p.bufferId).trim(),
+      clicks: typeof p.clicks === "number" ? p.clicks : undefined,
+      reposts: typeof p.reposts === "number" ? p.reposts : undefined,
+      shares: typeof p.shares === "number" ? p.shares : undefined,
       reactions: number(p.reactions),
       comments: number(p.comments),
       url: text(p.url) || undefined,

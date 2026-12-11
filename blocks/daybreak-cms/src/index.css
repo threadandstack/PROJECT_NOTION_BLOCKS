@@ -1460,6 +1460,147 @@
   }
 }
 
+/* ── A post that has gone out ─────────────────────────────────────────────── */
+
+/* Nothing left to write, so the post is on the left and how it did on the right. */
+.published {
+  --series: #4a98ee;
+  --plot-surface: #161d28;
+  --grid: rgba(245, 237, 227, 0.1);
+}
+
+.published .composer-looks {
+  text-shadow: var(--shadow);
+}
+
+.published-title {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.published-when {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.published-previews {
+  margin-top: 20px;
+  text-shadow: none;
+}
+
+.published-results {
+  gap: 16px;
+}
+
+.published-results .composer-looks-heading {
+  margin-bottom: -2px;
+}
+
+.published-results .panel {
+  text-shadow: none;
+}
+
+.published-none {
+  margin: 8px 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.result-pane .composer-link {
+  text-shadow: none;
+}
+
+.figure-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 16px 20px;
+  margin-top: 6px;
+}
+
+.figure-cell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.figure-cell-value {
+  margin-top: 4px;
+  font-family: var(--font-serif);
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.result-pane > .composer-hint {
+  margin-top: 12px;
+}
+
+.meters {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 20px;
+  padding-top: 2px;
+  border-top: 1px solid var(--grid);
+}
+
+.meters .composer-label {
+  margin-top: 14px;
+}
+
+.meter-head,
+.meter-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.meter-label {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.meter-verdict {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.meter-track {
+  position: relative;
+  height: 12px;
+  margin: 7px 0 6px;
+  border-radius: 0 4px 4px 0;
+  background: var(--grid);
+}
+
+.meter-fill {
+  display: block;
+  min-width: 3px;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--series);
+}
+
+/* The usual: a tick in the ink colour, ringed in the pane's so it stays clear of the bar. */
+.meter-tick {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--plot-surface);
+}
+
+.meter-foot {
+  font-size: 11px;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── Keyboard, motion, small frames ───────────────────────────────────────── */
 
 .daybreak button:focus-visible,

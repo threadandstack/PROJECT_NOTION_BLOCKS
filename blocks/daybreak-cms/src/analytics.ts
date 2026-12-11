@@ -134,3 +134,54 @@ export function dayText(value: string | undefined): string {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00`) : new Date(value)
   return Number.isNaN(date.getTime()) ? "" : `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`
 }
+
+// ── One post ─────────────────────────────────────────────────────────────────
+
+/** The ids in the worker's record of a send: "Channel=id" on each line, or bare ids. */
+export function bufferIdsOf(record: string): string[] {
+  return record
+    .split(/[\n,;]+/)
+    .map((part) => part.slice(part.lastIndexOf("=") + 1).trim())
+    .filter(Boolean)
+}
+
+/** The results that belong to a post: by Buffer's id, or failing that by the published post's address. */
+export function resultsFor(post: { bufferIds: string; postUrl?: string }, results: readonly Result[]): Result[] {
+  const ids = new Set(bufferIdsOf(post.bufferIds))
+  const byId = results.filter((result) => result.bufferId && ids.has(result.bufferId))
+  if (byId.length) return byId
+  return post.postUrl ? results.filter((result) => result.url === post.postUrl) : []
+}
+
+/** The middle value, which one runaway post can't drag the way it drags an average. */
+export function median(values: readonly number[]): number | undefined {
+  if (values.length === 0) return undefined
+  const sorted = [...values].sort((a, b) => a - b)
+  const middle = Math.floor(sorted.length / 2)
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
+}
+
+export type Usual = { posts: number; impressions?: number; engagement?: number }
+
+/** What a post on the same channel usually does: the median of the others sent in the last `days`. */
+export function usualFor(result: Result, results: readonly Result[], now: Date, days = 365): Usual {
+  const since = now.getTime() - days * 86400000
+  const others = results.filter(
+    (other) => other.id !== result.id && isSent(other) && other.channel === result.channel && other.publishedAt && new Date(other.publishedAt).getTime() >= since
+  )
+  return {
+    posts: others.length,
+    impressions: median(others.filter((other) => other.hasImpressions).map((other) => other.impressions)),
+    engagement: median(others.filter((other) => other.hasEngagement).map((other) => other.engagement)),
+  }
+}
+
+/** A post against the usual, in words. */
+export function against(value: number, usual: number): string {
+  if (!(usual > 0)) return value > 0 ? "Above your usual" : "About your usual"
+  const ratio = value / usual
+  if (ratio >= 2) return `${ratio.toFixed(1).replace(/\.0$/, "")}× your usual`
+  if (ratio > 1.05) return `${Math.round((ratio - 1) * 100)}% above your usual`
+  if (ratio < 0.95) return `${Math.round((1 - ratio) * 100)}% below your usual`
+  return "About your usual"
+}

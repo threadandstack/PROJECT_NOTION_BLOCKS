@@ -83,6 +83,22 @@
     "url": {
       "name": "Post URL",
       "type": "url"
+    },
+    "bufferId": {
+      "name": "Buffer Post ID",
+      "type": "rich_text"
+    },
+    "clicks": {
+      "name": "Clicks",
+      "type": "number"
+    },
+    "reposts": {
+      "name": "Reposts",
+      "type": "number"
+    },
+    "shares": {
+      "name": "Shares",
+      "type": "number"
     }
   },
   "rows": [
@@ -99,7 +115,10 @@
       "engagement": 3.66,
       "reactions": 69,
       "comments": 7,
-      "url": "https://example.com/post/1"
+      "url": "https://example.com/post/1",
+      "bufferId": "sample-b-99",
+      "clicks": 37,
+      "reposts": 4
     },
     {
       "id": "content-cr-2",

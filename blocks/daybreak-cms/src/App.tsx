@@ -9,7 +9,8 @@ import { Logo } from "./Logo"
 import type { Photo } from "./photos"
 import { bandAt, dayOfYear, photoFor } from "./photos"
 import type { Post } from "./posts"
-import { compact, NETWORKS, networkOf, planDesk, postName, summarise, toPosts, toResults, whenText } from "./posts"
+import { Published } from "./Published"
+import { compact, NETWORKS, networkOf, planDesk, STATUS_PUBLISHED, postName, summarise, toPosts, toResults, whenText } from "./posts"
 import type { Row } from "./rows"
 import { openLink, useRows, useSchemasByKey } from "./rows"
 
@@ -228,16 +229,20 @@ export function App() {
       </header>
 
       <main className="surface" hidden={view !== "write"}>
-        <Composer
-          key={session}
-          post={openPost}
-          channels={channels}
-          statusKind={statusKind}
-          now={now}
-          onCreated={(id) => setOpen(id)}
-          onClose={() => show("new")}
-          onNotice={setNotice}
-        />
+        {openPost && openPost.status === STATUS_PUBLISHED ? (
+          <Published key={openPost.id} post={openPost} results={results} now={now} onOpen={(url) => void openUrl(url)} />
+        ) : (
+          <Composer
+            key={session}
+            post={openPost}
+            channels={channels}
+            statusKind={statusKind}
+            now={now}
+            onCreated={(id) => setOpen(id)}
+            onClose={() => show("new")}
+            onNotice={setNotice}
+          />
+        )}
       </main>
 
       {view === "analytics" && (

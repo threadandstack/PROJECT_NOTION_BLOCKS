@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readdir, readFile } from "node:fs/promises"
 import test from "node:test"
-import { byChannel, byMonth, monthKey, niceScale, topPosts, totals, withCommas } from "../blocks/daybreak-cms/src/analytics.ts"
+import { against, bufferIdsOf, byChannel, byMonth, median, monthKey, resultsFor, usualFor, niceScale, topPosts, totals, withCommas } from "../blocks/daybreak-cms/src/analytics.ts"
 import { bandAt, PHOTOS, photoFor } from "../blocks/daybreak-cms/src/photos.ts"
 import {
   blockers,
@@ -242,7 +242,7 @@ test("every key the page reads or writes is declared for it", async () => {
   for (const key of ["title", "status", "channels", "copy", "firstComment", "publishAt", "media", "sentAt", "postUrl", "note", "bufferIds"]) {
     assert.match(section, new RegExp(`\\b${key}: \\{`), key)
   }
-  for (const key of ["service", "channel", "publishedAt", "impressions", "engagement", "reactions", "comments", "url"]) {
+  for (const key of ["service", "channel", "bufferId", "clicks", "reposts", "shares", "publishedAt", "impressions", "engagement", "reactions", "comments", "url"]) {
     assert.match(section, new RegExp(`\\b${key}: \\{`), key)
   }
   for (const source of ["posts", "results"]) assert.match(section, new RegExp(`data_source:${source}"`), source)
@@ -309,4 +309,44 @@ test("an axis runs from zero to a round number at or above the data", () => {
   assert.deepEqual(niceScale(16).ticks, [0, 5, 10, 15, 20])
   assert.deepEqual(niceScale(0), { max: 1, ticks: [0, 1] })
   assert.equal(withCommas(177203), "177,203")
+})
+
+// ── A published post's own results ───────────────────────────────────────────
+
+test("a post finds its results by Buffer's id, one for each channel, and by its address failing that", () => {
+  const results = toResults([
+    result("li", { bufferId: "6a6a55eb0bf049181fa235c2", url: "https://x/1" }),
+    result("x", { bufferId: "6a6a55eb0bf049181fa235c3" }),
+    result("other", { bufferId: "ffff", url: "https://x/9" }),
+    result("blank", {}),
+  ])
+  assert.deepEqual(bufferIdsOf("Personal X (ada)=6a6a55eb0bf049181fa235c2\nCompany=6a6a55eb0bf049181fa235c3"), ["6a6a55eb0bf049181fa235c2", "6a6a55eb0bf049181fa235c3"])
+  assert.deepEqual(bufferIdsOf("b-99"), ["b-99"])
+  assert.deepEqual(resultsFor({ bufferIds: "A=6a6a55eb0bf049181fa235c2\nB=6a6a55eb0bf049181fa235c3" }, results).map((r) => r.id), ["li", "x"])
+  assert.deepEqual(resultsFor({ bufferIds: "A=unknown", postUrl: "https://x/9" }, results).map((r) => r.id), ["other"])
+  assert.deepEqual(resultsFor({ bufferIds: "" }, results), [])
+})
+
+test("the usual is the median of the other posts on the same channel in the last year", () => {
+  const results = toResults([
+    result("me", { publishedAt: "2026-12-01", impressions: 4000, engagement: 6 }),
+    result("a", { publishedAt: "2026-11-01", impressions: 1000, engagement: 2 }),
+    result("b", { publishedAt: "2026-10-01", impressions: 2000, engagement: 3 }),
+    result("c", { publishedAt: "2026-09-01", impressions: 90000, engagement: 4 }),
+    result("unrated", { publishedAt: "2026-08-01" }),
+    result("elsewhere", { publishedAt: "2026-11-01", impressions: 5, engagement: 50, channel: "Company" }),
+    result("ancient", { publishedAt: "2024-01-01", impressions: 5, engagement: 50 }),
+  ])
+  assert.deepEqual(usualFor(results[0], results, new Date(NOW)), { posts: 4, impressions: 2000, engagement: 3 })
+  assert.equal(median([4, 1, 3, 2]), 2.5)
+  assert.equal(median([]), undefined)
+})
+
+test("a post against the usual is said in words", () => {
+  assert.equal(against(4000, 2000), "2× your usual")
+  assert.equal(against(5200, 2000), "2.6× your usual")
+  assert.equal(against(2600, 2000), "30% above your usual")
+  assert.equal(against(1500, 2000), "25% below your usual")
+  assert.equal(against(2040, 2000), "About your usual")
+  assert.equal(against(10, 0), "Above your usual")
 })
