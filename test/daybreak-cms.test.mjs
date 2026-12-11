@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readdir, readFile } from "node:fs/promises"
 import test from "node:test"
-import { against, bufferIdsOf, byChannel, byMonth, median, monthKey, resultsFor, usualFor, niceScale, topPosts, totals, withCommas } from "../blocks/daybreak-cms/src/analytics.ts"
+import { against, bufferIdsOf, byChannel, byMonth, median, monthKey, postFor, resultsFor, usualFor, niceScale, topPosts, totals, withCommas } from "../blocks/daybreak-cms/src/analytics.ts"
 import { bandAt, PHOTOS, photoFor } from "../blocks/daybreak-cms/src/photos.ts"
 import {
   blockers,
@@ -15,6 +15,7 @@ import {
   NETWORKS,
   networkOf,
   NEW_STATUS,
+  planBoard,
   planDesk,
   postName,
   preview,
@@ -242,7 +243,7 @@ test("every key the page reads or writes is declared for it", async () => {
   for (const key of ["title", "status", "channels", "copy", "firstComment", "publishAt", "media", "sentAt", "postUrl", "note", "bufferIds"]) {
     assert.match(section, new RegExp(`\\b${key}: \\{`), key)
   }
-  for (const key of ["service", "channel", "bufferId", "clicks", "reposts", "shares", "publishedAt", "impressions", "engagement", "reactions", "comments", "url"]) {
+  for (const key of ["service", "channel", "bufferId", "postText", "clicks", "reposts", "shares", "publishedAt", "impressions", "engagement", "reactions", "comments", "url"]) {
     assert.match(section, new RegExp(`\\b${key}: \\{`), key)
   }
   for (const source of ["posts", "results"]) assert.match(section, new RegExp(`data_source:${source}"`), source)
@@ -349,4 +350,33 @@ test("a post against the usual is said in words", () => {
   assert.equal(against(1500, 2000), "25% below your usual")
   assert.equal(against(2040, 2000), "About your usual")
   assert.equal(against(10, 0), "Above your usual")
+})
+
+test("a result finds the post it was written as, by Buffer's id or by its address", () => {
+  const posts = [{ id: "p1", bufferIds: "A=abc" }, { id: "p2", bufferIds: "", postUrl: "https://x/2" }]
+  const [byId, byUrl, neither] = toResults([result("a", { bufferId: "abc" }), result("b", { url: "https://x/2" }), result("c", {})])
+  assert.equal(postFor(byId, posts).id, "p1")
+  assert.equal(postFor(byUrl, posts).id, "p2")
+  assert.equal(postFor(neither, posts), undefined)
+})
+
+test("the board keeps ideas, drafts and posts on hold apart, and lists every published post newest first", () => {
+  const board = planBoard(toPosts([
+    row("idea", { status: "Idea", title: "An idea" }),
+    row("draft", { status: "Drafting" }),
+    row("odd", { status: "Something new" }),
+    row("held", { status: "On Hold" }),
+    row("later", { status: "Scheduled", publishAt: "2026-12-20T09:00:00.000Z" }),
+    row("sooner", { status: "Publish to Queue", publishAt: "2026-12-12T09:00:00.000Z" }),
+    row("failed", { status: "Failed" }),
+    row("old", { status: "Published", sentAt: "2026-11-01T09:00:00.000Z" }),
+    row("new", { status: "Published", sentAt: "2026-12-01T09:00:00.000Z" }),
+  ]))
+  const ids = (list) => list.map((post) => post.id)
+  assert.deepEqual(ids(board.ideas), ["idea"])
+  assert.deepEqual(ids(board.drafts), ["draft", "odd"])
+  assert.deepEqual(ids(board.held), ["held"])
+  assert.deepEqual(ids(board.queued), ["sooner", "later"])
+  assert.deepEqual(ids(board.failed), ["failed"])
+  assert.deepEqual(ids(board.published), ["new", "old"])
 })

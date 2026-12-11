@@ -1,24 +1,29 @@
 import { useMemo } from "react"
 import { against, resultsFor, usualFor, withCommas } from "./analytics"
-import { OutIcon } from "./icons"
+import type { MetricName } from "./icons"
+import { MetricIcon, OutIcon } from "./icons"
 import type { Post, Result } from "./posts"
-import { postName, whenText } from "./posts"
+import { NETWORKS, networkOf, postName, whenText } from "./posts"
 import { PostPreview } from "./Previews"
 import type { Row } from "./rows"
 
 /**
  * A post that has gone out. There is nothing left to write, so the page turns
- * round: the post as it looks is on the left, and how it did is on the right,
- * one pane for each channel it went to.
+ * round: the post as it looks is on the left, and how it did is on the right.
+ * The figures rest straight on the photograph, with no pane around them, and
+ * each channel's figures start level with that channel's likeness.
  */
 
 const percent = (value: number) => `${value.toFixed(1)}%`
 
-function Figure({ label, value }: { label: string; value: string }) {
+function Figure({ icon, label, value }: { icon: MetricName; label: string; value: string }) {
   return (
-    <div className="figure-cell">
-      <span className="tile-label">{label}</span>
-      <span className="figure-cell-value">{value}</span>
+    <div className="stat">
+      <span className="stat-label">
+        <MetricIcon name={icon} />
+        {label}
+      </span>
+      <span className="stat-value">{value}</span>
     </div>
   )
 }
@@ -47,30 +52,21 @@ function Meter({ label, value, usual, format }: { label: string; value: number; 
   )
 }
 
-function ChannelResults({ result, results, now, onOpen }: { result: Result; results: readonly Result[]; now: Date; onOpen: (url: string) => void }) {
+function ChannelResults({ result, results, now }: { result: Result; results: readonly Result[]; now: Date }) {
   const usual = useMemo(() => usualFor(result, results, now), [result, results, now.getDate()])
-  const extras: [string, number | undefined][] = [
-    ["Clicks", result.clicks],
-    ["Reposts", result.reposts],
-    ["Shares", result.shares],
+  const extras: [MetricName, string, number | undefined][] = [
+    ["clicks", "Clicks", result.clicks],
+    ["reposts", "Reposts", result.reposts],
+    ["shares", "Shares", result.shares],
   ]
   return (
-    <section className="panel result-pane">
-      <div className="chart-head">
-        <span className="chart-title">{result.channel || result.service || "Results"}</span>
-        {result.url && (
-          <button type="button" className="composer-link" onClick={() => result.url && onOpen(result.url)}>
-            See the post <OutIcon />
-          </button>
-        )}
-      </div>
-
-      <div className="figure-grid">
-        <Figure label="Impressions" value={result.hasImpressions ? withCommas(result.impressions) : "–"} />
-        <Figure label="Engagement rate" value={result.hasEngagement ? percent(result.engagement) : "–"} />
-        <Figure label="Reactions" value={withCommas(result.reactions)} />
-        <Figure label="Comments" value={withCommas(result.comments)} />
-        {extras.map(([label, value]) => (value ? <Figure key={label} label={label} value={withCommas(value)} /> : null))}
+    <>
+      <div className="stats">
+        <Figure icon="impressions" label="Impressions" value={result.hasImpressions ? withCommas(result.impressions) : "–"} />
+        <Figure icon="engagement" label="Engagement rate" value={result.hasEngagement ? percent(result.engagement) : "–"} />
+        <Figure icon="reactions" label="Reactions" value={withCommas(result.reactions)} />
+        <Figure icon="comments" label="Comments" value={withCommas(result.comments)} />
+        {extras.map(([icon, label, value]) => (value ? <Figure key={label} icon={icon} label={label} value={withCommas(value)} /> : null))}
       </div>
 
       {!result.hasImpressions && <p className="composer-hint">This network doesn't report impressions, so there is no rate either.</p>}
@@ -83,63 +79,93 @@ function ChannelResults({ result, results, now, onOpen }: { result: Result; resu
           <p className="composer-hint">Your usual is the middle post of the {usual.posts} others on this channel in the last 12 months.</p>
         </div>
       )}
-    </section>
+    </>
   )
+}
+
+/** The result for a channel: the one on that channel, or the only one there is. */
+function resultOn(channel: string, mine: readonly Result[], alone: boolean): Result | undefined {
+  return mine.find((result) => result.channel === channel) ?? (alone ? mine[0] : mine.find((result) => networkOf(result.channel || result.service) === networkOf(channel)))
 }
 
 export function Published({
   post,
+  result,
   results,
   now,
   onOpen,
+  onBack,
 }: {
-  post: Post<Row>
+  /** The post as written here, when there is one. */
+  post?: Post<Row>
+  /** A result chosen from the analytics, for a post that was not written here. */
+  result?: Result
   results: readonly Result[]
   now: Date
   onOpen: (url: string) => void
+  /** Set when the reader came from the analytics, to take them back. */
+  onBack?: () => void
 }) {
-  const mine = useMemo(() => resultsFor(post, results), [post, results])
-  const channels = post.channels.length ? post.channels : mine.map((result) => result.channel).filter(Boolean)
+  const mine = useMemo(() => (post ? resultsFor(post, results) : result ? [result] : []), [post, result, results])
+  const fromResult = (entry: Result) => entry.channel || NETWORKS[networkOf(entry.service)].name
+  const channels = post?.channels.length ? post.channels : [...new Set(mine.map(fromResult).filter(Boolean))]
+  const alone = channels.length === 1 && mine.length === 1
+  const name = post ? postName(post) : (result?.title ?? "Untitled post")
+  const sentAt = post?.sentAt ?? result?.publishedAt
+  const copy = post?.copy || result?.postText || mine[0]?.postText || ""
+  const link = post?.postUrl ?? result?.url
 
   return (
-    <div className="composer published">
-      <section className="composer-looks" aria-label="The post">
+    <div className="published">
+      <header className="published-head">
         <div className="composer-heading">
-          <h1 className="composer-title published-title">{postName(post)}</h1>
+          <h1 className="composer-title published-title">{name}</h1>
           <span className="composer-state">Published</span>
+          {onBack && (
+            <button type="button" className="chip published-back" onClick={onBack}>
+              Back to analytics
+            </button>
+          )}
         </div>
-        <p className="published-when">{post.sentAt ? `Went out ${whenText(post.sentAt, now)}.` : "It has gone out."} Nothing more to change here.</p>
+        <p className="published-when">{sentAt ? `Went out ${whenText(sentAt, now)}.` : "It has gone out."}</p>
+      </header>
 
-        <div className="composer-previews published-previews">
-          {channels.length === 0 && <p className="composer-quiet">No channel is recorded for this post.</p>}
-          {channels.map((channel) => (
-            <PostPreview key={channel} channel={channel} copy={post.copy} firstComment={post.firstComment} media={post.media} mediaCount={post.mediaCount} />
-          ))}
-        </div>
+      {channels.length === 0 && <p className="composer-quiet">No channel is recorded for this post.</p>}
 
+      {/* One row a channel, so each channel's figures start level with its likeness. */}
+      {channels.map((channel) => {
+        const found = resultOn(channel, mine, alone)
+        return (
+          <section key={channel} className="published-row" aria-label={NETWORKS[networkOf(channel)].name}>
+            <div className="published-look">
+              <PostPreview channel={channel} copy={copy} firstComment={post?.firstComment ?? ""} media={post?.media} mediaCount={post?.mediaCount ?? 0} />
+            </div>
+            <div className="published-did">
+              <div className="mock-top">
+                <span>How it did</span>
+                {(found?.url ?? link) && (
+                  <button type="button" className="composer-link" onClick={() => onOpen((found?.url ?? link) as string)}>
+                    See the post <OutIcon />
+                  </button>
+                )}
+              </div>
+              {found ? (
+                <ChannelResults result={found} results={results} now={now} />
+              ) : (
+                <p className="published-none">No figures yet. They appear here after the next analytics sync picks this post up.</p>
+              )}
+            </div>
+          </section>
+        )
+      })}
+
+      {post && (
         <div className="composer-foot">
           <button type="button" className="composer-link" onClick={() => void post.row.open()}>
             Open in Notion <OutIcon />
           </button>
-          {post.postUrl && (
-            <button type="button" className="composer-link" onClick={() => post.postUrl && onOpen(post.postUrl)}>
-              See the post <OutIcon />
-            </button>
-          )}
         </div>
-      </section>
-
-      <section className="composer-write published-results" aria-label="How it did">
-        <h2 className="composer-label composer-looks-heading">How it did</h2>
-        {mine.length === 0 ? (
-          <div className="panel">
-            <p className="published-none">No figures yet. They appear here after the next analytics sync picks this post up.</p>
-          </div>
-        ) : (
-          mine.map((result) => <ChannelResults key={result.id} result={result} results={results} now={now} onOpen={onOpen} />)
-        )}
-      </section>
+      )}
     </div>
   )
 }
-

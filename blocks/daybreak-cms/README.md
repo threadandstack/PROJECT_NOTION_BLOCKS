@@ -23,11 +23,17 @@ glass) but shares no code with it, and neither page knows about the other.
 - Words are saved a moment after you stop typing. A new post is made on its
   first save, as a draft.
 - Sending takes two presses: one to choose how, one to confirm.
-- The whole page is the writing surface: the words on the left, the
-  likenesses on the right, nothing in a window. It opens on a blank post.
-- The post lists are menus along the top, as on Daybreak. Where Daybreak has
-  the weather, this has the last 30 days of results; press it for the
-  analytics.
+- The page opens on the board: what is being drafted, on hold, going out and
+  just published, a column each. Along the top are the board, the scratch pad,
+  the published list and the analytics. Where Daybreak has the weather, this
+  has the last 30 days of results; press it for the analytics too.
+- The scratch pad holds ideas, which are only a name. Type one and press
+  Enter; "Start drafting" moves an idea on to the board and opens it.
+- Writing fills the page: the words on the left, the likenesses on the right,
+  nothing in a window.
+- A published post is read, not edited: its likeness on the left and its own
+  results on the right. A post chosen from the analytics opens the same way,
+  from the words the analytics hold if it was not written here.
 - The analytics view fills the page in place of the writing surface: totals
   to date, impressions, engagement and posts by month for the last 12 months,
   posts by channel, and the most seen posts. The dashed levels on the charts
@@ -49,8 +55,10 @@ glass) but shares no code with it, and neither page knows about the other.
 | `src/Composer.tsx` | The writing surface. |
 | `src/Dashboard.tsx` | The analytics view and its charts. |
 | `src/analytics.ts` | The sums behind the analytics, with no SDK in them. |
-| `src/App.tsx` | The page: the logo, the menus and the results. |
+| `src/Views.tsx` | The board, the scratch pad and the published list. |
+| `src/Published.tsx` | A published post beside its own results. |
+| `src/App.tsx` | The page: the logo, the places along the top and the results. |
 | `src/Logo.tsx` | The logo at the top left. Swap it for your own. |
 | `src/rows.ts` | Every call to Notion. |
 | `src/config.ts` | How far back results look, and how many rows are asked for. |
-| `STYLE.md` | The glass, pills and motion shared with Daybreak. |
+| `STYLE.md` | The glass, pills, icons and motion shared with Daybreak, and the rule of few rectangles. |

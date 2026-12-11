@@ -162,6 +162,27 @@
       },
       "postUrl": "https://example.com/post/5",
       "bufferIds": "Personal Linkedin (ada)=sample-b-99"
+    },
+    {
+      "id": "content-cp-6",
+      "title": "What we learned from a slow launch",
+      "status": "Idea",
+      "channels": []
+    },
+    {
+      "id": "content-cp-7",
+      "title": "The one-page brief",
+      "status": "Idea",
+      "channels": []
+    },
+    {
+      "id": "content-cp-8",
+      "title": "A post about pricing",
+      "status": "On Hold",
+      "channels": [
+        "Personal Linkedin (ada)"
+      ],
+      "copy": "We put our prices on the site last spring. Here is what changed, and what did not."
     }
   ]
 }

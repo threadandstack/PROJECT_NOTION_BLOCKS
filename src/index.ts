@@ -595,6 +595,7 @@ worker.customBlock("content", {
         comments: { name: "Comments", description: "Comments.", type: "number" },
         url: { name: "Post URL", description: "Opens the published post.", type: "url" },
         bufferId: { name: "Buffer Post ID", description: "Ties a result to the post it belongs to.", type: "rich_text" },
+        postText: { name: "Post Text", description: "Shown for a post that was not written on this page.", type: "rich_text" },
         clicks: { name: "Clicks", description: "Clicks.", type: "number" },
         reposts: { name: "Reposts", description: "Reposts.", type: "number" },
         shares: { name: "Shares", description: "Shares.", type: "number" },

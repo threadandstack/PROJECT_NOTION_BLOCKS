@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import type { MonthPoint } from "./analytics"
 import { byChannel, byMonth, dayText, niceScale, topPosts, totals, withCommas } from "./analytics"
 import { ENGAGEMENT_MARKS, IMPRESSION_MARKS } from "./config"
-import { OutIcon } from "./icons"
+import type { MetricName } from "./icons"
+import { MetricIcon } from "./icons"
 import type { Result } from "./posts"
 import { compact } from "./posts"
 
@@ -218,10 +219,13 @@ function MonthChart({
   )
 }
 
-function Tile({ label, value, note }: { label: string; value: string; note: string }) {
+function Tile({ icon, label, value, note }: { icon: MetricName; label: string; value: string; note: string }) {
   return (
     <div className="tile">
-      <span className="tile-label">{label}</span>
+      <span className="tile-label">
+        <MetricIcon name={icon} />
+        {label}
+      </span>
       <span className="tile-value">{value}</span>
       <span className="tile-note">{note}</span>
     </div>
@@ -235,16 +239,15 @@ export function Dashboard({
   now,
   partial,
   loading,
-  onBack,
-  onOpen,
+  onPick,
 }: {
   results: readonly Result[]
   now: Date
   /** True when Notion has more rows than the page was given. */
   partial: boolean
   loading: boolean
-  onBack: () => void
-  onOpen: (url: string) => void
+  /** A post was chosen from the list: show it with its own results. */
+  onPick: (result: Result) => void
 }) {
   const monthKeyNow = `${now.getFullYear()}-${now.getMonth()}`
   const months = useMemo(() => byMonth(results, now), [results, monthKeyNow])
@@ -257,9 +260,6 @@ export function Dashboard({
     <div className="dash">
       <header className="dash-head">
         <h1 className="dash-title">Social analytics</h1>
-        <button type="button" className="chip" onClick={onBack}>
-          Back to writing
-        </button>
       </header>
 
       {results.length === 0 ? (
@@ -267,10 +267,10 @@ export function Dashboard({
       ) : (
         <>
           <section className="tiles" aria-label="To date">
-            <Tile label="Posts published" value={withCommas(all.posts)} note="To date" />
-            <Tile label="Impressions" value={withCommas(all.impressions)} note="To date" />
-            <Tile label="Reactions" value={withCommas(all.reactions)} note="To date" />
-            <Tile label="Engagement rate" value={all.engagement === undefined ? "–" : percent(all.engagement)} note="Average per post" />
+            <Tile icon="posts" label="Posts published" value={withCommas(all.posts)} note="To date" />
+            <Tile icon="impressions" label="Impressions" value={withCommas(all.impressions)} note="To date" />
+            <Tile icon="reactions" label="Reactions" value={withCommas(all.reactions)} note="To date" />
+            <Tile icon="engagement" label="Engagement rate" value={all.engagement === undefined ? "–" : percent(all.engagement)} note="Average per post" />
           </section>
 
           <section className="dash-row">
@@ -383,14 +383,9 @@ export function Dashboard({
                     {best.map((post) => (
                       <tr key={post.id}>
                         <th scope="row">
-                          {post.url ? (
-                            <button type="button" className="top-link" onClick={() => post.url && onOpen(post.url)}>
-                              <span className="top-title">{post.title}</span>
-                              <OutIcon />
-                            </button>
-                          ) : (
+                          <button type="button" className="top-link" onClick={() => onPick(post)}>
                             <span className="top-title">{post.title}</span>
-                          )}
+                          </button>
                           <span className="top-note">{[post.channel, dayText(post.publishedAt)].filter(Boolean).join(" · ")}</span>
                         </th>
                         <td className="is-number">{withCommas(post.impressions)}</td>

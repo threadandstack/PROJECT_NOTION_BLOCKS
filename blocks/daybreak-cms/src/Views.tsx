@@ -1,0 +1,246 @@
+import { useMemo, useState } from "react"
+import { resultsFor, withCommas } from "./analytics"
+import type { MetricName } from "./icons"
+import { MetricIcon, PlusIcon } from "./icons"
+import type { Board as BoardPlan, Post, Result } from "./posts"
+import { NETWORKS, networkOf, postName, whenText } from "./posts"
+import type { Row } from "./rows"
+
+/**
+ * The three ways of looking over the posts: the board (what is being written
+ * and what is going out), the scratch pad (ideas, which are only a name) and
+ * the published list. All three rest straight on the photograph: columns and
+ * rows are marked by a heading and a hairline, not by boxes.
+ */
+
+function channelNote(post: Post): string {
+  return [...new Set(post.channels.map((channel) => NETWORKS[networkOf(channel)].name))].join(", ")
+}
+
+/** The first couple of lines of a post's words, for a card. */
+function snippet(post: Post): string {
+  const words = post.copy.trim().replace(/\s*\n+\s*/g, " ")
+  return post.title && words ? words : ""
+}
+
+// ── The board ────────────────────────────────────────────────────────────────
+
+type Column = { key: string; label: string; posts: readonly Post<Row>[]; empty: string; note: (post: Post<Row>) => string }
+
+export function Board({ board, now, quiet, onOpen }: { board: BoardPlan<Post<Row>>; now: Date; quiet: string | null; onOpen: (post: Post<Row>) => void }) {
+  const columns: Column[] = [
+    { key: "drafts", label: "Drafting", posts: board.drafts, empty: "Nothing in draft.", note: (post) => channelNote(post) || "No channel yet" },
+    { key: "held", label: "On hold", posts: board.held, empty: "Nothing on hold.", note: (post) => channelNote(post) || "No channel yet" },
+    {
+      key: "queued",
+      label: "Going out",
+      posts: board.queued,
+      empty: "Nothing queued.",
+      note: (post) => [whenText(post.publishAt, now) || post.status, channelNote(post)].filter(Boolean).join(" · "),
+    },
+    ...(board.failed.length
+      ? [{ key: "failed", label: "Needs a look", posts: board.failed, empty: "", note: (post: Post<Row>) => post.note || "Didn't send" }]
+      : []),
+    {
+      key: "published",
+      label: "Just published",
+      posts: board.published.slice(0, 5),
+      empty: "Nothing published yet.",
+      note: (post) => [whenText(post.sentAt, now), channelNote(post)].filter(Boolean).join(" · "),
+    },
+  ]
+  return (
+    <div className="view">
+      <header className="view-head">
+        <h1 className="view-title">Board</h1>
+      </header>
+      <div className="board" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>
+        {columns.map((column) => (
+          <section key={column.key} className="board-column" aria-label={column.label}>
+            <h2 className="board-heading">
+              {column.label}
+              {column.posts.length > 0 && <span className="board-count">{column.posts.length}</span>}
+            </h2>
+            {column.posts.length === 0 ? (
+              <p className="board-empty">{quiet ?? column.empty}</p>
+            ) : (
+              <ul className="board-cards">
+                {column.posts.map((post) => (
+                  <li key={post.id}>
+                    <button type="button" className="board-card" onClick={() => onOpen(post)}>
+                      <span className="board-card-title">{postName(post)}</span>
+                      {snippet(post) && <span className="board-card-words">{snippet(post)}</span>}
+                      <span className="board-card-note">{column.note(post)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ── The scratch pad ──────────────────────────────────────────────────────────
+
+export function ScratchPad({
+  ideas,
+  quiet,
+  onAdd,
+  onOpen,
+  onDraft,
+}: {
+  ideas: readonly Post<Row>[]
+  quiet: string | null
+  /** Make an idea from a name. Resolves true once Notion has taken it. */
+  onAdd: (name: string) => Promise<boolean>
+  onOpen: (post: Post<Row>) => void
+  /** Move an idea on to drafting and open it to write. */
+  onDraft: (post: Post<Row>) => void
+}) {
+  const [name, setName] = useState("")
+  const [adding, setAdding] = useState(false)
+  const add = async () => {
+    const wanted = name.trim()
+    if (!wanted || adding) return
+    setAdding(true)
+    const made = await onAdd(wanted)
+    setAdding(false)
+    if (made) setName("")
+  }
+  return (
+    <div className="view is-narrow">
+      <header className="view-head">
+        <h1 className="view-title">Scratch pad</h1>
+      </header>
+      <p className="view-lede">Ideas are only a name. Start drafting one when it is ready to be written.</p>
+
+      <form
+        className="scratch-add"
+        onSubmit={(event) => {
+          event.preventDefault()
+          void add()
+        }}
+      >
+        <PlusIcon />
+        <input
+          className="scratch-input"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder="Add an idea, then press Enter"
+          aria-label="A new idea's name"
+          disabled={adding}
+        />
+      </form>
+
+      {ideas.length === 0 ? (
+        <p className="board-empty">{quiet ?? "No ideas waiting."}</p>
+      ) : (
+        <ul className="scratch-list">
+          {ideas.map((idea) => (
+            <li key={idea.id} className="scratch-row">
+              <button type="button" className="scratch-idea" onClick={() => onOpen(idea)}>
+                {postName(idea)}
+              </button>
+              <button type="button" className="composer-link scratch-start" onClick={() => onDraft(idea)}>
+                Start drafting
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+// ── Published ────────────────────────────────────────────────────────────────
+
+const percent = (value: number) => `${value.toFixed(1)}%`
+
+function Heading({ icon, label }: { icon: MetricName; label: string }) {
+  return (
+    <th scope="col" className="is-number">
+      <span className="list-heading">
+        <MetricIcon name={icon} size={14} />
+        {label}
+      </span>
+    </th>
+  )
+}
+
+export function PublishedList({
+  posts,
+  results,
+  now,
+  quiet,
+  onOpen,
+}: {
+  posts: readonly Post<Row>[]
+  results: readonly Result[]
+  now: Date
+  quiet: string | null
+  onOpen: (post: Post<Row>) => void
+}) {
+  // Each post's own figures, added across the channels it went to.
+  const rows = useMemo(
+    () =>
+      posts.map((post) => {
+        const mine = resultsFor(post, results)
+        const rated = mine.filter((result) => result.hasEngagement)
+        return {
+          post,
+          found: mine.length > 0,
+          seen: mine.some((result) => result.hasImpressions),
+          impressions: mine.reduce((sum, result) => sum + result.impressions, 0),
+          engagement: rated.length ? rated.reduce((sum, result) => sum + result.engagement, 0) / rated.length : undefined,
+          reactions: mine.reduce((sum, result) => sum + result.reactions, 0),
+          comments: mine.reduce((sum, result) => sum + result.comments, 0),
+        }
+      }),
+    [posts, results]
+  )
+  return (
+    <div className="view">
+      <header className="view-head">
+        <h1 className="view-title">Published</h1>
+      </header>
+      {rows.length === 0 ? (
+        <p className="board-empty">{quiet ?? "Nothing published yet."}</p>
+      ) : (
+        <div className="top-scroll">
+          <table className="posts-table list-table">
+            <thead>
+              <tr>
+                <th scope="col">Post</th>
+                <th scope="col">Went out</th>
+                <Heading icon="impressions" label="Impressions" />
+                <Heading icon="engagement" label="Engagement" />
+                <Heading icon="reactions" label="Reactions" />
+                <Heading icon="comments" label="Comments" />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ post, found, seen, impressions, engagement, reactions, comments }) => (
+                <tr key={post.id}>
+                  <th scope="row">
+                    <button type="button" className="top-link" onClick={() => onOpen(post)}>
+                      <span className="top-title">{postName(post)}</span>
+                    </button>
+                    <span className="top-note">{channelNote(post)}</span>
+                  </th>
+                  <td className="list-when">{whenText(post.sentAt, now)}</td>
+                  <td className="is-number">{found && seen ? withCommas(impressions) : "–"}</td>
+                  <td className="is-number">{engagement === undefined ? "–" : percent(engagement)}</td>
+                  <td className="is-number">{found ? withCommas(reactions) : "–"}</td>
+                  <td className="is-number">{found ? withCommas(comments) : "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}

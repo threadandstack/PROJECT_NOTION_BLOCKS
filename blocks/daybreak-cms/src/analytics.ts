@@ -185,3 +185,11 @@ export function against(value: number, usual: number): string {
   if (ratio < 0.95) return `${Math.round((1 - ratio) * 100)}% below your usual`
   return "About your usual"
 }
+
+/** The post, written here, that a result belongs to, if there is one. */
+export function postFor<P extends { bufferIds: string; postUrl?: string }>(result: Result, posts: readonly P[]): P | undefined {
+  return (
+    posts.find((post) => result.bufferId !== "" && bufferIdsOf(post.bufferIds).includes(result.bufferId)) ??
+    posts.find((post) => result.url !== undefined && post.postUrl === result.url)
+  )
+}

@@ -99,6 +99,10 @@
     "shares": {
       "name": "Shares",
       "type": "number"
+    },
+    "postText": {
+      "name": "Post Text",
+      "type": "rich_text"
     }
   },
   "rows": [
@@ -118,7 +122,8 @@
       "url": "https://example.com/post/1",
       "bufferId": "sample-b-99",
       "clicks": 37,
-      "reposts": 4
+      "reposts": 4,
+      "postText": "Naming things.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-2",
@@ -133,7 +138,8 @@
       "engagement": 2.21,
       "reactions": 5,
       "comments": 6,
-      "url": "https://example.com/post/2"
+      "url": "https://example.com/post/2",
+      "postText": "A small tool we made.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-3",
@@ -148,7 +154,8 @@
       "engagement": 5.04,
       "reactions": 21,
       "comments": 5,
-      "url": "https://example.com/post/3"
+      "url": "https://example.com/post/3",
+      "postText": "Notes from a slow week.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-4",
@@ -163,7 +170,8 @@
       "engagement": null,
       "reactions": 6,
       "comments": 8,
-      "url": "https://example.com/post/4"
+      "url": "https://example.com/post/4",
+      "postText": "What a good brief looks like.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-5",
@@ -178,7 +186,8 @@
       "engagement": 2.49,
       "reactions": 72,
       "comments": 3,
-      "url": "https://example.com/post/5"
+      "url": "https://example.com/post/5",
+      "postText": "Three things a changelog taught us.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-6",
@@ -193,7 +202,8 @@
       "engagement": 2.37,
       "reactions": 6,
       "comments": 5,
-      "url": "https://example.com/post/6"
+      "url": "https://example.com/post/6",
+      "postText": "On finishing.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-7",
@@ -208,7 +218,8 @@
       "engagement": 2.72,
       "reactions": 52,
       "comments": 8,
-      "url": "https://example.com/post/7"
+      "url": "https://example.com/post/7",
+      "postText": "The checklist we stopped using.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-8",
@@ -223,7 +234,8 @@
       "engagement": 3.12,
       "reactions": 29,
       "comments": 5,
-      "url": "https://example.com/post/8"
+      "url": "https://example.com/post/8",
+      "postText": "A question we ask every client.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-9",
@@ -238,7 +250,8 @@
       "engagement": 4.18,
       "reactions": 59,
       "comments": 5,
-      "url": "https://example.com/post/9"
+      "url": "https://example.com/post/9",
+      "postText": "Shipping on a Friday.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-10",
@@ -253,7 +266,8 @@
       "engagement": 2.26,
       "reactions": 146,
       "comments": 3,
-      "url": "https://example.com/post/10"
+      "url": "https://example.com/post/10",
+      "postText": "What we got wrong about estimates.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-11",
@@ -268,7 +282,8 @@
       "engagement": 5.1,
       "reactions": 76,
       "comments": 4,
-      "url": "https://example.com/post/11"
+      "url": "https://example.com/post/11",
+      "postText": "Small defaults, big effects.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-12",
@@ -283,7 +298,8 @@
       "engagement": 1.72,
       "reactions": 32,
       "comments": 5,
-      "url": "https://example.com/post/12"
+      "url": "https://example.com/post/12",
+      "postText": "Why we keep a changelog.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-13",
@@ -298,7 +314,8 @@
       "engagement": 5.54,
       "reactions": 181,
       "comments": 2,
-      "url": "https://example.com/post/13"
+      "url": "https://example.com/post/13",
+      "postText": "Naming things.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-14",
@@ -313,7 +330,8 @@
       "engagement": 2.16,
       "reactions": 22,
       "comments": 4,
-      "url": "https://example.com/post/14"
+      "url": "https://example.com/post/14",
+      "postText": "A small tool we made.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-15",
@@ -328,7 +346,8 @@
       "engagement": 5.47,
       "reactions": 56,
       "comments": 4,
-      "url": "https://example.com/post/15"
+      "url": "https://example.com/post/15",
+      "postText": "Notes from a slow week.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-16",
@@ -343,7 +362,8 @@
       "engagement": 5.5,
       "reactions": 131,
       "comments": 9,
-      "url": "https://example.com/post/16"
+      "url": "https://example.com/post/16",
+      "postText": "What a good brief looks like.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-17",
@@ -358,7 +378,8 @@
       "engagement": 3.82,
       "reactions": 50,
       "comments": 7,
-      "url": "https://example.com/post/17"
+      "url": "https://example.com/post/17",
+      "postText": "Three things a changelog taught us.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-18",
@@ -373,7 +394,8 @@
       "engagement": 5.6,
       "reactions": 85,
       "comments": 6,
-      "url": "https://example.com/post/18"
+      "url": "https://example.com/post/18",
+      "postText": "On finishing.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-19",
@@ -388,7 +410,8 @@
       "engagement": 5.77,
       "reactions": 8,
       "comments": 4,
-      "url": "https://example.com/post/19"
+      "url": "https://example.com/post/19",
+      "postText": "The checklist we stopped using.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-20",
@@ -403,7 +426,8 @@
       "engagement": 3.02,
       "reactions": 147,
       "comments": 5,
-      "url": "https://example.com/post/20"
+      "url": "https://example.com/post/20",
+      "postText": "A question we ask every client.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-21",
@@ -418,7 +442,8 @@
       "engagement": 3.11,
       "reactions": 106,
       "comments": 3,
-      "url": "https://example.com/post/21"
+      "url": "https://example.com/post/21",
+      "postText": "Shipping on a Friday.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-22",
@@ -433,7 +458,8 @@
       "engagement": null,
       "reactions": 6,
       "comments": 2,
-      "url": "https://example.com/post/22"
+      "url": "https://example.com/post/22",
+      "postText": "What we got wrong about estimates.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-23",
@@ -448,7 +474,8 @@
       "engagement": 5.73,
       "reactions": 30,
       "comments": 2,
-      "url": "https://example.com/post/23"
+      "url": "https://example.com/post/23",
+      "postText": "Small defaults, big effects.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-24",
@@ -463,7 +490,8 @@
       "engagement": 3.53,
       "reactions": 40,
       "comments": 3,
-      "url": "https://example.com/post/24"
+      "url": "https://example.com/post/24",
+      "postText": "Why we keep a changelog.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-25",
@@ -478,7 +506,8 @@
       "engagement": 4.61,
       "reactions": 3,
       "comments": 2,
-      "url": "https://example.com/post/25"
+      "url": "https://example.com/post/25",
+      "postText": "Naming things.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-26",
@@ -493,7 +522,8 @@
       "engagement": 5.58,
       "reactions": 25,
       "comments": 6,
-      "url": "https://example.com/post/26"
+      "url": "https://example.com/post/26",
+      "postText": "A small tool we made.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-27",
@@ -508,7 +538,8 @@
       "engagement": 5.49,
       "reactions": 3,
       "comments": 1,
-      "url": "https://example.com/post/27"
+      "url": "https://example.com/post/27",
+      "postText": "Notes from a slow week.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-28",
@@ -523,7 +554,8 @@
       "engagement": 5.73,
       "reactions": 16,
       "comments": 1,
-      "url": "https://example.com/post/28"
+      "url": "https://example.com/post/28",
+      "postText": "What a good brief looks like.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-29",
@@ -538,7 +570,8 @@
       "engagement": 3.11,
       "reactions": 50,
       "comments": 7,
-      "url": "https://example.com/post/29"
+      "url": "https://example.com/post/29",
+      "postText": "Three things a changelog taught us.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-30",
@@ -553,7 +586,8 @@
       "engagement": 5.87,
       "reactions": 19,
       "comments": 8,
-      "url": "https://example.com/post/30"
+      "url": "https://example.com/post/30",
+      "postText": "On finishing.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-31",
@@ -568,7 +602,8 @@
       "engagement": 1.39,
       "reactions": 20,
       "comments": 6,
-      "url": "https://example.com/post/31"
+      "url": "https://example.com/post/31",
+      "postText": "The checklist we stopped using.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-32",
@@ -583,7 +618,8 @@
       "engagement": 2.57,
       "reactions": 109,
       "comments": 0,
-      "url": "https://example.com/post/32"
+      "url": "https://example.com/post/32",
+      "postText": "A question we ask every client.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-33",
@@ -598,7 +634,8 @@
       "engagement": 4.82,
       "reactions": 20,
       "comments": 8,
-      "url": "https://example.com/post/33"
+      "url": "https://example.com/post/33",
+      "postText": "Shipping on a Friday.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-34",
@@ -613,7 +650,8 @@
       "engagement": null,
       "reactions": 3,
       "comments": 4,
-      "url": "https://example.com/post/34"
+      "url": "https://example.com/post/34",
+      "postText": "What we got wrong about estimates.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-35",
@@ -628,7 +666,8 @@
       "engagement": 4.16,
       "reactions": 74,
       "comments": 8,
-      "url": "https://example.com/post/35"
+      "url": "https://example.com/post/35",
+      "postText": "Small defaults, big effects.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-36",
@@ -643,7 +682,8 @@
       "engagement": null,
       "reactions": 7,
       "comments": 9,
-      "url": "https://example.com/post/36"
+      "url": "https://example.com/post/36",
+      "postText": "Why we keep a changelog.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-37",
@@ -658,7 +698,8 @@
       "engagement": 4.69,
       "reactions": 24,
       "comments": 7,
-      "url": "https://example.com/post/37"
+      "url": "https://example.com/post/37",
+      "postText": "Naming things.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-38",
@@ -673,7 +714,8 @@
       "engagement": 5,
       "reactions": 55,
       "comments": 6,
-      "url": "https://example.com/post/38"
+      "url": "https://example.com/post/38",
+      "postText": "A small tool we made.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-39",
@@ -688,7 +730,8 @@
       "engagement": 2.35,
       "reactions": 95,
       "comments": 4,
-      "url": "https://example.com/post/39"
+      "url": "https://example.com/post/39",
+      "postText": "Notes from a slow week.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-40",
@@ -703,7 +746,8 @@
       "engagement": 5.11,
       "reactions": 37,
       "comments": 6,
-      "url": "https://example.com/post/40"
+      "url": "https://example.com/post/40",
+      "postText": "What a good brief looks like.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-41",
@@ -718,7 +762,8 @@
       "engagement": 1.66,
       "reactions": 4,
       "comments": 0,
-      "url": "https://example.com/post/41"
+      "url": "https://example.com/post/41",
+      "postText": "Three things a changelog taught us.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-42",
@@ -733,7 +778,8 @@
       "engagement": 4.5,
       "reactions": 45,
       "comments": 1,
-      "url": "https://example.com/post/42"
+      "url": "https://example.com/post/42",
+      "postText": "On finishing.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-43",
@@ -748,7 +794,8 @@
       "engagement": 1.64,
       "reactions": 18,
       "comments": 6,
-      "url": "https://example.com/post/43"
+      "url": "https://example.com/post/43",
+      "postText": "The checklist we stopped using.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-44",
@@ -763,7 +810,8 @@
       "engagement": 4.67,
       "reactions": 6,
       "comments": 1,
-      "url": "https://example.com/post/44"
+      "url": "https://example.com/post/44",
+      "postText": "A question we ask every client.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-45",
@@ -778,7 +826,8 @@
       "engagement": 2.12,
       "reactions": 45,
       "comments": 6,
-      "url": "https://example.com/post/45"
+      "url": "https://example.com/post/45",
+      "postText": "Shipping on a Friday.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-46",
@@ -793,7 +842,8 @@
       "engagement": 3.03,
       "reactions": 8,
       "comments": 6,
-      "url": "https://example.com/post/46"
+      "url": "https://example.com/post/46",
+      "postText": "What we got wrong about estimates.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-47",
@@ -808,7 +858,8 @@
       "engagement": 3.12,
       "reactions": 8,
       "comments": 7,
-      "url": "https://example.com/post/47"
+      "url": "https://example.com/post/47",
+      "postText": "Small defaults, big effects.\n\nA few lines on what we learned, written as the post itself would read on the network."
     },
     {
       "id": "content-cr-48",
@@ -823,7 +874,8 @@
       "engagement": null,
       "reactions": 5,
       "comments": 1,
-      "url": "https://example.com/post/48"
+      "url": "https://example.com/post/48",
+      "postText": "Why we keep a changelog.\n\nA few lines on what we learned, written as the post itself would read on the network."
     }
   ]
 }

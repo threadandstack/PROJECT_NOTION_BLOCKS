@@ -14,7 +14,10 @@
  * The option names of the Status column. THESE ARE THE ORIGINAL AUTHOR'S:
  * change them to the names your own publishing database uses.
  */
-export const DRAFT_STATUSES = ["Idea", "Drafting", "On Hold"]
+/** An idea is only a name, kept on the scratch pad until it is worth writing. */
+export const STATUS_IDEA = "Idea"
+export const STATUS_HOLD = "On Hold"
+export const DRAFT_STATUSES = [STATUS_IDEA, "Drafting", STATUS_HOLD]
 /** What a new post made on the page starts as. */
 export const NEW_STATUS = "Drafting"
 export const STATUS_SCHEDULED = "Scheduled"
@@ -135,6 +138,37 @@ export function planDesk<P extends Post>(posts: readonly P[], publishedLimit = 6
   queued.sort(byTime("publishAt", 1))
   published.sort((a, b) => (b.sentAt ?? "").localeCompare(a.sentAt ?? ""))
   return { drafts, queued, failed, published: published.slice(0, publishedLimit) }
+}
+
+export type Board<P extends Post = Post> = {
+  /** Only a name so far: the scratch pad. */
+  ideas: P[]
+  /** Being written. */
+  drafts: P[]
+  /** Set aside. */
+  held: P[]
+  /** Asked for or scheduled, soonest first. */
+  queued: P[]
+  /** Sent back by the worker with a problem. */
+  failed: P[]
+  /** Out in the world, newest first. All of them. */
+  published: P[]
+}
+
+/** Sort the posts for the board and the scratch pad. Anything with an unfamiliar status counts as a draft, so nothing goes missing. */
+export function planBoard<P extends Post>(posts: readonly P[]): Board<P> {
+  const board: Board<P> = { ideas: [], drafts: [], held: [], queued: [], failed: [], published: [] }
+  for (const post of posts) {
+    if (post.status === STATUS_PUBLISHED) board.published.push(post)
+    else if (post.status === STATUS_FAILED) board.failed.push(post)
+    else if (post.status === STATUS_SCHEDULED || COMMAND_STATUSES.includes(post.status)) board.queued.push(post)
+    else if (post.status === STATUS_IDEA) board.ideas.push(post)
+    else if (post.status === STATUS_HOLD) board.held.push(post)
+    else board.drafts.push(post)
+  }
+  board.queued.sort(byTime("publishAt", 1))
+  board.published.sort((a, b) => (b.sentAt ?? "").localeCompare(a.sentAt ?? ""))
+  return board
 }
 
 // ── Networks ─────────────────────────────────────────────────────────────────
@@ -311,6 +345,8 @@ export type Result = {
   hasImpressions: boolean
   /** Buffer's id for the post, which ties a result to the post that was written here. */
   bufferId: string
+  /** The post's words as the network has them, for a post that was not written here. */
+  postText: string
   clicks?: number
   reposts?: number
   shares?: number
@@ -336,6 +372,7 @@ export function toResults(rows: readonly PostRow[]): Result[] {
       hasEngagement: typeof p.engagement === "number" && Number.isFinite(p.engagement),
       hasImpressions: typeof p.impressions === "number" && Number.isFinite(p.impressions),
       bufferId: text(p.bufferId).trim(),
+      postText: text(p.postText),
       clicks: typeof p.clicks === "number" ? p.clicks : undefined,
       reposts: typeof p.reposts === "number" ? p.reposts : undefined,
       shares: typeof p.shares === "number" ? p.shares : undefined,

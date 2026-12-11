@@ -52,6 +52,28 @@ All three share:
 When a pane is open, the photograph behind it dims slightly (`--veil`). It
 should still be recognisably there: the pane is a window, not a wall.
 
+## As few rectangles as possible
+
+A visible box is the last resort, not the default. Before putting something in
+a pane, ask whether it can rest straight on the photograph.
+
+- **Numbers and words rest on the photograph.** A total, a label, a short
+  comparison: set them on the photograph with the text shadow, and separate
+  groups with space or one hairline, not a border round each.
+- **A pane is for what can't be read without one:** a field you type in, a
+  chart with gridlines, a table, a list that drops open.
+- **Never a pane inside a pane,** and never glass over glass.
+- **Line things up instead of boxing them.** Two columns that start on the
+  same line read as one layout; two boxes at different heights read as clutter.
+
+## Icons
+
+One set, drawn for this page (`src/icons.tsx`): solid, filled shapes on a
+20-unit grid with the same rounded corners, in the colour of the words beside
+them. Each thing the page counts has one icon and keeps it everywhere. The
+small marks inside controls (a chevron, a plus, the arrow that leaves the
+page) are plain lines, because a filled version of those is the same shape.
+
 ## Pills
 
 The pill (`.chip`) is the one control. A value you can change is a pill; a
