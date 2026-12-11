@@ -1426,9 +1426,6 @@
   cursor: pointer;
 }
 
-.top-link:hover .top-title {
-  text-decoration: underline;
-}
 
 .top-link svg {
   flex: none;
@@ -1772,9 +1769,6 @@
   cursor: pointer;
 }
 
-.scratch-idea:hover {
-  text-decoration: underline;
-}
 
 .scratch-start {
   flex: none;
@@ -2304,4 +2298,60 @@
   .foot {
     padding-bottom: 92px;
   }
+}
+
+/*
+ * Anything you can press answers the pointer, and in one manner: a soft dark
+ * wash with rounded ends comes up behind the whole row, as behind a card on
+ * the board. No underlines. Inside a pane, where it is already dark, the wash
+ * is a lift of light instead.
+ */
+.scratch-row {
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  padding: 0 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background var(--time-quick) ease;
+}
+
+.scratch-row:hover,
+.scratch-row:focus-within {
+  background: rgba(17, 23, 33, 0.42);
+}
+
+.posts-table tr.is-pick {
+  cursor: pointer;
+}
+
+.posts-table tr.is-pick > * {
+  transition: background var(--time-quick) ease;
+}
+
+.posts-table tr.is-pick:hover > *,
+.posts-table tr.is-pick:focus-within > * {
+  background: rgba(17, 23, 33, 0.42);
+}
+
+.dash .posts-table tr.is-pick:hover > *,
+.dash .posts-table tr.is-pick:focus-within > * {
+  background: rgba(245, 237, 227, 0.07);
+}
+
+.posts-table tr.is-pick > :first-child {
+  border-radius: 10px 0 0 10px;
+}
+
+.posts-table tr.is-pick > :last-child {
+  border-radius: 0 10px 10px 0;
+}
+
+/* The channel bars in the analytics show their figure on hover; they light up too. */
+.bar-row {
+  border-radius: 8px;
+  transition: background var(--time-quick) ease;
+}
+
+.bar-row:hover {
+  background: rgba(245, 237, 227, 0.07);
 }

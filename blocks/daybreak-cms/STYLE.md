@@ -119,3 +119,10 @@ are quick (`--time-quick`).
   to right, a bar fills from its start, and a headline figure counts up.
 - Nothing bounces, loops or moves again once settled. A reader who has asked
   their device for less motion gets none of it.
+
+## Everything you can press answers the pointer
+
+If a thing can be pressed, hovering it shows so, and always in the same way: a
+soft wash with rounded ends behind the whole row or card, never an underline.
+The whole row is the target, not only its words. Keyboard focus gets the same
+wash. A thing that cannot be pressed does not change under the pointer.

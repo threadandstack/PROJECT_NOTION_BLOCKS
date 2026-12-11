@@ -392,9 +392,9 @@ export function Dashboard({
                   </thead>
                   <tbody>
                     {best.map((post) => (
-                      <tr key={post.id}>
+                      <tr key={post.id} className="is-pick" onClick={() => onPick(post)}>
                         <th scope="row">
-                          <button type="button" className="top-link" onClick={() => onPick(post)}>
+                          <button type="button" className="top-link">
                             <NetworkIcons channels={[post.channel || post.service]} gutter />
                             <span className="top-title">{post.title}</span>
                           </button>

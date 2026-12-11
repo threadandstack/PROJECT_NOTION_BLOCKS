@@ -142,11 +142,11 @@ export function ScratchPad({
       ) : (
         <ul className="scratch-list">
           {ideas.map((idea) => (
-            <li key={idea.id} className="scratch-row">
-              <button type="button" className="scratch-idea" onClick={() => onOpen(idea)}>
+            <li key={idea.id} className="scratch-row" onClick={() => onOpen(idea)}>
+              <button type="button" className="scratch-idea">
                 {postName(idea)}
               </button>
-              <button type="button" className="composer-link scratch-start" onClick={() => onDraft(idea)}>
+              <button type="button" className="composer-link scratch-start" onClick={(event) => { event.stopPropagation(); onDraft(idea) }}>
                 Start drafting
               </button>
             </li>
@@ -225,9 +225,9 @@ export function PublishedList({
             </thead>
             <tbody>
               {rows.map(({ post, found, seen, impressions, engagement, reactions, comments }) => (
-                <tr key={post.id}>
+                <tr key={post.id} className="is-pick" onClick={() => onOpen(post)}>
                   <th scope="row">
-                    <button type="button" className="top-link" onClick={() => onOpen(post)}>
+                    <button type="button" className="top-link">
                       <NetworkIcons channels={post.channels} gutter />
                       <span className="top-title">{postName(post)}</span>
                     </button>
