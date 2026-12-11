@@ -248,7 +248,7 @@ worker.customBlock("brightUpCallout", {
         },
         // The bridge drops formatting, so the lines and their formatting travel as JSON.
         content: {
-          name: "Content",
+          name: "Daybreak-content",
           description:
             "Set by the block: the card's lines (headings, lists, to-dos) with their formatting. Safe to hide; don't edit.",
           type: "rich_text",
@@ -530,7 +530,7 @@ worker.customBlock("content", {
   name: "Content",
   description: "Write social posts, see how each network will show them, send them, and see how they did.",
   icon: { type: "emoji", emoji: "✍️" },
-  slashCommand: "content",
+  slashCommand: "daybreak-content",
   path: "./blocks/content",
   command: "npx vite build",
   output: "dist",
