@@ -1,0 +1,1032 @@
+/*
+ * Content: the Daybreak look, for writing and sending social posts.
+ *
+ * The glass, type and motion below are Daybreak's, copied so this page stands
+ * on its own. STYLE.md beside this block says when to use which.
+ */
+
+
+#root {
+  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-serif: "Crimson Pro Variable", Georgia, "Times New Roman", serif;
+  --ink: #f5ede3;
+  --ink-soft: rgba(245, 237, 227, 0.78);
+  --ink-faint: rgba(245, 237, 227, 0.56);
+  --ember: #ff9d73;
+  --shadow: 0 1px 18px rgba(0, 0, 0, 0.45);
+
+  /*
+   * Glass: the one material everything that floats is made of. Three weights,
+   * from the heaviest (a window you read in) to the lightest (a pill you
+   * press). Each is dark and part see-through, so the photograph stays
+   * present behind it, and each blurs what is behind so words stay readable.
+   * See STYLE.md beside this block for when to use which.
+   */
+  --glass-pane: rgba(22, 29, 40, 0.44);
+  --glass-sheet: rgba(20, 27, 38, 0.5);
+  --glass-chip: rgba(245, 237, 227, 0.11);
+  --glass-chip-hover: rgba(245, 237, 227, 0.19);
+  --glass-chip-press: rgba(245, 237, 227, 0.26);
+  --glass: var(--glass-sheet);
+  --glass-line: rgba(245, 237, 227, 0.16);
+  /* A thin light edge along the top, as if the glass caught the sky. */
+  --glass-shine: inset 0 1px 0 rgba(245, 237, 227, 0.14);
+  --blur-pane: blur(30px) saturate(1.35);
+  --blur-sheet: blur(22px) saturate(1.2);
+  --blur-chip: blur(14px);
+  --veil: rgba(10, 14, 20, 0.2);
+  --radius-pane: 22px;
+  --radius-sheet: 16px;
+  --radius-chip: 999px;
+  --lift-pane: 0 24px 70px rgba(0, 0, 0, 0.38);
+  --lift-sheet: 0 12px 40px rgba(0, 0, 0, 0.32);
+
+  /* Motion: things glide and settle. Nothing bounces, flashes or spins for show. */
+  --ease-glide: cubic-bezier(0.3, 0.7, 0.2, 1);
+  --time-glide: 0.38s;
+  --time-quick: 0.15s;
+  font-family: var(--font-sans);
+  color: var(--ink);
+}
+
+/*
+ * As a custom page the frame is the height of the window, so the page fills
+ * it. As a block the frame takes the page's own height, which settles at the
+ * lower bound. The upper bound stops the two from chasing each other.
+ */
+.daybreak {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: clamp(640px, 100vh, 1400px);
+  overflow: hidden;
+  isolation: isolate;
+  background: #1c2533;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── The photograph ───────────────────────────────────────────────────────── */
+
+.backdrop,
+.backdrop-photo,
+.backdrop-shade {
+  position: absolute;
+  inset: 0;
+}
+
+.backdrop {
+  z-index: -1;
+  transition: background-color 1.2s ease;
+}
+
+.backdrop-photo {
+  background-size: cover;
+  background-position: center;
+  animation: photo-in 0.9s ease both;
+}
+
+/* Darkens the two sides, where the words are, and leaves the middle of the photograph clear. */
+.backdrop-shade {
+  background:
+    linear-gradient(to right, rgba(10, 14, 20, 0.5), rgba(10, 14, 20, 0.12) 38%, rgba(10, 14, 20, 0) 52%, rgba(10, 14, 20, 0.14) 66%, rgba(10, 14, 20, 0.46)),
+    linear-gradient(to bottom, rgba(10, 14, 20, 0.34), rgba(10, 14, 20, 0.04) 26%, rgba(10, 14, 20, 0.06) 64%, rgba(10, 14, 20, 0.56));
+}
+
+@keyframes photo-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+
+/* ── Glass parts shared with Daybreak ─────────────────────────────────────── */
+
+.reader-veil {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--veil);
+  animation: veil-in 0.18s ease backwards;
+}
+
+/* The veil fades by colour, not opacity: an element that is fading its opacity
+   cuts its children off from what is behind them, and the pane's blur stops working. */
+@keyframes veil-in {
+  from {
+    background: transparent;
+  }
+}
+
+.reader {
+  position: relative;
+  width: min(520px, 100%);
+  max-height: 100%;
+  padding: 30px 32px 26px;
+  overflow-y: auto;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-pane);
+  background: var(--glass-pane);
+  backdrop-filter: var(--blur-pane);
+  -webkit-backdrop-filter: var(--blur-pane);
+  box-shadow: var(--glass-shine), var(--lift-pane);
+  outline: none;
+  animation: reader-in 0.22s ease both;
+}
+
+@keyframes reader-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.reader-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+
+.reader-close:hover {
+  background: rgba(245, 237, 227, 0.12);
+  color: var(--ink);
+}
+
+/* A pill shows a value and is pressed to change it. */
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 5px 13px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-chip);
+  background: var(--glass-chip);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--time-quick) ease, border-color var(--time-quick) ease, color var(--time-quick) ease;
+}
+
+.chip:hover {
+  background: var(--glass-chip-hover);
+}
+
+.chip:active {
+  background: var(--glass-chip-press);
+}
+
+.chip:disabled {
+  cursor: default;
+}
+
+/* Nothing chosen yet: quieter, with a dashed edge that invites a choice. */
+.chip.is-empty {
+  border-style: dashed;
+  background: none;
+  color: var(--ink-faint);
+}
+
+.chip.is-empty:hover {
+  background: var(--glass-chip);
+  color: var(--ink-soft);
+}
+
+.reader-action {
+  padding: 9px 18px;
+  border: 1px solid var(--glass-line);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.reader-action:hover {
+  background: rgba(245, 237, 227, 0.12);
+}
+
+.reader-action.is-primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #1c2533;
+}
+
+.reader-action.is-primary:hover {
+  background: #fff8ef;
+}
+
+.notice {
+  position: absolute;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100% - 48px));
+  padding: 10px 16px;
+  border: 1px solid var(--glass-line);
+  border-radius: 12px;
+  background: rgba(20, 27, 38, 0.82);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: #f5ede3;
+}
+
+
+/* ── The page ─────────────────────────────────────────────────────────────── */
+
+.content {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 28px 0;
+  text-shadow: var(--shadow);
+}
+
+/* The switcher: the pages of the family side by side, this one lit. */
+.switcher {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-chip);
+  background: var(--glass-sheet);
+  backdrop-filter: var(--blur-chip);
+  -webkit-backdrop-filter: var(--blur-chip);
+  text-shadow: none;
+}
+
+.switch {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background var(--time-quick) ease, color var(--time-quick) ease;
+}
+
+button.switch:hover {
+  background: var(--glass-chip-hover);
+  color: var(--ink);
+}
+
+.switch.is-here {
+  background: var(--glass-chip-press);
+  color: var(--ink);
+  cursor: default;
+}
+
+.new-post {
+  text-shadow: none;
+  backdrop-filter: var(--blur-chip);
+  -webkit-backdrop-filter: var(--blur-chip);
+}
+
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 22px;
+  width: min(1040px, 100%);
+  min-height: 0;
+  margin: 0 auto;
+  padding: 26px 28px 12px;
+  overflow-y: auto;
+}
+
+/* A sheet of glass that stays put: the lists live on these. */
+.panel {
+  padding: 22px 22px 16px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-pane);
+  background: var(--glass-pane);
+  backdrop-filter: var(--blur-pane);
+  -webkit-backdrop-filter: var(--blur-pane);
+  box-shadow: var(--glass-shine), var(--lift-sheet);
+}
+
+.desk-title {
+  margin: 0 0 6px;
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.list + .list {
+  margin-top: 6px;
+}
+
+.list-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 18px 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.desk-results > .list-heading:first-child {
+  margin-top: 2px;
+}
+
+.list-count {
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-faint);
+}
+
+.list-rows {
+  margin: 0 -10px;
+  padding: 0;
+  list-style: none;
+}
+
+.list-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.list-row:hover:not(:disabled) {
+  background: rgba(245, 237, 227, 0.1);
+}
+
+.list-row:disabled {
+  cursor: default;
+}
+
+.list-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-note {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.list-quiet {
+  margin: 4px 0 8px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+/* ── How it went ──────────────────────────────────────────────────────────── */
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+
+.figure dt {
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.figure dd {
+  margin: 2px 0 0;
+  font-family: var(--font-serif);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.best {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.best-label {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.best-figure {
+  flex: none;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 28px 16px;
+  text-shadow: var(--shadow);
+}
+
+.credit {
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+/* ── The writing screen ───────────────────────────────────────────────────── */
+
+.composer {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  width: min(1040px, 100%);
+  height: min(760px, 100%);
+  overflow: hidden;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-pane);
+  background: var(--glass-pane);
+  backdrop-filter: var(--blur-pane);
+  -webkit-backdrop-filter: var(--blur-pane);
+  box-shadow: var(--glass-shine), var(--lift-pane);
+  outline: none;
+  animation: reader-in 0.22s ease both;
+}
+
+.composer-write {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 28px 28px 20px;
+  overflow-y: auto;
+}
+
+.composer-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.composer-title {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink);
+  outline: none;
+  text-overflow: ellipsis;
+}
+
+.composer-title::placeholder,
+.composer-copy::placeholder,
+.composer-comment::placeholder {
+  color: var(--ink-faint);
+}
+
+.composer-state {
+  flex: none;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.composer-copy,
+.composer-comment {
+  width: 100%;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--glass-line);
+  border-radius: 14px;
+  background: rgba(10, 14, 20, 0.22);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink);
+  resize: none;
+  outline: none;
+  transition: border-color var(--time-quick) ease, background var(--time-quick) ease;
+}
+
+.composer-copy {
+  flex: 1 0 190px;
+}
+
+.composer-comment {
+  flex: none;
+  height: 62px;
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.composer-copy:focus,
+.composer-comment:focus {
+  border-color: rgba(245, 237, 227, 0.4);
+  background: rgba(10, 14, 20, 0.3);
+}
+
+.composer-label {
+  display: block;
+  margin: 16px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.composer-channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+/* A channel that is switched on. */
+.chip.is-on {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #1c2533;
+}
+
+.composer-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.composer-time {
+  color-scheme: dark;
+  cursor: text;
+}
+
+.composer-clear,
+.composer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.composer-clear:hover,
+.composer-link:hover {
+  color: var(--ink);
+}
+
+.composer-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-faint);
+}
+
+.composer-copy + .composer-hint {
+  margin-top: 6px;
+}
+
+.composer-note {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-left: 2px solid var(--ember);
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.composer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.reader-action:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.composer-why {
+  min-height: 17px;
+  margin-top: 8px;
+}
+
+/* The second press. It says back what is about to happen. */
+.composer-confirm {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--ember);
+  border-radius: 14px;
+  background: rgba(255, 157, 115, 0.1);
+}
+
+.composer-confirm p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.composer-confirm-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.composer-foot {
+  display: flex;
+  gap: 18px;
+  margin-top: 14px;
+}
+
+/* ── How it will look ─────────────────────────────────────────────────────── */
+
+.composer-looks {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 28px 28px 20px 22px;
+  overflow-y: auto;
+  border-left: 1px solid var(--glass-line);
+  background: rgba(10, 14, 20, 0.18);
+}
+
+.composer-looks-heading {
+  margin: 0 40px 16px 0;
+}
+
+.composer-quiet {
+  margin: auto;
+  max-width: 240px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.composer-tabs {
+  display: none;
+}
+
+.composer-previews {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-right: 22px;
+}
+
+.mock-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.mock-count {
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.mock-count.is-over {
+  color: var(--ember);
+}
+
+/*
+ * The card is the one place the page is not glass: a post is read on a
+ * network's own plain surface, so the likeness is drawn on one.
+ */
+.mock-card {
+  --card: #ffffff;
+  --card-ink: #1b1f23;
+  --card-soft: #65717c;
+  --card-line: #e3e6e9;
+  --card-link: #0a66c2;
+  padding: 14px 16px 12px;
+  border-radius: 12px;
+  background: var(--card);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--card-ink);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+
+.mock.is-x .mock-card,
+.mock.is-threads .mock-card {
+  --card: #000000;
+  --card-ink: #e7e9ea;
+  --card-soft: #71767b;
+  --card-line: #2f3336;
+  --card-link: #1d9bf0;
+}
+
+.mock.is-threads .mock-card {
+  --card: #101010;
+  --card-link: #777777;
+}
+
+.mock.is-bluesky .mock-card {
+  --card-link: #0a7aff;
+}
+
+.mock.is-instagram .mock-card {
+  --card-link: #737373;
+}
+
+.mock-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.mock-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--card-line);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--card-soft);
+}
+
+.mock-avatar.is-small {
+  width: 26px;
+  height: 26px;
+  font-size: 10px;
+}
+
+.mock-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mock-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mock-handle {
+  font-size: 12px;
+  color: var(--card-soft);
+}
+
+.mock-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mock-placeholder {
+  color: var(--card-soft);
+}
+
+.mock-more {
+  color: var(--card-link);
+  white-space: nowrap;
+}
+
+.mock-media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 10px -16px 0;
+  min-height: 120px;
+  background: var(--card-line);
+  font-size: 12px;
+  color: var(--card-soft);
+}
+
+.mock-media img {
+  display: block;
+  width: 100%;
+  max-height: 300px;
+  object-fit: cover;
+}
+
+.mock.is-instagram .mock-media {
+  margin-top: 0;
+  margin-bottom: 10px;
+  aspect-ratio: 1;
+}
+
+.mock.is-instagram .mock-media img {
+  height: 100%;
+  max-height: none;
+}
+
+.mock-media-count {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+}
+
+.mock-actions {
+  display: flex;
+  gap: 26px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--card-line);
+}
+
+.mock-action {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--card-soft);
+  border-radius: 6px;
+  opacity: 0.55;
+}
+
+.mock-comment {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--card-line);
+  font-size: 13px;
+}
+
+.mock-comment p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mock-warning {
+  margin: 7px 0 0;
+  font-size: 12px;
+  color: var(--ember);
+}
+
+/* ── Keyboard, motion, small frames ───────────────────────────────────────── */
+
+.daybreak button:focus-visible,
+.daybreak input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-photo,
+  .composer,
+  .reader-veil {
+    animation-duration: 0.01s;
+  }
+}
+
+@media (max-width: 860px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px 16px 8px;
+  }
+
+  .top {
+    padding: 14px 16px 0;
+  }
+
+  .desk-title {
+    font-size: 32px;
+  }
+
+  .reader-veil {
+    padding: 0;
+  }
+
+  /* One column: write first, then look. */
+  .composer {
+    display: block;
+    height: 100%;
+    overflow-y: auto;
+    border-radius: 0;
+  }
+
+  .composer-write,
+  .composer-looks {
+    overflow: visible;
+    padding: 22px 18px 16px;
+  }
+
+  .composer-copy {
+    flex: none;
+    height: 200px;
+  }
+
+  .composer-looks {
+    border-top: 1px solid var(--glass-line);
+    border-left: 0;
+  }
+
+  /* One likeness at a time, chosen by its tab. */
+  .composer-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+  }
+
+  .composer-tab {
+    flex: none;
+    padding: 6px 12px;
+    border: 1px solid var(--glass-line);
+    border-radius: var(--radius-chip);
+    background: none;
+    font: inherit;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .composer-tab.is-on {
+    background: var(--glass-chip-press);
+    color: var(--ink);
+  }
+
+  .composer-previews {
+    padding-right: 0;
+  }
+
+  .composer-preview:not(.is-active) {
+    display: none;
+  }
+}
+
+/* Notion's phone app floats a bar over the foot of the page; leave it room. */
+@media (max-width: 860px) and (pointer: coarse) {
+  .foot {
+    padding-bottom: 92px;
+  }
+
+  .composer-looks {
+    padding-bottom: 100px;
+  }
+}

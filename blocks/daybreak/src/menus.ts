@@ -119,3 +119,27 @@ export function menus(thisYear: number): Menu[] {
     },
   ]
 }
+
+/**
+ * The other pages in the family, each with its Notion address. A page with no
+ * address here is looked for in the Links database under the same name, and
+ * left out if it isn't there either.
+ *
+ * These addresses are this workspace's own: a shared template ships with every
+ * url empty.
+ */
+export const PAGES: { name: string; url: string }[] = [
+  { name: "Content", url: "" },
+  { name: "Agents", url: "" },
+  { name: "Weave", url: "" },
+]
+
+/** The pages that can be reached, in the order above. */
+export function pageLinks(rows: readonly { propertiesByKey: Values }[], pages: readonly { name: string; url: string }[] = PAGES): { name: string; url: string }[] {
+  return pages.flatMap(({ name, url: fixed }) => {
+    if (fixed) return [{ name, url: fixed }]
+    const row = rows.find((candidate) => text(candidate.propertiesByKey.title).trim().toLowerCase() === name.toLowerCase())
+    const url = row ? text(row.propertiesByKey.url) : ""
+    return url ? [{ name, url }] : []
+  })
+}

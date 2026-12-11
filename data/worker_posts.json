@@ -1,0 +1,167 @@
+{
+  "type": "worker",
+  "name": "Social Publishing",
+  "schema": {
+    "title": {
+      "name": "Content",
+      "type": "title"
+    },
+    "status": {
+      "name": "Status",
+      "type": "select",
+      "options": [
+        {
+          "id": "idea",
+          "name": "Idea"
+        },
+        {
+          "id": "drafting",
+          "name": "Drafting"
+        },
+        {
+          "id": "on-hold",
+          "name": "On Hold"
+        },
+        {
+          "id": "publish-now",
+          "name": "Publish Now"
+        },
+        {
+          "id": "publish-at-time",
+          "name": "Publish at Time"
+        },
+        {
+          "id": "publish-to-queue",
+          "name": "Publish to Queue"
+        },
+        {
+          "id": "next-buffer-slot",
+          "name": "Next Buffer Slot"
+        },
+        {
+          "id": "scheduled",
+          "name": "Scheduled"
+        },
+        {
+          "id": "published",
+          "name": "Published"
+        },
+        {
+          "id": "failed",
+          "name": "Failed"
+        }
+      ]
+    },
+    "channels": {
+      "name": "Channels",
+      "type": "multi_select",
+      "options": [
+        {
+          "id": "personal-linkedin-ada-",
+          "name": "Personal Linkedin (ada)"
+        },
+        {
+          "id": "personal-x-ada-on-x-",
+          "name": "Personal X (ada_on_x)"
+        },
+        {
+          "id": "company-linkedin-analytical-engines-",
+          "name": "Company Linkedin (analytical-engines)"
+        },
+        {
+          "id": "company-bluesky-engines-",
+          "name": "Company Bluesky (@engines)"
+        }
+      ]
+    },
+    "copy": {
+      "name": "Post's Copy",
+      "type": "rich_text"
+    },
+    "firstComment": {
+      "name": "First Comment",
+      "type": "rich_text"
+    },
+    "publishAt": {
+      "name": "Publish At",
+      "type": "date"
+    },
+    "media": {
+      "name": "Post's Media",
+      "type": "files"
+    },
+    "sentAt": {
+      "name": "Sent At",
+      "type": "date"
+    },
+    "postUrl": {
+      "name": "Post URL",
+      "type": "url"
+    },
+    "note": {
+      "name": "Note from Buffer Worker",
+      "type": "rich_text"
+    },
+    "bufferIds": {
+      "name": "Buffer Post IDs",
+      "type": "rich_text"
+    }
+  },
+  "rows": [
+    {
+      "id": "content-cp-1",
+      "title": "Why we keep a changelog",
+      "status": "Drafting",
+      "channels": [
+        "Personal Linkedin (ada)",
+        "Personal X (ada_on_x)"
+      ],
+      "copy": "We started keeping a changelog for a project nobody else reads.\n\nSix months in, it is the most useful page we have. Not because of what it records, but because writing a line a day makes you notice what actually changed.\n\nThree things it taught us:\n\n1. Most days move one thing.\n2. The big weeks are obvious in hindsight and invisible at the time.\n3. Nobody remembers why. Write down why.\n\nIf you are starting one: keep it boring, keep it dated, and never tidy it up afterwards.",
+      "firstComment": "The template we use: https://example.com/changelog"
+    },
+    {
+      "id": "content-cp-2",
+      "title": "",
+      "status": "Idea",
+      "channels": [],
+      "copy": "A post about naming things after what they do, not what they are."
+    },
+    {
+      "id": "content-cp-3",
+      "title": "Workshop announcement",
+      "status": "Scheduled",
+      "channels": [
+        "Company Linkedin (analytical-engines)"
+      ],
+      "copy": "Our next workshop is on Thursday. Twelve seats, one afternoon, and you leave with something working.",
+      "publishAt": {
+        "start": "2026-12-14T09:30:00.000Z"
+      },
+      "bufferIds": "b-123"
+    },
+    {
+      "id": "content-cp-4",
+      "title": "Year in review",
+      "status": "Failed",
+      "channels": [
+        "Company Bluesky (@engines)"
+      ],
+      "copy": "What we shipped this year, in one thread.",
+      "note": "Bluesky rejected the post: the image was too large."
+    },
+    {
+      "id": "content-cp-5",
+      "title": "A small tool we made",
+      "status": "Published",
+      "channels": [
+        "Personal Linkedin (ada)"
+      ],
+      "copy": "We made a small tool.",
+      "sentAt": {
+        "start": "2026-12-05T10:00:00.000Z"
+      },
+      "postUrl": "https://example.com/post/5",
+      "bufferIds": "b-99"
+    }
+  ]
+}

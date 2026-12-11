@@ -515,6 +515,89 @@ worker.customBlock("daybreak", {
   },
 })
 
+// ─── Content ────────────────────────────────────────────────────────────────
+//
+// A custom page in the Daybreak family: the same photograph and glass, for
+// writing social posts and sending them. It stands on its own; nothing here
+// needs the Daybreak page to exist.
+//
+// It publishes nothing itself. A post is sent by setting its Status to one of
+// the publish options (see PUBLISH_ACTIONS in blocks/content/src/posts.ts),
+// which a separate publishing worker watches for. Results are only read.
+//
+// Property keys are the page's own; bind each to the column named here.
+worker.customBlock("content", {
+  name: "Content",
+  description: "Write social posts, see how each network will show them, send them, and see how they did.",
+  icon: { type: "emoji", emoji: "✍️" },
+  slashCommand: "content",
+  path: "./blocks/content",
+  command: "npx vite build",
+  output: "dist",
+  version: 1,
+  grants: [
+    // Read the posts, write them, and make new ones. Never archives.
+    { action: "page.read", resource: "data_source:posts" },
+    { action: "page.update", resource: "data_source:posts" },
+    { action: "page.insert", resource: "data_source:posts" },
+    // How posts did, and the links to the other pages: read only.
+    { action: "page.read", resource: "data_source:results" },
+    { action: "page.read", resource: "data_source:pages" },
+  ],
+  dataSources: {
+    posts: {
+      name: "Social Publishing",
+      description: "The posts. The page writes drafts here and sets Status to ask for a post to be sent.",
+      icon: { type: "emoji", emoji: "📣" },
+      properties: {
+        title: { name: "Content", description: "The post's name, which only you see.", type: "title" },
+        status: {
+          name: "Status",
+          description: "Where the post is. Setting it to a publish option is what sends the post.",
+          type: "select",
+        },
+        channels: { name: "Channels", description: "The accounts to post to.", type: "multi_select" },
+        copy: { name: "Post's Copy", description: "The post's words.", type: "rich_text" },
+        firstComment: { name: "First Comment", description: "Posted under the post, where a network allows it.", type: "rich_text" },
+        publishAt: { name: "Publish At", description: "When to send it, for a scheduled post.", type: "date" },
+        media: { name: "Post's Media", description: "Pictures and video. Read only: they are added in Notion.", type: "files" },
+        sentAt: { name: "Sent At", description: "When it went out. Written by the publishing worker.", type: "date" },
+        postUrl: { name: "Post URL", description: "The published post. Written by the publishing worker.", type: "url" },
+        note: { name: "Note from Buffer Worker", description: "What the publishing worker said, shown when a post fails.", type: "rich_text" },
+        bufferIds: {
+          name: "Buffer Post IDs",
+          description: "Set once a post has been handed over. Only read, to know a post can no longer be edited here.",
+          type: "rich_text",
+        },
+      },
+    },
+    results: {
+      name: "Social Analytics",
+      description: "How published posts did. Read only.",
+      icon: { type: "emoji", emoji: "📈" },
+      properties: {
+        title: { name: "Post", description: "The post.", type: "title" },
+        service: { name: "Service", description: "The network.", type: "select" },
+        publishedAt: { name: "Published At", description: "Orders the list, newest first.", type: "date" },
+        impressions: { name: "Impressions", description: "How many times it was seen.", type: "number" },
+        engagement: { name: "Engagement Rate %", description: "Averaged across the period.", type: "number" },
+        reactions: { name: "Reactions", description: "Reactions.", type: "number" },
+        comments: { name: "Comments", description: "Comments.", type: "number" },
+        url: { name: "Post URL", description: "Opens the published post.", type: "url" },
+      },
+    },
+    pages: {
+      name: "Links",
+      description: "Your links database. A link named Daybreak, Agents or Weave becomes a button to that page.",
+      icon: { type: "emoji", emoji: "🔗" },
+      properties: {
+        title: { name: "Name", description: "The link's name.", type: "title" },
+        url: { name: "URL", description: "Where it goes.", type: "url" },
+      },
+    },
+  },
+})
+
 // ─── Daybreak photos ────────────────────────────────────────────────────────
 //
 // Once a day, adds new nature photographs from Unsplash to the "Daybreak

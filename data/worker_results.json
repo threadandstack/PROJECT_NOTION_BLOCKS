@@ -1,0 +1,93 @@
+{
+  "type": "worker",
+  "name": "Social Analytics",
+  "schema": {
+    "title": {
+      "name": "Post",
+      "type": "title"
+    },
+    "service": {
+      "name": "Service",
+      "type": "select",
+      "options": [
+        {
+          "id": "linkedin",
+          "name": "linkedin"
+        },
+        {
+          "id": "twitter",
+          "name": "twitter"
+        },
+        {
+          "id": "bluesky",
+          "name": "bluesky"
+        }
+      ]
+    },
+    "publishedAt": {
+      "name": "Published At",
+      "type": "date"
+    },
+    "impressions": {
+      "name": "Impressions",
+      "type": "number"
+    },
+    "engagement": {
+      "name": "Engagement Rate %",
+      "type": "number"
+    },
+    "reactions": {
+      "name": "Reactions",
+      "type": "number"
+    },
+    "comments": {
+      "name": "Comments",
+      "type": "number"
+    },
+    "url": {
+      "name": "Post URL",
+      "type": "url"
+    }
+  },
+  "rows": [
+    {
+      "id": "content-cr-1",
+      "title": "A small tool we made",
+      "service": "linkedin",
+      "publishedAt": {
+        "start": "2026-12-05T10:00:00.000Z"
+      },
+      "impressions": 1840,
+      "engagement": 4.2,
+      "reactions": 41,
+      "comments": 6,
+      "url": "https://example.com/post/5"
+    },
+    {
+      "id": "content-cr-2",
+      "title": "Three things a changelog taught us",
+      "service": "linkedin",
+      "publishedAt": {
+        "start": "2026-12-01T09:00:00.000Z"
+      },
+      "impressions": 3120,
+      "engagement": 5.8,
+      "reactions": 88,
+      "comments": 14,
+      "url": "https://example.com/post/4"
+    },
+    {
+      "id": "content-cr-3",
+      "title": "Naming things",
+      "service": "twitter",
+      "publishedAt": {
+        "start": "2026-11-24T16:00:00.000Z"
+      },
+      "impressions": 640,
+      "engagement": 2.1,
+      "reactions": 9,
+      "comments": 1,
+      "url": "https://example.com/post/3"
+    }
+  ]
+}
