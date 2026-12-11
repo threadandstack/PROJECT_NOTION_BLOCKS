@@ -110,3 +110,12 @@ are quick (`--time-quick`).
 - Anything pressable is at least 44px tall.
 - The photo credit shrinks to the photographer's name beside the
   next-photograph arrows.
+
+## Coming and going
+
+- A view fades out, then the next fades in and rises a few pixels. Its parts
+  follow one after another, no more than a quarter of a second apart in all.
+- A chart draws itself once: columns grow from the baseline, a line runs left
+  to right, a bar fills from its start, and a headline figure counts up.
+- Nothing bounces, loops or moves again once settled. A reader who has asked
+  their device for less motion gets none of it.

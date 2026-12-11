@@ -5,6 +5,7 @@ import { byChannel, byMonth, dayText, niceScale, topPosts, totals, withCommas } 
 import { ENGAGEMENT_MARKS, IMPRESSION_MARKS } from "./config"
 import type { MetricName } from "./icons"
 import { MetricIcon } from "./icons"
+import { Rolling } from "./motion"
 import type { Result } from "./posts"
 import { compact } from "./posts"
 
@@ -129,6 +130,7 @@ function MonthChart({
                   <path
                     key={months[index].key}
                     className={hover === index ? "chart-bar is-hover" : "chart-bar"}
+                    style={{ animationDelay: `${index * 35}ms` }}
                     d={columnPath(x(index) - barWidth / 2, y(entry), barWidth, y(0) - y(entry))}
                   />
                 ) : null
@@ -148,11 +150,18 @@ function MonthChart({
             {kind === "line" && (
               <>
                 {runs.map((path) => (
-                  <path key={path} className="chart-line" d={path} />
+                  <path key={path} className="chart-line" d={path} pathLength={1} />
                 ))}
                 {values.map((entry, index) =>
                   entry === undefined ? null : (
-                    <circle key={months[index].key} className={hover === index ? "chart-dot is-hover" : "chart-dot"} cx={x(index)} cy={y(entry)} r={hover === index ? 5.5 : 4} />
+                    <circle
+                      key={months[index].key}
+                      className={hover === index ? "chart-dot is-hover" : "chart-dot"}
+                      style={{ animationDelay: `${200 + index * 55}ms` }}
+                      cx={x(index)}
+                      cy={y(entry)}
+                      r={hover === index ? 5.5 : 4}
+                    />
                   )
                 )}
               </>
@@ -226,7 +235,9 @@ function Tile({ icon, label, value, note }: { icon: MetricName; label: string; v
         <MetricIcon name={icon} />
         {label}
       </span>
-      <span className="tile-value">{value}</span>
+      <span className="tile-value">
+        <Rolling text={value} />
+      </span>
       <span className="tile-note">{note}</span>
     </div>
   )

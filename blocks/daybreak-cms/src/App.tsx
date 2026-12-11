@@ -6,6 +6,7 @@ import { POST_LIMIT, RESULT_DAYS, RESULT_LIMIT } from "./config"
 import { Dashboard } from "./Dashboard"
 import { PlusIcon } from "./icons"
 import { Logo } from "./Logo"
+import { prefersStill } from "./motion"
 import type { Photo } from "./photos"
 import { bandAt, dayOfYear, photoFor } from "./photos"
 import type { Post, Result } from "./posts"
@@ -87,26 +88,38 @@ export function App() {
   // True while the reader is on a post they reached from the analytics, so they can go back.
   const [fromAnalytics, setFromAnalytics] = useState(false)
 
-  const go = (next: View) => {
-    setFromAnalytics(false)
-    setView(next)
+  // Changing what fills the page: what is there fades out first, then what comes next fades in.
+  const [leaving, setLeaving] = useState(false)
+  const change = (to: () => void) => {
+    if (prefersStill()) return to()
+    setLeaving(true)
+    setTimeout(() => {
+      to()
+      setLeaving(false)
+    }, 170)
   }
-  const show = (id: string) => {
-    setSession((count) => count + 1)
-    setOpen(id)
-    setFromAnalytics(false)
-    setView("write")
-  }
+
+  const go = (next: View) =>
+    change(() => {
+      setFromAnalytics(false)
+      setView(next)
+    })
+  const show = (id: string, viaAnalytics = false) =>
+    change(() => {
+      setSession((count) => count + 1)
+      setOpen(id)
+      setFromAnalytics(viaAnalytics)
+      setView("write")
+    })
   /** A post chosen from the analytics: the post as written here if there is one, else what the analytics hold. */
   const pick = (result: Result) => {
     const written = postFor(result, posts)
-    if (written && written.status === STATUS_PUBLISHED) {
-      show(written.id)
-    } else {
+    if (written && written.status === STATUS_PUBLISHED) return show(written.id, true)
+    change(() => {
       setPicked(result.id)
+      setFromAnalytics(true)
       setView("result")
-    }
-    setFromAnalytics(true)
+    })
   }
   const openPost = open !== "new" ? posts.find((post) => post.id === open) : undefined
   const pickedResult = picked ? results.find((result) => result.id === picked) : undefined
@@ -194,7 +207,7 @@ export function App() {
       </header>
 
       {/* The writing surface stays mounted while another view is up, so a draft in progress is kept. */}
-      <main className="surface" hidden={view !== "write"}>
+      <main className={leaving ? "surface is-leaving" : "surface"} hidden={view !== "write"}>
         {openPost && openPost.status === STATUS_PUBLISHED ? (
           <Published
             key={openPost.id}
@@ -212,18 +225,21 @@ export function App() {
             statusKind={statusKind}
             now={now}
             onCreated={(id) => setOpen(id)}
-            onClose={() => {
-              setSession((count) => count + 1)
-              setOpen("new")
-              go("board")
-            }}
+            onClose={() =>
+              change(() => {
+                setSession((count) => count + 1)
+                setOpen("new")
+                setFromAnalytics(false)
+                setView("board")
+              })
+            }
             onNotice={setNotice}
           />
         )}
       </main>
 
       {view !== "write" && (
-        <div className="dash-surface">
+        <div className={leaving ? "dash-surface is-leaving" : "dash-surface"}>
           {view === "board" && <Board board={board} now={now} quiet={quiet} onOpen={(post) => show(post.id)} />}
           {view === "scratch" && (
             <ScratchPad ideas={board.ideas} quiet={quiet} onAdd={addIdea} onOpen={(post) => show(post.id)} onDraft={(post) => void startDrafting(post)} />

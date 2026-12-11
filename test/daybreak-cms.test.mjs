@@ -396,3 +396,13 @@ test("a picture is drawn to fit and never enlarged, and small ones go as they ar
   assert.equal(goesAsIs("image/heic", 10), false)
   assert.equal(toBase64(new TextEncoder().encode("hello")), "aGVsbG8=")
 })
+
+test("a figure counting up keeps its shape and ends on the real value", async () => {
+  const { rollText } = await import("../blocks/daybreak-cms/src/roll.ts")
+  assert.equal(rollText("89,469", 0.5), "44,735")
+  assert.equal(rollText("89,469", 0), "0")
+  assert.equal(rollText("3.8%", 0.5), "1.9%")
+  assert.equal(rollText("3.8%", 1), "3.8%")
+  assert.equal(rollText("48", 0.25), "12")
+  assert.equal(rollText("–", 0.5), "–")
+})

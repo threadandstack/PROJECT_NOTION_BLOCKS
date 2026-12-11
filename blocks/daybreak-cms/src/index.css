@@ -1970,10 +1970,159 @@
   outline-offset: 2px;
 }
 
+/* ── Coming and going ─────────────────────────────────────────────────────── */
+
+/*
+ * A view fades out, then the next rises a little as it fades in. Its parts
+ * follow one after another, and a chart draws itself: columns grow from the
+ * baseline, a line runs left to right, a bar fills from its start. Nothing
+ * bounces, and nothing moves again once it has settled.
+ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes grow-along {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.surface,
+.dash-surface {
+  transition: opacity 0.16s ease;
+}
+
+.surface.is-leaving,
+.dash-surface.is-leaving {
+  opacity: 0;
+}
+
+.view-head,
+.published-head,
+.dash-head,
+.composer-write,
+.composer-looks {
+  animation: rise 0.42s var(--ease-glide) both;
+}
+
+.composer-looks {
+  animation-delay: 0.08s;
+}
+
+.view-lede,
+.scratch-add,
+.tiles,
+.board-column,
+.scratch-row,
+.list-table tbody tr,
+.posts-table tbody tr,
+.published-row,
+.dash .panel {
+  animation: rise 0.46s var(--ease-glide) both;
+  animation-delay: 0.06s;
+}
+
+.board-column:nth-child(2),
+.scratch-row:nth-child(2),
+.posts-table tbody tr:nth-child(2),
+.dash .panel:nth-of-type(2),
+.published-row:nth-of-type(2) {
+  animation-delay: 0.11s;
+}
+
+.board-column:nth-child(3),
+.scratch-row:nth-child(3),
+.posts-table tbody tr:nth-child(3),
+.dash .panel:nth-of-type(3),
+.published-row:nth-of-type(3) {
+  animation-delay: 0.16s;
+}
+
+.board-column:nth-child(4),
+.scratch-row:nth-child(4),
+.posts-table tbody tr:nth-child(4),
+.dash .panel:nth-of-type(4) {
+  animation-delay: 0.21s;
+}
+
+.board-column:nth-child(n + 5),
+.scratch-row:nth-child(n + 5),
+.posts-table tbody tr:nth-child(n + 5),
+.dash .panel:nth-of-type(n + 5) {
+  animation-delay: 0.26s;
+}
+
+.chart-bar {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: grow-up 0.6s var(--ease-glide) both;
+}
+
+.chart-line {
+  stroke-dasharray: 1;
+  animation: draw 1s var(--ease-glide) 0.15s both;
+}
+
+.chart-dot,
+.chart-peak,
+.chart-mark,
+.chart-mark-label {
+  animation: appear 0.4s ease both;
+}
+
+.chart-peak,
+.chart-mark,
+.chart-mark-label {
+  animation-delay: 0.7s;
+}
+
+.bar-fill,
+.meter-fill {
+  transform-origin: 0 50%;
+  animation: grow-along 0.7s var(--ease-glide) 0.2s both;
+}
+
+.meter-tick {
+  animation: appear 0.4s ease 0.75s both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .backdrop-photo,
   .menu-list {
     animation-duration: 0.01s;
+  }
+
+  .daybreak.content *,
+  .daybreak.content *::before,
+  .daybreak.content *::after {
+    animation: none !important;
+  }
+
+  .surface,
+  .dash-surface {
+    transition: none;
   }
 }
 

@@ -2,6 +2,7 @@ import { useMemo } from "react"
 import { against, resultsFor, usualFor, withCommas } from "./analytics"
 import type { MetricName } from "./icons"
 import { MetricIcon, OutIcon } from "./icons"
+import { Rolling } from "./motion"
 import type { Post, Result } from "./posts"
 import { NETWORKS, networkOf, postName, whenText } from "./posts"
 import { PostPreview } from "./Previews"
@@ -23,7 +24,9 @@ function Figure({ icon, label, value }: { icon: MetricName; label: string; value
         <MetricIcon name={icon} />
         {label}
       </span>
-      <span className="stat-value">{value}</span>
+      <span className="stat-value">
+        <Rolling text={value} />
+      </span>
     </div>
   )
 }
