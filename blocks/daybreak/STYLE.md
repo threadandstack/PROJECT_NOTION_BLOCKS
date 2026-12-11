@@ -1,0 +1,90 @@
+# Daybreak's visual style
+
+Daybreak is a photograph with a few quiet things resting on it. This note says
+what those things are made of, so anything new looks like it belongs. The
+values live as variables at the top of `src/index.css`; use the variable, never
+a one-off number.
+
+## The idea
+
+- **The photograph is the page.** Nothing covers it that doesn't have to, and
+  the middle of it is left alone.
+- **Calm over clever.** If a feature needs a badge, a counter or a colour to
+  get noticed, it probably doesn't belong on this page.
+- **One material.** Everything that floats is glass. Everything that doesn't
+  float is plain text on the photograph.
+
+## Text on the photograph
+
+Text sits straight on the photograph in warm off-white, with a soft shadow so
+it reads on any picture.
+
+| Use | Variable |
+| --- | --- |
+| Main text | `--ink` |
+| Secondary text | `--ink-soft` |
+| Labels, hints, credits | `--ink-faint` |
+| The one accent: urgent and overdue | `--ember` |
+
+Ember is the only colour. It means "this needs you today" and nothing else.
+
+Type: Crimson Pro (`--font-serif`) for the clock, the greeting and a window's
+title. Inter (`--font-sans`) for everything else. Small capitals with wide
+spacing (the `.label` class) for section names: TODAY, THIS WEEK, TASK.
+
+## Glass
+
+Glass is dark, part see-through, and blurs what is behind it. There are three
+weights. Pick by what the thing is for, not by how it looks.
+
+| Weight | For | Background | Blur | Corner |
+| --- | --- | --- | --- | --- |
+| **Pane** | A window you read and work in: the reader | `--glass-pane` | `--blur-pane` | `--radius-pane` |
+| **Sheet** | A list that drops open: menus, the This week panel | `--glass-sheet` | `--blur-sheet` | `--radius-sheet` |
+| **Chip** | A pill you press: a status, a date, a choice | `--glass-chip` | none inside a pane; `--blur-chip` on the photograph | `--radius-chip` |
+
+All three share:
+
+- a hairline edge, `1px solid var(--glass-line)`;
+- a thin light line along the top, `--glass-shine`, on panes and sheets;
+- a soft drop shadow, `--lift-pane` or `--lift-sheet`. Chips have none.
+
+When a pane is open, the photograph behind it dims slightly (`--veil`). It
+should still be recognisably there: the pane is a window, not a wall.
+
+## Pills
+
+The pill (`.chip`) is the one control. A value you can change is a pill; a
+value you can't is plain text.
+
+- **Pressed to change.** A status pill steps to the next status. A choice pill
+  lays its other options out beside it. A date pill opens the device's own
+  date picker.
+- **Empty.** A pill with nothing chosen has a dashed edge and faint text
+  (`.is-empty`): "Add a date", "None".
+- **Hover and press** lighten the glass: `--glass-chip-hover`,
+  `--glass-chip-press`.
+- No dropdown menus, no form fields with borders, no checkboxes.
+
+## Motion
+
+Things glide and settle (`--ease-glide`, `--time-glide`). Small state changes
+are quick (`--time-quick`).
+
+- **A pill changing its word:** the old word slides out to the right as the new
+  one comes in from the left, together, like one strip moving through the pill.
+  The pill keeps the width of its longest word so it never jumps.
+- **A pane or sheet opening:** fades in and rises a few pixels.
+- **The photograph changing:** a slow cross-fade.
+- Nothing bounces, flashes or spins for show. Everything respects the
+  "reduce motion" setting.
+
+## On a phone
+
+- Notion's own floating bar (menu, Ask AI, new page) owns the bottom of the
+  screen. The foot of the page stays above it.
+- One column: the time, then the tasks.
+- Menus stay on one line and slide sideways.
+- Anything pressable is at least 44px tall.
+- The photo credit shrinks to the photographer's name beside the
+  next-photograph arrows.

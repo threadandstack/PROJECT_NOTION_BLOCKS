@@ -18,6 +18,7 @@ import {
   nextStep,
   outlook,
   planDay,
+  reopened,
   PROGRESS_STEPS,
   SCHEDULE_DONE,
   skyWord,
@@ -29,7 +30,8 @@ import { ChevronIcon, ShiftIcon, SkyIcon, StatusIcon } from "./icons"
 import { Logo } from "./Logo"
 import type { ReaderItem } from "./Reader"
 import { Reader } from "./Reader"
-import { eventFacts, taskFacts } from "./facts"
+import { eventFacts } from "./facts"
+import { fieldWrite, taskFields, type Choice, type Field, type FieldValue } from "./fields"
 import type { OpenRow } from "./TopMenus"
 import { Menus } from "./TopMenus"
 import type { Photo } from "./photos"
@@ -300,6 +302,15 @@ export function App() {
   }, [schemas.progress])
   const steps = useMemo(() => PROGRESS_STEPS.filter((step) => stepIds.has(step)), [stepIds])
 
+  // The options the database really has for the properties the reader can change.
+  const choices = useMemo(() => {
+    const of = (schema: (typeof schemas)[string]): Choice[] =>
+      schema && (schema.type === "status" || schema.type === "select")
+        ? (schema.options ?? []).flatMap((option) => (option.id && option.name ? [{ id: option.id, name: option.name }] : []))
+        : []
+    return { schedule: of(schemas.schedule), area: of(schemas.area) }
+  }, [schemas.schedule, schemas.area])
+
   // A finished task lingers for a moment, struck through, then leaves; Notion's own update follows.
   const [closing, setClosing] = useState<ReadonlySet<string>>(new Set())
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
@@ -380,6 +391,15 @@ export function App() {
     })
   }, [rows])
 
+  // A task marked done and then moved back, here or in Notion, returns to the page.
+  useEffect(() => {
+    const back = new Set(reopened([...closing, ...hidden], rows, pending))
+    if (back.size === 0) return
+    const without = (set: ReadonlySet<string>) => new Set([...set].filter((id) => !back.has(id)))
+    setClosing(without)
+    setHidden(without)
+  }, [rows, pending, closing, hidden])
+
   const stepFor = useCallback(
     (id: string, fallback: string): Step => pending.get(id) ?? stepOf(String(rows.find((row) => row.id === id)?.propertiesByKey.progress ?? fallback)),
     [pending, rows]
@@ -404,12 +424,32 @@ export function App() {
         id: task.id,
         kind: "Task",
         title: task.title,
-        facts: taskFacts(task, today),
+        // A task's details are its fields, which the reader reads live so they can be changed.
+        facts: [],
         isTask: true,
         task,
         actions: [{ label: "Open in Notion", primary: true, run: inNotion(task.row) }],
       }),
-    [today, inNotion]
+    [inNotion]
+  )
+
+  // The task the reader has open, as Notion has it now rather than as it was when opened.
+  const readingTask = useMemo(() => {
+    const opened = reading?.task
+    if (!opened) return undefined
+    return toTasks(rows).find((task) => task.id === opened.id) ?? opened
+  }, [reading, rows])
+  const readingFields = useMemo(() => (readingTask ? taskFields(readingTask, today, choices) : []), [readingTask, today, choices])
+
+  const saveField = useCallback(
+    async (field: Field, value: FieldValue): Promise<WriteResult> => {
+      const properties = fieldWrite(field, value)
+      if (!readingTask || !properties) return { status: "error", error: { message: "That can't be saved from here." } }
+      const result = await readingTask.row.update({ properties: properties as Parameters<Row["update"]>[0]["properties"] })
+      if (result.status === "error") say(`Couldn't save that. ${result.error.message}`)
+      return result
+    },
+    [readingTask, say]
   )
 
   const openEvent = useCallback((event: PageEvent) => {
@@ -592,6 +632,8 @@ export function App() {
           </div>
           <button type="button" className={shifting ? "shift is-busy" : "shift"} onClick={nextPhoto} aria-label="Show another photograph" title="Another photograph">
             <ShiftIcon />
+            {/* Shown only on a phone, where this stands in for the credit below. */}
+            <span className="shift-name">{photo.author}</span>
           </button>
           <p className="credit">
             {photo.place}
@@ -625,7 +667,9 @@ export function App() {
           item={reading}
           step={reading.task ? stepFor(reading.task.id, reading.task.progress) : undefined}
           steps={steps}
+          fields={readingFields}
           onStep={(step) => reading.task && setStep(reading.task, step)}
+          onField={saveField}
           onClose={closeReader}
           onNotice={say}
         />

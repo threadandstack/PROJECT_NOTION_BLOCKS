@@ -14,9 +14,38 @@
   --ink-soft: rgba(245, 237, 227, 0.78);
   --ink-faint: rgba(245, 237, 227, 0.56);
   --ember: #ff9d73;
-  --glass: rgba(20, 27, 38, 0.5);
-  --glass-line: rgba(245, 237, 227, 0.16);
   --shadow: 0 1px 18px rgba(0, 0, 0, 0.45);
+
+  /*
+   * Glass: the one material everything that floats is made of. Three weights,
+   * from the heaviest (a window you read in) to the lightest (a pill you
+   * press). Each is dark and part see-through, so the photograph stays
+   * present behind it, and each blurs what is behind so words stay readable.
+   * See STYLE.md beside this block for when to use which.
+   */
+  --glass-pane: rgba(22, 29, 40, 0.44);
+  --glass-sheet: rgba(20, 27, 38, 0.5);
+  --glass-chip: rgba(245, 237, 227, 0.11);
+  --glass-chip-hover: rgba(245, 237, 227, 0.19);
+  --glass-chip-press: rgba(245, 237, 227, 0.26);
+  --glass: var(--glass-sheet);
+  --glass-line: rgba(245, 237, 227, 0.16);
+  /* A thin light edge along the top, as if the glass caught the sky. */
+  --glass-shine: inset 0 1px 0 rgba(245, 237, 227, 0.14);
+  --blur-pane: blur(30px) saturate(1.35);
+  --blur-sheet: blur(22px) saturate(1.2);
+  --blur-chip: blur(14px);
+  --veil: rgba(10, 14, 20, 0.2);
+  --radius-pane: 22px;
+  --radius-sheet: 16px;
+  --radius-chip: 999px;
+  --lift-pane: 0 24px 70px rgba(0, 0, 0, 0.38);
+  --lift-sheet: 0 12px 40px rgba(0, 0, 0, 0.32);
+
+  /* Motion: things glide and settle. Nothing bounces, flashes or spins for show. */
+  --ease-glide: cubic-bezier(0.3, 0.7, 0.2, 1);
+  --time-glide: 0.38s;
+  --time-quick: 0.15s;
   font-family: var(--font-sans);
   color: var(--ink);
 }
@@ -157,11 +186,11 @@
   padding: 6px;
   overflow-y: auto;
   border: 1px solid var(--glass-line);
-  border-radius: 16px;
-  background: var(--glass);
-  backdrop-filter: blur(22px) saturate(1.2);
-  -webkit-backdrop-filter: blur(22px) saturate(1.2);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.32);
+  border-radius: var(--radius-sheet);
+  background: var(--glass-sheet);
+  backdrop-filter: var(--blur-sheet);
+  -webkit-backdrop-filter: var(--blur-sheet);
+  box-shadow: var(--glass-shine), var(--lift-sheet);
   text-shadow: none;
   animation: menu-in 0.16s ease both;
 }
@@ -567,6 +596,10 @@
   transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease, transform 0.4s ease;
 }
 
+.shift-name {
+  display: none;
+}
+
 .shift:hover {
   border-color: var(--glass-line);
   background: var(--glass);
@@ -656,10 +689,10 @@
   gap: 8px;
   padding: 8px 14px;
   border: 1px solid var(--glass-line);
-  border-radius: 999px;
+  border-radius: var(--radius-chip);
   background: var(--glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: var(--blur-chip);
+  -webkit-backdrop-filter: var(--blur-chip);
   font: inherit;
   font-size: 13px;
   font-weight: 500;
@@ -690,11 +723,11 @@
   padding: 14px 14px 12px;
   overflow-y: auto;
   border: 1px solid var(--glass-line);
-  border-radius: 16px;
-  background: var(--glass);
-  backdrop-filter: blur(22px) saturate(1.2);
-  -webkit-backdrop-filter: blur(22px) saturate(1.2);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.32);
+  border-radius: var(--radius-sheet);
+  background: var(--glass-sheet);
+  backdrop-filter: var(--blur-sheet);
+  -webkit-backdrop-filter: var(--blur-sheet);
+  box-shadow: var(--glass-shine), var(--lift-sheet);
   text-shadow: none;
   animation: panel-in 0.18s ease both;
 }
@@ -744,13 +777,15 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(10, 14, 20, 0.34);
-  animation: veil-in 0.18s ease both;
+  background: var(--veil);
+  animation: veil-in 0.18s ease backwards;
 }
 
+/* The veil fades by colour, not opacity: an element that is fading its opacity
+   cuts its children off from what is behind them, and the pane's blur stops working. */
 @keyframes veil-in {
   from {
-    opacity: 0;
+    background: transparent;
   }
 }
 
@@ -761,11 +796,11 @@
   padding: 30px 32px 26px;
   overflow-y: auto;
   border: 1px solid var(--glass-line);
-  border-radius: 22px;
-  background: rgba(20, 27, 38, 0.66);
-  backdrop-filter: blur(28px) saturate(1.2);
-  -webkit-backdrop-filter: blur(28px) saturate(1.2);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+  border-radius: var(--radius-pane);
+  background: var(--glass-pane);
+  backdrop-filter: var(--blur-pane);
+  -webkit-backdrop-filter: var(--blur-pane);
+  box-shadow: var(--glass-shine), var(--lift-pane);
   outline: none;
   animation: reader-in 0.22s ease both;
 }
@@ -809,45 +844,200 @@
   overflow-wrap: anywhere;
 }
 
-.reader-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  margin: 20px 0 0 -6px;
-}
+/* ── Pills: the one control the reader is built from ──────────────────────── */
 
-.reader-step {
+/* A pill shows a value and is pressed to change it. */
+.chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 5px 11px 5px 6px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: none;
+  min-height: 30px;
+  padding: 5px 13px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-chip);
+  background: var(--glass-chip);
   font: inherit;
   font-size: 13px;
   font-weight: 500;
-  color: var(--ink-faint);
+  line-height: 1.3;
+  color: var(--ink);
+  white-space: nowrap;
   cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  transition: background var(--time-quick) ease, border-color var(--time-quick) ease, color var(--time-quick) ease;
 }
 
-.reader-step .status-icon {
+.chip:hover {
+  background: var(--glass-chip-hover);
+}
+
+.chip:active {
+  background: var(--glass-chip-press);
+}
+
+.chip:disabled {
+  cursor: default;
+}
+
+/* Nothing chosen yet: quieter, with a dashed edge that invites a choice. */
+.chip.is-empty {
+  border-style: dashed;
+  background: none;
+  color: var(--ink-faint);
+}
+
+.chip.is-empty:hover {
+  background: var(--glass-chip);
+  color: var(--ink-soft);
+}
+
+.chip .status-icon {
   width: 16px;
   height: 16px;
   filter: none;
 }
 
-.reader-step:hover {
-  color: var(--ink);
-  background: rgba(245, 237, 227, 0.08);
+/*
+ * A pill whose word changes. Every face shares one cell, so the pill is as
+ * wide as its longest word and never jumps. The old word leaves to the right
+ * while the new one arrives from the left, both at the same pace, so it reads
+ * as one strip sliding through the pill.
+ */
+.chip.slide {
+  display: inline-grid;
+  overflow: hidden;
 }
 
-.reader-step.is-current {
-  border-color: var(--glass-line);
-  background: rgba(245, 237, 227, 0.12);
+.slide-face {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.slide-face.is-ghost {
+  visibility: hidden;
+}
+
+.slide-face.is-in {
+  animation: slide-in var(--time-glide) var(--ease-glide) both;
+}
+
+.slide-face.is-out {
+  animation: slide-out var(--time-glide) var(--ease-glide) both;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-120%);
+  }
+}
+
+@keyframes slide-out {
+  to {
+    opacity: 0;
+    transform: translateX(120%);
+  }
+}
+
+.reader-step {
+  margin: 20px 0 0 -2px;
+  padding-left: 8px;
+}
+
+/* A property that can be changed: its pill, then anything said about it. */
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+/* The browser's own date field, unseen, covering the pill so a press opens its picker. */
+.field-date-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.field-date-input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.field-date:focus-within {
+  outline: 2px solid var(--ink-soft);
+  outline-offset: 1px;
+}
+
+.field-note {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.field-note.is-urgent {
+  color: var(--ember);
+}
+
+.field-clear {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+
+.field-clear svg {
+  width: 12px;
+  height: 12px;
+}
+
+.field-clear:hover {
+  background: var(--glass-chip);
   color: var(--ink);
-  cursor: default;
+}
+
+/* The other options, laid out beside the pill once it is pressed. */
+.field-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  animation: options-in var(--time-glide) var(--ease-glide) both;
+}
+
+@keyframes options-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+
+.chip.is-option {
+  background: none;
+  color: var(--ink-soft);
+}
+
+.chip.is-option:hover {
+  background: var(--glass-chip-hover);
+  color: var(--ink);
 }
 
 .reader-facts {
@@ -863,6 +1053,14 @@
   grid-template-columns: 92px minmax(0, 1fr);
   gap: 12px;
   align-items: baseline;
+}
+
+.reader-fact.is-field {
+  align-items: center;
+}
+
+.reader-fact.is-field + .reader-fact:not(.is-field) {
+  margin-top: 4px;
 }
 
 .reader-fact dt {
@@ -941,6 +1139,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .slide-face.is-in,
+  .slide-face.is-out,
+  .field-options {
+    animation-duration: 0.01s;
+  }
+
   .backdrop-photo,
   .panel,
   .menu-list,
@@ -963,11 +1167,44 @@
     padding: 20px 20px 0;
   }
 
-  /* The menus drop to their own line under the logo and weather. */
+  /* The menus drop to their own line under the logo and weather, and stay on
+     one line: they slide sideways rather than stacking into a second row. */
   .menus {
     order: 3;
     flex-basis: 100%;
-    margin-top: 0;
+    flex-wrap: nowrap;
+    margin: 0 -20px;
+    padding: 0 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .menus::-webkit-scrollbar {
+    display: none;
+  }
+
+  .menu {
+    flex: none;
+  }
+
+  .mark-logo {
+    height: 52px;
+  }
+
+  /* A title gets two lines before it is cut short. */
+  .task {
+    align-items: start;
+  }
+
+  .task-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+
+  .task-note {
+    padding-top: 6px;
   }
 
   .menu {
@@ -1002,7 +1239,62 @@
     display: none;
   }
 
+  /* The credit and the next-photograph button become one small control: the
+     turning arrows with the photographer's name beside them. A tap anywhere
+     on it brings another photograph. */
+  .credit {
+    display: none;
+  }
+
+  .shift {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    width: auto;
+    min-width: 0;
+    height: 44px;
+    margin-right: 0;
+    padding: 0 6px;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .shift:hover {
+    border-color: transparent;
+    background: none;
+    color: var(--ink-faint);
+    transform: none;
+  }
+
+  .shift svg {
+    flex: none;
+  }
+
+  .shift-name {
+    display: block;
+    max-width: 38vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .clock {
     font-size: clamp(64px, 20vw, 112px);
+  }
+}
+
+/*
+ * Notion's phone app floats its own bar (menu, Ask AI, new page) over the
+ * bottom of a custom page. On a narrow touch screen the foot of the page
+ * keeps clear of it, so the week button and the credit can still be reached.
+ */
+@media (max-width: 760px) and (pointer: coarse) {
+  .bottom {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .notice {
+    bottom: calc(172px + env(safe-area-inset-bottom, 0px));
   }
 }

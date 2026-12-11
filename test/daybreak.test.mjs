@@ -428,3 +428,57 @@ test("the reader says what is worth knowing about a task, an event and a menu ro
   ])
   assert.deepEqual(byKind.Meeting.facts({ date: null }), [], "an empty property is left out")
 })
+
+// ── The reader's editable fields ───────────────────────────────────────────
+
+test("the reader offers a task's dates, schedule and area for changing, and saves each in its own shape", async () => {
+  const { taskFields, fieldWrite, dateText } = await import("../blocks/daybreak/src/fields.ts")
+  const options = {
+    schedule: [
+      { id: "s-inbox", name: "Inbox" },
+      { id: "s-week", name: "This week" },
+      { id: "s-done", name: "Completed" },
+    ],
+    area: [{ id: "a-client", name: "Client" }],
+  }
+  const [task] = toTasks([row("t", { title: "Send the proposal", deadline: "2026-12-08", area: "Client" })])
+  const [deadline, start, schedule, area] = taskFields(task, TODAY, options)
+
+  assert.deepEqual(
+    [deadline, start].map((field) => [field.label, field.value, field.note]),
+    [
+      ["Deadline", "2026-12-08", "due today"],
+      ["Start", "", undefined],
+    ],
+    "an empty date is still listed, so one can be added"
+  )
+  assert.equal(deadline.urgent, true)
+  assert.equal(dateText("2026-12-08", TODAY), "Tuesday 8 December")
+  assert.equal(dateText("", TODAY), "")
+  assert.deepEqual(
+    schedule.options.map((option) => option.name),
+    ["Inbox", "This week"],
+    "a task is finished through its progress, never by scheduling it as completed"
+  )
+  assert.equal(area.value, "Client")
+
+  assert.deepEqual(fieldWrite(start, "2026-12-14"), { start: { type: "date", date: { start: "2026-12-14" } } })
+  assert.deepEqual(fieldWrite(deadline, null), { deadline: { type: "date", date: null } })
+  assert.equal(fieldWrite(deadline, "next week"), undefined, "only a day is a date")
+  assert.deepEqual(fieldWrite(schedule, "s-inbox"), { schedule: { type: "status", status: { id: "s-inbox" } } })
+  assert.equal(fieldWrite(schedule, null), undefined, "a status can't be emptied")
+  assert.equal(fieldWrite(schedule, "s-done"), undefined, "an option the reader doesn't offer isn't saved")
+  assert.deepEqual(fieldWrite(area, "a-client"), { area: { type: "select", select: { id: "a-client" } } })
+  assert.deepEqual(fieldWrite(area, null), { area: { type: "select", select: null } })
+})
+
+test("a task marked done and then moved back returns to the page", async () => {
+  const { reopened } = await import("../blocks/daybreak/src/day.ts")
+  const row = (id, progress) => ({ id, propertiesByKey: { progress } })
+  // Moved back in Notion: it returns.
+  assert.deepEqual(reopened(["a"], [row("a", "In progress")], new Map()), ["a"])
+  // Still done, or gone from the list because it is finished: it stays away.
+  assert.deepEqual(reopened(["a", "b"], [row("a", "Done")], new Map()), [])
+  // Just ticked: Notion still says In progress, but Done is on its way.
+  assert.deepEqual(reopened(["a"], [row("a", "In progress")], new Map([["a", "Done"]])), [])
+})

@@ -116,6 +116,22 @@ export function nextStep(progress: string, available: readonly string[] = PROGRE
   return steps[(at + 1) % steps.length]
 }
 
+/**
+ * Tasks the page took away as finished that are open again: marked Done, then
+ * moved back, here or in Notion. A task still on its way to Done stays away.
+ */
+export function reopened(
+  away: Iterable<string>,
+  rows: readonly { id: string; propertiesByKey: Record<string, unknown> }[],
+  pending: ReadonlyMap<string, string>
+): string[] {
+  const progress = new Map(rows.map((row) => [row.id, String(row.propertiesByKey.progress ?? "")]))
+  return [...away].filter((id) => {
+    const now = progress.get(id)
+    return now !== undefined && !CLOSED_PROGRESS.includes(now) && pending.get(id) !== PROGRESS_DONE
+  })
+}
+
 export type TaskRow = { id: string; propertiesByKey: Record<string, string | boolean | null | undefined> }
 
 export type Task<R extends TaskRow = TaskRow> = {
