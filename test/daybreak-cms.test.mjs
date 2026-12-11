@@ -234,7 +234,7 @@ test("the page never sends a post itself: its one request sends a picture to its
     if (!/\.(ts|tsx)$/.test(file)) continue
     const source = await readFile(new URL(file, blockDir), "utf8")
     if (file === "media.ts") {
-      assert.deepEqual(source.match(/\bfetch\([^,)]*/g), ["fetch(MEDIA_WEBHOOK_URL"], "media.ts sends anywhere but the picture webhook")
+      assert.deepEqual(source.match(/\bfetch\([^,)]*/g), ["fetch(webhook"], "media.ts sends anywhere but the picture webhook")
       assert.ok(!/XMLHttpRequest|buffer\.com|https?:\/\//i.test(source), "media.ts names an address")
       continue
     }

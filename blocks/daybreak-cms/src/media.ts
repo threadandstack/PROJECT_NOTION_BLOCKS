@@ -8,13 +8,6 @@
  * before it goes: shrunk, and saved as a JPEG.
  */
 
-/**
- * Where pictures are sent. Set at build time and kept out of the repository:
- * put `VITE_MEDIA_WEBHOOK_URL=…` in `blocks/daybreak-cms/.env.local`. With
- * nothing set, the page offers no upload and pictures are added in Notion.
- */
-export const MEDIA_WEBHOOK_URL: string = (import.meta.env?.VITE_MEDIA_WEBHOOK_URL as string | undefined) ?? ""
-
 /** The most a picture may weigh when it is sent. */
 export const SEND_LIMIT = 540 * 1024
 
@@ -85,10 +78,10 @@ export async function prepare(file: File): Promise<Ready> {
  * (the reply is closed to it), so success shows only when the picture turns
  * up on the post a few seconds later.
  */
-export async function sendPicture(pageId: string, picture: { name: string; type: string; bytes: Uint8Array }): Promise<{ ok: true } | { ok: false; reason: string }> {
-  if (!MEDIA_WEBHOOK_URL) return { ok: false, reason: "Pictures can't be sent from this page yet." }
+export async function sendPicture(webhook: string, pageId: string, picture: { name: string; type: string; bytes: Uint8Array }): Promise<{ ok: true } | { ok: false; reason: string }> {
+  if (!webhook) return { ok: false, reason: "Pictures can't be sent from this page yet." }
   try {
-    await fetch(MEDIA_WEBHOOK_URL, {
+    await fetch(webhook, {
       method: "POST",
       mode: "no-cors",
       headers: { "Content-Type": "text/plain;charset=UTF-8" },

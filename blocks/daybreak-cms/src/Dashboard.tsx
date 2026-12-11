@@ -4,7 +4,7 @@ import type { MonthPoint } from "./analytics"
 import { byChannel, byMonth, dayText, niceScale, topPosts, totals, withCommas } from "./analytics"
 import { ENGAGEMENT_MARKS, IMPRESSION_MARKS } from "./config"
 import type { MetricName } from "./icons"
-import { MetricIcon } from "./icons"
+import { MetricIcon, NetworkIcons } from "./icons"
 import { Rolling } from "./motion"
 import type { Result } from "./posts"
 import { compact } from "./posts"
@@ -396,8 +396,9 @@ export function Dashboard({
                         <th scope="row">
                           <button type="button" className="top-link" onClick={() => onPick(post)}>
                             <span className="top-title">{post.title}</span>
+                            <NetworkIcons channels={[post.channel || post.service]} />
                           </button>
-                          <span className="top-note">{[post.channel, dayText(post.publishedAt)].filter(Boolean).join(" · ")}</span>
+                          <span className="top-note">{dayText(post.publishedAt)}</span>
                         </th>
                         <td className="is-number">{withCommas(post.impressions)}</td>
                         <td className="is-number">{post.hasEngagement ? percent(post.engagement) : "–"}</td>

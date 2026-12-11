@@ -1,7 +1,7 @@
 import { useMemo } from "react"
 import { against, resultsFor, usualFor, withCommas } from "./analytics"
 import type { MetricName } from "./icons"
-import { MetricIcon, OutIcon } from "./icons"
+import { MetricIcon, NetworkIcons, OutIcon } from "./icons"
 import { Rolling } from "./motion"
 import type { Post, Result } from "./posts"
 import { NETWORKS, networkOf, postName, whenText } from "./posts"
@@ -115,7 +115,10 @@ export function Published({
   const alone = channels.length === 1 && mine.length === 1
   const name = post ? postName(post) : (result?.title ?? "Untitled post")
   const sentAt = post?.sentAt ?? result?.publishedAt
-  const copy = post?.copy || result?.postText || mine[0]?.postText || ""
+  // The words as written here, else as the analytics hold them, else at least the post's name.
+  const copy = post?.copy || result?.postText || mine[0]?.postText || result?.title || ""
+  // No result has any words at all: the page hasn't been let in to that column yet.
+  const wordsShut = !post?.copy && results.length > 0 && results.every((entry) => !entry.postText)
   const link = post?.postUrl ?? result?.url
 
   return (
@@ -123,6 +126,7 @@ export function Published({
       <header className="published-head">
         <div className="composer-heading">
           <h1 className="composer-title published-title">{name}</h1>
+          <NetworkIcons channels={channels} size={18} />
           <span className="composer-state">Published</span>
           {onBack && (
             <button type="button" className="chip published-back" onClick={onBack}>
@@ -134,6 +138,11 @@ export function Published({
       </header>
 
       {channels.length === 0 && <p className="composer-quiet">No channel is recorded for this post.</p>}
+      {wordsShut && (
+        <p className="published-when">
+          Only this post's name can be shown. Its words are in the analytics' Post Text column, which this page can't read yet: approve access again on this page in Notion.
+        </p>
+      )}
 
       {/* One row a channel, so each channel's figures start level with its likeness. */}
       {channels.map((channel) => {

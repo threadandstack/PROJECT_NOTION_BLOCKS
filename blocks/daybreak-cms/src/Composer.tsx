@@ -5,7 +5,8 @@ import type { Post, PublishAction } from "./posts"
 import { blockers, confirmLine, fromLocalInput, isEditable, NEW_STATUS, postName, PUBLISH_ACTIONS, toLocalInput, whenText } from "./posts"
 import { PostPreview } from "./Previews"
 import type { Row } from "./rows"
-import { MEDIA_WEBHOOK_URL, prepare, sendPicture } from "./media"
+import { MEDIA_WEBHOOK } from "./config"
+import { prepare, sendPicture } from "./media"
 import { addRow, openLink } from "./rows"
 
 /**
@@ -151,7 +152,7 @@ export function Composer({
   const [pictures, setPictures] = useState<{ state: "idle" | "preparing" | "sending"; before: number }>({ state: "idle", before: 0 })
   const [over, setOver] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
-  const canAdd = MEDIA_WEBHOOK_URL !== "" && editable
+  const canAdd = MEDIA_WEBHOOK !== "" && editable
 
   const addPicture = async (file: File) => {
     if (!canAdd || pictures.state !== "idle") return
@@ -167,7 +168,7 @@ export function Composer({
       setPictures({ state: "idle", before: 0 })
       return
     }
-    const sent = await sendPicture(madeId.current as string, ready)
+    const sent = await sendPicture(MEDIA_WEBHOOK, madeId.current as string, ready)
     if (!sent.ok) {
       setPictures({ state: "idle", before: 0 })
       onNotice(sent.reason)

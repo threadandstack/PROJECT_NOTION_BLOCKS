@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { resultsFor, withCommas } from "./analytics"
 import type { MetricName } from "./icons"
-import { MetricIcon, PlusIcon } from "./icons"
+import { MetricIcon, NetworkIcons, PlusIcon } from "./icons"
 import type { Board as BoardPlan, Post, Result } from "./posts"
 import { NETWORKS, networkOf, postName, whenText } from "./posts"
 import type { Row } from "./rows"
@@ -25,7 +25,7 @@ function snippet(post: Post): string {
 
 // ── The board ────────────────────────────────────────────────────────────────
 
-type Column = { key: string; label: string; posts: readonly Post<Row>[]; empty: string; note: (post: Post<Row>) => string }
+type Column = { key: string; label: string; posts: readonly Post<Row>[]; empty: string; note: (post: Post<Row>) => string; marks?: boolean }
 
 export function Board({ board, now, quiet, onOpen }: { board: BoardPlan<Post<Row>>; now: Date; quiet: string | null; onOpen: (post: Post<Row>) => void }) {
   const columns: Column[] = [
@@ -46,7 +46,8 @@ export function Board({ board, now, quiet, onOpen }: { board: BoardPlan<Post<Row
       label: "Just published",
       posts: board.published.slice(0, 5),
       empty: "Nothing published yet.",
-      note: (post) => [whenText(post.sentAt, now), channelNote(post)].filter(Boolean).join(" · "),
+      note: (post) => whenText(post.sentAt, now),
+      marks: true,
     },
   ]
   return (
@@ -68,7 +69,10 @@ export function Board({ board, now, quiet, onOpen }: { board: BoardPlan<Post<Row
                 {column.posts.map((post) => (
                   <li key={post.id}>
                     <button type="button" className="board-card" onClick={() => onOpen(post)}>
-                      <span className="board-card-title">{postName(post)}</span>
+                      <span className="board-card-title">
+                        {postName(post)}
+                        {column.marks && <NetworkIcons channels={post.channels} />}
+                      </span>
                       {snippet(post) && <span className="board-card-words">{snippet(post)}</span>}
                       <span className="board-card-note">{column.note(post)}</span>
                     </button>
@@ -227,8 +231,8 @@ export function PublishedList({
                   <th scope="row">
                     <button type="button" className="top-link" onClick={() => onOpen(post)}>
                       <span className="top-title">{postName(post)}</span>
+                      <NetworkIcons channels={post.channels} />
                     </button>
-                    <span className="top-note">{channelNote(post)}</span>
                   </th>
                   <td className="list-when">{whenText(post.sentAt, now)}</td>
                   <td className="is-number">{found && seen ? withCommas(impressions) : "–"}</td>

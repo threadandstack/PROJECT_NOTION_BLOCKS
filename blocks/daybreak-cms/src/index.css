@@ -1451,6 +1451,36 @@
   color: var(--ink-faint);
 }
 
+/* Where a post has gone: small solid marks after its name. */
+.networks {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-soft);
+}
+
+.networks svg {
+  display: block;
+  color: inherit;
+}
+
+.top-link .networks svg {
+  color: inherit;
+}
+
+.board-card-title .networks {
+  margin-left: 8px;
+  vertical-align: -2px;
+}
+
+.published-head .networks {
+  align-self: center;
+  margin-left: 4px;
+  color: var(--ink);
+  filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.5));
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

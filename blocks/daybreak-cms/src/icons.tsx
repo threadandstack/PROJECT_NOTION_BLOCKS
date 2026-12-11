@@ -1,3 +1,5 @@
+import type { Network } from "./posts"
+import { NETWORKS, networkOf } from "./posts"
 const stroke = { fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round" } as const
 
 export function ChevronIcon({ up }: { up: boolean }) {
@@ -72,5 +74,50 @@ export function MetricIcon({ name, size = 16 }: { name: MetricName; size?: numbe
     <svg viewBox="0 0 20 20" width={size} height={size} aria-hidden="true" fill="currentColor" fillRule="evenodd" clipRule="evenodd">
       <path d={METRICS[name]} />
     </svg>
+  )
+}
+
+// ── Networks ─────────────────────────────────────────────────────────────────
+
+/**
+ * Where a post has gone, one solid mark a network, in the same manner as the
+ * figures' icons: filled, no outlines, the colour of the words beside them.
+ */
+const NETWORK_MARKS: Record<Network, { box: number; d: string }> = {
+  linkedin: {
+    box: 20,
+    d: "M4 2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM5.2 6.3a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0ZM5.4 8.6h2V15h-2ZM9 8.6h1.9v.9c.4-.6 1.1-1.1 2.1-1.1 1.6 0 2.4 1 2.4 2.8V15h-2v-3.4c0-.9-.3-1.4-1-1.4s-1.4.5-1.4 1.5V15H9Z",
+  },
+  x: { box: 20, d: "M3 3h3.7l3.6 4.9L14.5 3h2.2l-5.4 6.3L17.4 17h-3.7l-3.9-5.3L5.2 17H3l5.8-6.7Z" },
+  bluesky: {
+    box: 24,
+    d: "M12 10.8c-1.087-2.114-4.046-6.053-6.798-7.995C2.566.944 1.561 1.266.902 1.565.139 1.908 0 3.08 0 3.768c0 .69.378 5.65.624 6.479.815 2.736 3.713 3.66 6.383 3.364.136-.02.275-.039.415-.056-.138.022-.276.04-.415.056-3.912.58-7.387 2.005-2.83 7.078 5.013 5.19 6.87-1.113 7.823-4.308.953 3.195 2.05 9.271 7.733 4.308 4.267-4.308 1.172-6.498-2.74-7.078a8.741 8.741 0 0 1-.415-.056c.14.017.279.036.415.056 2.67.297 5.568-.628 6.383-3.364.246-.828.624-5.79.624-6.478 0-.69-.139-1.861-.902-2.206-.659-.298-1.664-.62-4.3 1.24C16.046 4.748 13.087 8.687 12 10.8Z",
+  },
+  threads: { box: 20, d: "M10 2a8 8 0 1 0 0 16a8 8 0 0 0 0-16ZM10 4.2a5.8 5.8 0 1 1 0 11.6a5.8 5.8 0 0 1 0-11.6ZM10 7a3 3 0 1 0 0 6a3 3 0 0 0 0-6Z" },
+  instagram: {
+    box: 20,
+    d: "M6 2h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4ZM6 3.8A2.2 2.2 0 0 0 3.8 6v8A2.2 2.2 0 0 0 6 16.2h8a2.2 2.2 0 0 0 2.2-2.2V6A2.2 2.2 0 0 0 14 3.8ZM10 6.2a3.8 3.8 0 1 0 0 7.6a3.8 3.8 0 0 0 0-7.6ZM10 8a2 2 0 1 1 0 4a2 2 0 0 1 0-4ZM14.3 4.8a.9.9 0 1 0 0 1.8a.9.9 0 0 0 0-1.8Z",
+  },
+  facebook: {
+    box: 20,
+    d: "M10 2a8 8 0 1 0 0 16a8 8 0 0 0 0-16ZM10.9 16v-5h1.7l.3-2h-2V7.8c0-.6.2-1 1-1h1.1V5.1c-.2 0-.8-.1-1.6-.1-1.6 0-2.6 1-2.6 2.7V9H7.2v2h1.6v5Z",
+  },
+  google: { box: 20, d: "M10 2a8 8 0 1 0 8 8V8.8h-8v2.6h5.1A5.4 5.4 0 1 1 13.8 6.2l1.9-1.9A8 8 0 0 0 10 2Z" },
+  other: { box: 20, d: "M10 3a7 7 0 1 0 0 14a7 7 0 0 0 0-14Z" },
+}
+
+/** One mark for each network the channels belong to, in the order given, each network once. */
+export function NetworkIcons({ channels, size = 14 }: { channels: readonly string[]; size?: number }) {
+  const networks = [...new Set(channels.map(networkOf))]
+  if (networks.length === 0) return null
+  return (
+    <span className="networks" role="img" aria-label={`Posted to ${networks.map((network) => NETWORKS[network].name).join(", ")}`}>
+      {networks.map((network) => (
+        <svg key={network} viewBox={`0 0 ${NETWORK_MARKS[network].box} ${NETWORK_MARKS[network].box}`} width={size} height={size} fill="currentColor" fillRule="evenodd" clipRule="evenodd">
+          <title>{NETWORKS[network].name}</title>
+          <path d={NETWORK_MARKS[network].d} />
+        </svg>
+      ))}
+    </span>
   )
 }
