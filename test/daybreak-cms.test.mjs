@@ -229,10 +229,15 @@ test("the page stands on its own: it imports nothing from another block", async 
   }
 })
 
-test("the page never sends a post itself: it only ever writes to Notion", async () => {
+test("the page never sends a post itself: its one request sends a picture to its own worker", async () => {
   for (const file of await readdir(blockDir)) {
     if (!/\.(ts|tsx)$/.test(file)) continue
     const source = await readFile(new URL(file, blockDir), "utf8")
+    if (file === "media.ts") {
+      assert.deepEqual(source.match(/\bfetch\([^,)]*/g), ["fetch(MEDIA_WEBHOOK_URL"], "media.ts sends anywhere but the picture webhook")
+      assert.ok(!/XMLHttpRequest|buffer\.com|https?:\/\//i.test(source), "media.ts names an address")
+      continue
+    }
     assert.ok(!/\bfetch\(|XMLHttpRequest|buffer\.com/i.test(source), `${file} reaches the network`)
   }
 })
@@ -379,4 +384,15 @@ test("the board keeps ideas, drafts and posts on hold apart, and lists every pub
   assert.deepEqual(ids(board.queued), ["sooner", "later"])
   assert.deepEqual(ids(board.failed), ["failed"])
   assert.deepEqual(ids(board.published), ["new", "old"])
+})
+
+test("a picture is drawn to fit and never enlarged, and small ones go as they are", async () => {
+  const { fitWithin, goesAsIs, SEND_LIMIT, toBase64 } = await import("../blocks/daybreak-cms/src/media.ts")
+  assert.deepEqual(fitWithin(4000, 3000, 2048), { width: 2048, height: 1536 })
+  assert.deepEqual(fitWithin(600, 1200, 800), { width: 400, height: 800 })
+  assert.deepEqual(fitWithin(640, 480, 2048), { width: 640, height: 480 })
+  assert.equal(goesAsIs("image/png", SEND_LIMIT), true)
+  assert.equal(goesAsIs("image/png", SEND_LIMIT + 1), false)
+  assert.equal(goesAsIs("image/heic", 10), false)
+  assert.equal(toBase64(new TextEncoder().encode("hello")), "aGVsbG8=")
 })

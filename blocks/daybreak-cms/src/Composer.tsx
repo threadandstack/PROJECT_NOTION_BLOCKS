@@ -1,10 +1,11 @@
 import type { NotionPagePropertyWrites } from "@notionhq/custom-blocks/pages"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { OutIcon } from "./icons"
+import { OutIcon, PlusIcon } from "./icons"
 import type { Post, PublishAction } from "./posts"
 import { blockers, confirmLine, fromLocalInput, isEditable, NEW_STATUS, postName, PUBLISH_ACTIONS, toLocalInput, whenText } from "./posts"
 import { PostPreview } from "./Previews"
 import type { Row } from "./rows"
+import { MEDIA_WEBHOOK_URL, prepare, sendPicture } from "./media"
 import { addRow, openLink } from "./rows"
 
 /**
@@ -143,7 +144,53 @@ export function Composer({
   const toggle = (channel: string) =>
     set("channels", draft.channels.includes(channel) ? draft.channels.filter((name) => name !== channel) : [...draft.channels, channel])
 
-  const hasMedia = (post?.mediaCount ?? 0) > 0
+  const mediaCount = post?.mediaCount ?? 0
+  const hasMedia = mediaCount > 0
+
+  // Pictures on their way: how many the post had when the last one was sent, so its arrival can be seen.
+  const [pictures, setPictures] = useState<{ state: "idle" | "preparing" | "sending"; before: number }>({ state: "idle", before: 0 })
+  const [over, setOver] = useState(false)
+  const picker = useRef<HTMLInputElement>(null)
+  const canAdd = MEDIA_WEBHOOK_URL !== "" && editable
+
+  const addPicture = async (file: File) => {
+    if (!canAdd || pictures.state !== "idle") return
+    setPictures({ state: "preparing", before: mediaCount })
+    const ready = await prepare(file)
+    if (!ready.ok) {
+      setPictures({ state: "idle", before: 0 })
+      onNotice(ready.reason)
+      return
+    }
+    // A picture needs a post to belong to: make it now if these are its first moments.
+    if (!madeId.current && !(await save(latest.current.draft))) {
+      setPictures({ state: "idle", before: 0 })
+      return
+    }
+    const sent = await sendPicture(madeId.current as string, ready)
+    if (!sent.ok) {
+      setPictures({ state: "idle", before: 0 })
+      onNotice(sent.reason)
+      return
+    }
+    setPictures({ state: "sending", before: mediaCount })
+  }
+
+  // The picture has arrived when the post has more than it had. Give up waiting after a while.
+  useEffect(() => {
+    if (pictures.state !== "sending") return
+    if (mediaCount > pictures.before) {
+      setPictures({ state: "idle", before: 0 })
+      return
+    }
+    const timer = setTimeout(() => {
+      setPictures({ state: "idle", before: 0 })
+      onNotice("The picture hasn't turned up. Check the post in Notion before trying again.")
+    }, 45000)
+    return () => clearTimeout(timer)
+  }, [pictures, mediaCount])
+
+  const firstImage = (files: FileList | null | undefined) => Array.from(files ?? []).find((file) => file.type.startsWith("image/"))
   const nowIso = now.toISOString()
   const check = (action: PublishAction) =>
     blockers(action, { copy: draft.copy, channels: draft.channels, publishAt: fromLocalInput(draft.publishAt), hasMedia }, nowIso)
@@ -184,7 +231,28 @@ export function Composer({
   return (
     <div className="composer">
 
-        <section className="composer-write">
+        <section
+          className={over ? "composer-write is-over" : "composer-write"}
+          onDragOver={(event) => {
+            if (!canAdd || !event.dataTransfer.types.includes("Files")) return
+            event.preventDefault()
+            setOver(true)
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(event) => {
+            setOver(false)
+            const file = firstImage(event.dataTransfer.files)
+            if (!canAdd || !file) return
+            event.preventDefault()
+            void addPicture(file)
+          }}
+          onPaste={(event) => {
+            const file = firstImage(event.clipboardData.files)
+            if (!canAdd || !file) return
+            event.preventDefault()
+            void addPicture(file)
+          }}
+        >
           <div className="composer-heading">
             <input
               className="composer-title"
@@ -225,6 +293,35 @@ export function Composer({
             disabled={!editable}
           />
 
+          {canAdd && (
+            <>
+              <span className="composer-label">Pictures</span>
+              <div className="composer-pictures">
+                <input
+                  ref={picker}
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  onChange={(event) => {
+                    const file = firstImage(event.target.files)
+                    event.target.value = ""
+                    if (file) void addPicture(file)
+                  }}
+                />
+                <button type="button" className="chip is-empty composer-add" onClick={() => picker.current?.click()} disabled={pictures.state !== "idle"}>
+                  <PlusIcon /> {pictures.state === "preparing" ? "Getting it ready…" : pictures.state === "sending" ? "Sending…" : "Add a picture"}
+                </button>
+                <span className="composer-hint" aria-live="polite">
+                  {pictures.state === "sending"
+                    ? "It appears in the preview once Notion has it."
+                    : mediaCount > 0
+                      ? `${mediaCount} on this post. Drop or paste another.`
+                      : "Or drop one here, or paste it."}
+                </span>
+              </div>
+            </>
+          )}
+
           <span className="composer-label">Channels</span>
           <div className="composer-channels" role="group" aria-label="Channels">
             {channels.length === 0 && <span className="composer-hint">No channels found in the database.</span>}
@@ -262,7 +359,7 @@ export function Composer({
                 Clear
               </button>
             )}
-            <span className="composer-hint">Only used by Schedule. {post?.mediaCount ? "" : "Pictures are added in Notion."}</span>
+            <span className="composer-hint">Only used by Schedule. {post?.mediaCount || canAdd ? "" : "Pictures are added in Notion."}</span>
           </div>
 
           {post?.note && <p className="composer-note">{post.note}</p>}

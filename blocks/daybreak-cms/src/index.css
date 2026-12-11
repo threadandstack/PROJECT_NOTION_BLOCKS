@@ -774,6 +774,29 @@
   text-shadow: var(--shadow);
 }
 
+.composer-pictures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.composer-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A picture held over the writing side: a quiet line down its edge, not a box. */
+.composer-write {
+  transition: box-shadow var(--time-quick) ease;
+}
+
+.composer-write.is-over {
+  box-shadow: -14px 0 0 -12px var(--ink);
+}
+
 .composer-quiet {
   margin: 60px auto 0;
   max-width: 260px;

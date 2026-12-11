@@ -552,6 +552,9 @@ worker.customBlock("content", {
     { action: "network.fetch", resource: "https://www.linkedin.com" },
     { action: "network.fetch", resource: "https://bsky.app" },
     { action: "network.fetch", resource: "https://x.com" },
+    // Where pictures are sent (see "Pictures for posts" below). Its origin is set
+    // in the environment as MEDIA_WEBHOOK_ORIGIN, so it stays out of this file.
+    ...(process.env.MEDIA_WEBHOOK_ORIGIN ? [{ action: "network.fetch" as const, resource: process.env.MEDIA_WEBHOOK_ORIGIN }] : []),
   ],
   dataSources: {
     posts: {
