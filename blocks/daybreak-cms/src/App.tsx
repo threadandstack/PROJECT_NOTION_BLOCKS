@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import type { StatusKind } from "./Composer"
 import { Composer } from "./Composer"
-import { POST_LIMIT, RESULT_DAYS, RESULT_LIMIT, SIBLINGS, THIS_PAGE } from "./config"
+import { PAGE_NAME, POST_LIMIT, RESULT_DAYS, RESULT_LIMIT } from "./config"
 import { OutIcon, PlusIcon } from "./icons"
 import type { Photo } from "./photos"
 import { bandAt, dayOfYear, photoFor } from "./photos"
@@ -39,37 +39,6 @@ function Backdrop({ photo }: { photo: Photo }) {
       {url && <div key={url} className="backdrop-photo" style={{ backgroundImage: `url(${url})` }} />}
       <div className="backdrop-shade" />
     </div>
-  )
-}
-
-/** Buttons to the other pages in the family: a link of the same name in the bound links database. */
-function Switcher({ onNotice }: { onNotice: (message: string) => void }) {
-  const { rows } = useRows("pages", { limit: 100 })
-  const links = SIBLINGS.flatMap(({ name, url: fixed }) => {
-    if (fixed) return [{ name, url: fixed }]
-    const row = rows.find((candidate) => String(candidate.propertiesByKey.title ?? "").trim().toLowerCase() === name.toLowerCase())
-    const url = row && typeof row.propertiesByKey.url === "string" ? row.propertiesByKey.url : ""
-    return url ? [{ name, url }] : []
-  })
-  return (
-    <nav className="switcher" aria-label="Pages">
-      {links.map((link) => (
-        <button
-          key={link.name}
-          type="button"
-          className="switch"
-          onClick={async () => {
-            const result = await openLink(link.url)
-            if (result.status === "error") onNotice(`Couldn't open ${link.name}. ${result.error.message}`)
-          }}
-        >
-          {link.name}
-        </button>
-      ))}
-      <span className="switch is-here" aria-current="page">
-        {THIS_PAGE}
-      </span>
-    </nav>
   )
 }
 
@@ -155,11 +124,11 @@ export function App() {
   const unreachable = postRows.error && posts.length === 0
 
   return (
-    <div className="daybreak content">
+    <div className={open ? "daybreak content is-writing" : "daybreak content"}>
       <Backdrop photo={photo} />
 
       <header className="top">
-        <Switcher onNotice={setNotice} />
+        <span className="page-name">{PAGE_NAME}</span>
         <button type="button" className="chip new-post" onClick={() => show("new")}>
           <PlusIcon /> New post
         </button>

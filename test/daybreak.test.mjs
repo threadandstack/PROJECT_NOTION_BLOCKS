@@ -482,19 +482,3 @@ test("a task marked done and then moved back returns to the page", async () => {
   // Just ticked: Notion still says In progress, but Done is on its way.
   assert.deepEqual(reopened(["a"], [row("a", "In progress")], new Map([["a", "Done"]])), [])
 })
-
-test("a link named after a sibling page becomes a button, and a page with no link doesn't appear", async () => {
-  const { pageLinks, PAGES } = await import("../blocks/daybreak/src/menus.ts")
-  const rows = [
-    { propertiesByKey: { title: "content ", url: "https://example.com/content" } },
-    { propertiesByKey: { title: "Weave" } },
-    { propertiesByKey: { title: "Booking", url: "https://example.com/book" } },
-  ]
-  const pages = [{ name: "Content", url: "" }, { name: "Agents", url: "https://example.com/agents" }, { name: "Weave", url: "" }]
-  // An address in the code wins; otherwise a link of the same name is used.
-  assert.deepEqual(pageLinks(rows, pages), [
-    { name: "Content", url: "https://example.com/content" },
-    { name: "Agents", url: "https://example.com/agents" },
-  ])
-  assert.deepEqual(PAGES.map((page) => page.name), ["Content", "Agents", "Weave"])
-})

@@ -1,5 +1,5 @@
 /*
- * Content: the Daybreak look, for writing and sending social posts.
+ * Daybreak CMS: writing and sending social posts, in Daybreak's look.
  *
  * The glass, type and motion below are Daybreak's, copied so this page stands
  * on its own. STYLE.md beside this block says when to use which.
@@ -270,41 +270,22 @@
   text-shadow: var(--shadow);
 }
 
-/* The switcher: the pages of the family side by side, this one lit. */
-.switcher {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--glass-line);
-  border-radius: var(--radius-chip);
-  background: var(--glass-sheet);
-  backdrop-filter: var(--blur-chip);
-  -webkit-backdrop-filter: var(--blur-chip);
-  text-shadow: none;
-}
-
-.switch {
-  padding: 6px 14px;
-  border: 0;
-  border-radius: var(--radius-chip);
-  background: none;
-  font: inherit;
+.page-name {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--ink-soft);
-  cursor: pointer;
-  transition: background var(--time-quick) ease, color var(--time-quick) ease;
 }
 
-button.switch:hover {
-  background: var(--glass-chip-hover);
-  color: var(--ink);
-}
-
-.switch.is-here {
-  background: var(--glass-chip-press);
-  color: var(--ink);
-  cursor: default;
+/*
+ * While a post is being written the desk steps aside. Glass laid over glass
+ * shows both through each other, so only one layer of it is ever on the
+ * photograph at a time.
+ */
+.is-writing .desk,
+.is-writing .top,
+.is-writing .foot {
+  visibility: hidden;
 }
 
 .new-post {
@@ -330,7 +311,7 @@ button.switch:hover {
   padding: 22px 22px 16px;
   border: 1px solid var(--glass-line);
   border-radius: var(--radius-pane);
-  background: var(--glass-pane);
+  background: rgba(20, 27, 38, 0.62);
   backdrop-filter: var(--blur-pane);
   -webkit-backdrop-filter: var(--blur-pane);
   box-shadow: var(--glass-shine), var(--lift-sheet);
@@ -495,7 +476,9 @@ button.switch:hover {
   overflow: hidden;
   border: 1px solid var(--glass-line);
   border-radius: var(--radius-pane);
-  background: var(--glass-pane);
+  /* A working surface with a lot of small text: much heavier than a pane, so it
+     reads the same whether or not the browser blurs what is behind it. */
+  background: rgba(17, 23, 33, 0.86);
   backdrop-filter: var(--blur-pane);
   -webkit-backdrop-filter: var(--blur-pane);
   box-shadow: var(--glass-shine), var(--lift-pane);
@@ -705,7 +688,7 @@ button.switch:hover {
   padding: 28px 28px 20px 22px;
   overflow-y: auto;
   border-left: 1px solid var(--glass-line);
-  background: rgba(10, 14, 20, 0.18);
+  background: rgba(8, 11, 16, 0.3);
 }
 
 .composer-looks-heading {

@@ -248,7 +248,7 @@ worker.customBlock("brightUpCallout", {
         },
         // The bridge drops formatting, so the lines and their formatting travel as JSON.
         content: {
-          name: "Daybreak-content",
+          name: "Content",
           description:
             "Set by the block: the card's lines (headings, lists, to-dos) with their formatting. Safe to hide; don't edit.",
           type: "rich_text",
@@ -515,23 +515,26 @@ worker.customBlock("daybreak", {
   },
 })
 
-// ─── Content ────────────────────────────────────────────────────────────────
+// ─── Daybreak CMS ───────────────────────────────────────────────────────────
 //
-// A custom page in the Daybreak family: the same photograph and glass, for
-// writing social posts and sending them. It stands on its own; nothing here
-// needs the Daybreak page to exist.
+// A custom page of its own for writing social posts and sending them. It
+// borrows Daybreak's look (the photograph and the glass) and nothing else:
+// no code is shared and neither page knows about the other.
+//
+// The capability key is still "content", its first name, so a page already
+// added keeps working.
 //
 // It publishes nothing itself. A post is sent by setting its Status to one of
-// the publish options (see PUBLISH_ACTIONS in blocks/content/src/posts.ts),
+// the publish options (see PUBLISH_ACTIONS in blocks/daybreak-cms/src/posts.ts),
 // which a separate publishing worker watches for. Results are only read.
 //
 // Property keys are the page's own; bind each to the column named here.
 worker.customBlock("content", {
-  name: "Content",
+  name: "Daybreak CMS",
   description: "Write social posts, see how each network will show them, send them, and see how they did.",
   icon: { type: "emoji", emoji: "✍️" },
-  slashCommand: "daybreak-content",
-  path: "./blocks/content",
+  slashCommand: "daybreak-cms",
+  path: "./blocks/daybreak-cms",
   command: "npx vite build",
   output: "dist",
   version: 1,
@@ -540,13 +543,11 @@ worker.customBlock("content", {
     { action: "page.read", resource: "data_source:posts" },
     { action: "page.update", resource: "data_source:posts" },
     { action: "page.insert", resource: "data_source:posts" },
-    // How posts did, and the links to the other pages: read only.
+    // How posts did: read only.
     { action: "page.read", resource: "data_source:results" },
-    { action: "page.read", resource: "data_source:pages" },
     // Opening a link needs its origin granted. These are where published posts
     // live, taken from the Post URL column; add an origin when a new network is
-    // connected. Notion refuses its own addresses here, so the buttons to the
-    // sibling pages cannot be granted this way.
+    // connected.
     { action: "network.fetch", resource: "https://www.linkedin.com" },
     { action: "network.fetch", resource: "https://bsky.app" },
     { action: "network.fetch", resource: "https://x.com" },
@@ -591,15 +592,6 @@ worker.customBlock("content", {
         reactions: { name: "Reactions", description: "Reactions.", type: "number" },
         comments: { name: "Comments", description: "Comments.", type: "number" },
         url: { name: "Post URL", description: "Opens the published post.", type: "url" },
-      },
-    },
-    pages: {
-      name: "Links",
-      description: "Your links database. A link named Daybreak, Agents or Weave becomes a button to that page.",
-      icon: { type: "emoji", emoji: "🔗" },
-      properties: {
-        title: { name: "Name", description: "The link's name.", type: "title" },
-        url: { name: "URL", description: "Where it goes.", type: "url" },
       },
     },
   },

@@ -1,11 +1,10 @@
-# Content
+# Daybreak CMS
 
-A custom page in the Daybreak family: the same photograph and glass, for
-writing social posts, seeing how each network will show them, sending them,
-and seeing how they did.
+A custom page for writing social posts, seeing how each network will show
+them, sending them, and seeing how they did.
 
-It stands on its own. Nothing here imports from another block, and it works
-whether or not the Daybreak page is set up.
+It is its own thing. It borrows Daybreak's look (the photograph and the
+glass) but shares no code with it, and neither page knows about the other.
 
 ## What it needs
 
@@ -18,14 +17,16 @@ whether or not the Daybreak page is set up.
   buttons just set a status nobody acts on.
 - **A results database** (optional) with impressions and an engagement rate
   per published post.
-- **Addresses for the other pages** (optional), in `src/config.ts`. A page
-  with no address there is looked for by name in a links database instead.
 
 ## What it does and doesn't do
 
 - Words are saved a moment after you stop typing. A new post is made on its
   first save, as a draft.
 - Sending takes two presses: one to choose how, one to confirm.
+- While a post is open the lists step aside, so there is only ever one sheet
+  of glass on the photograph.
+- A custom page cannot open another Notion page in its place, so there are no
+  buttons to other pages: move between them with Notion's sidebar.
 - A post can be edited until it has been handed to the publishing worker.
 - The previews are likenesses of each network's feed, drawn plainly. Character
   limits are the published ones; where a feed cuts a post off is approximate.
@@ -39,7 +40,7 @@ whether or not the Daybreak page is set up.
 | `src/posts.ts` | Statuses, network limits, what may be sent, the results summary. No React, no SDK. |
 | `src/Previews.tsx` | The network likenesses. |
 | `src/Composer.tsx` | The writing screen. |
-| `src/App.tsx` | The page: the lists, the results, the switcher. |
+| `src/App.tsx` | The page: the lists and the results. |
 | `src/rows.ts` | Every call to Notion. |
-| `src/config.ts` | The page's name, its siblings, how far back results look. |
+| `src/config.ts` | The page's name and how far back results look. |
 | `STYLE.md` | The glass, pills and motion shared with Daybreak. |

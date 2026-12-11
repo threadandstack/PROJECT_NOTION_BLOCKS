@@ -170,15 +170,6 @@
   color: var(--ink);
 }
 
-/* A button to another page of the family: always lit, so it reads as a place to go, not a list to open. */
-.menu-button.is-page {
-  flex: none;
-  margin-right: 6px;
-  border-color: var(--glass-line);
-  background: var(--glass);
-  color: var(--ink);
-}
-
 .menu-button:focus-visible,
 .menu-row:focus-visible {
   outline: 2px solid var(--ink-soft);

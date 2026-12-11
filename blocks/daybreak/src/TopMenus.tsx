@@ -2,7 +2,7 @@ import type { DataSourceQueryOptions } from "@notionhq/custom-blocks/data-source
 import { useEffect, useMemo, useRef, useState } from "react"
 import { ChevronIcon } from "./icons"
 import type { Menu } from "./menus"
-import { MENU_LIMIT, menus, pageLinks } from "./menus"
+import { MENU_LIMIT, menus } from "./menus"
 import type { Row } from "./rows"
 import { openLink, useRows } from "./rows"
 
@@ -45,28 +45,6 @@ function MenuList({ menu, onNotice, onOpen }: { menu: Menu; onNotice: (message: 
   )
 }
 
-/** Buttons to the other pages in the family, for those with a link in the Links database. */
-function Pages({ onNotice }: { onNotice: (message: string) => void }) {
-  const { rows } = useRows("links", { limit: 100 })
-  return (
-    <>
-      {pageLinks(rows).map((page) => (
-        <button
-          key={page.name}
-          type="button"
-          className="menu-button is-page"
-          onClick={async () => {
-            const result = await openLink(page.url)
-            if (result.status === "error") onNotice(`Couldn't open ${page.name}. ${result.error.message}`)
-          }}
-        >
-          {page.name}
-        </button>
-      ))}
-    </>
-  )
-}
-
 /**
  * The row of menus along the top. One is open at a time; a click anywhere
  * else, or Escape, closes it.
@@ -94,7 +72,6 @@ export function Menus({ year, onNotice, onOpen }: { year: number; onNotice: (mes
 
   return (
     <nav className="menus" ref={nav} aria-label="Shortcuts">
-      <Pages onNotice={onNotice} />
       {list.map((menu) => {
         const isOpen = open === menu.source
         return (

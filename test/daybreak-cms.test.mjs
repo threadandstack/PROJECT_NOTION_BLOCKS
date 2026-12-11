@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readdir, readFile } from "node:fs/promises"
 import test from "node:test"
-import { bandAt, PHOTOS, photoFor } from "../blocks/content/src/photos.ts"
+import { bandAt, PHOTOS, photoFor } from "../blocks/daybreak-cms/src/photos.ts"
 import {
   blockers,
   compact,
@@ -23,9 +23,9 @@ import {
   toPosts,
   toResults,
   whenText,
-} from "../blocks/content/src/posts.ts"
+} from "../blocks/daybreak-cms/src/posts.ts"
 
-const blockDir = new URL("../blocks/content/src/", import.meta.url)
+const blockDir = new URL("../blocks/daybreak-cms/src/", import.meta.url)
 const row = (id, values) => ({ id, propertiesByKey: { status: "Drafting", channels: [], ...values } })
 const NOW = "2026-12-11T12:00:00.000Z"
 const [QUEUE, SCHEDULE, , PUBLISH_NOW] = PUBLISH_ACTIONS
@@ -244,7 +244,7 @@ test("every key the page reads or writes is declared for it", async () => {
   for (const key of ["service", "publishedAt", "impressions", "engagement", "reactions", "comments", "url"]) {
     assert.match(section, new RegExp(`\\b${key}: \\{`), key)
   }
-  for (const source of ["posts", "results", "pages"]) assert.match(section, new RegExp(`data_source:${source}"`), source)
+  for (const source of ["posts", "results"]) assert.match(section, new RegExp(`data_source:${source}"`), source)
   // It may make and change posts, never archive them.
   assert.ok(!section.includes("page.archive"))
 })
