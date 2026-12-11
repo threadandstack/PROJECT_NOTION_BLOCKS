@@ -493,7 +493,9 @@
 
 .foot {
   display: flex;
-  justify-content: flex-end;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
   padding: 0 36px 16px;
   text-shadow: var(--shadow);
 }
@@ -2354,4 +2356,50 @@
 
 .bar-row:hover {
   background: rgba(245, 237, 227, 0.07);
+}
+
+/* Steps to another photograph of the same time of day, as on Daybreak. Quiet until hovered. */
+.shift {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-left: -8px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease, transform 0.4s ease;
+}
+
+.shift:hover {
+  border-color: var(--glass-line);
+  background: var(--glass);
+  color: var(--ink);
+  transform: rotate(180deg);
+}
+
+.shift.is-busy {
+  color: var(--ink);
+}
+
+.shift.is-busy svg {
+  animation: shift-turn 0.9s linear infinite;
+}
+
+@keyframes shift-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shift,
+  .shift.is-busy svg {
+    transition: none;
+    animation: none;
+  }
 }

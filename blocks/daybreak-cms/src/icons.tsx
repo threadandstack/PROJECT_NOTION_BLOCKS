@@ -125,3 +125,13 @@ export function NetworkIcons({ channels, size = 14, gutter = false }: { channels
     </span>
   )
 }
+
+/** Two arrows chasing round: step to another photograph. The one outline mark, as on Daybreak. */
+export function ShiftIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M13 6.5A5.2 5.2 0 0 0 3.6 5M3 9.5a5.2 5.2 0 0 0 9.4 1.5" />
+      <path d="M3.4 2.6V5h2.4M12.6 13.4V11h-2.4" />
+    </svg>
+  )
+}

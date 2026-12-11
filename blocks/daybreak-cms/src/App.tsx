@@ -4,7 +4,7 @@ import type { StatusKind } from "./Composer"
 import { Composer } from "./Composer"
 import { POST_LIMIT, RESULT_DAYS, RESULT_LIMIT } from "./config"
 import { Dashboard } from "./Dashboard"
-import { PlusIcon } from "./icons"
+import { PlusIcon, ShiftIcon } from "./icons"
 import { Logo } from "./Logo"
 import { prefersStill } from "./motion"
 import type { Photo } from "./photos"
@@ -37,7 +37,20 @@ function useNow(): Date {
   return now
 }
 
-function Backdrop({ photo }: { photo: Photo }) {
+/** Where the count of photographs stepped past is kept, for the day and part of day it was made in. */
+const SHIFT_KEY = "daybreak-cms:shift"
+
+function savedShift(scope: string): number {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SHIFT_KEY) ?? "null") as { scope?: string; shift?: number } | null
+    if (saved && saved.scope === scope && typeof saved.shift === "number") return saved.shift
+  } catch {
+    // Nothing kept, or nowhere to keep it: start from the day's own photograph.
+  }
+  return 0
+}
+
+function Backdrop({ photo, onShown }: { photo: Photo; onShown: () => void }) {
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
     let alive = true
@@ -45,6 +58,7 @@ function Backdrop({ photo }: { photo: Photo }) {
       .load()
       .then((module) => alive && setUrl(module.default))
       .catch(() => undefined)
+      .finally(() => alive && onShown())
     return () => {
       alive = false
     }
@@ -59,7 +73,24 @@ function Backdrop({ photo }: { photo: Photo }) {
 
 export function App() {
   const now = useNow()
-  const photo = useMemo(() => photoFor(bandAt(now.getHours()), dayOfYear(now)), [now.getHours(), now.getDate()])
+  // The photograph for this part of today, and how many the reader has stepped past it.
+  const band = bandAt(now.getHours())
+  const scope = `${dayOfYear(now)}:${band}`
+  const [shift, setShift] = useState(() => ({ scope, by: savedShift(scope) }))
+  const shiftBy = shift.scope === scope ? shift.by : 0
+  const photo = useMemo(() => photoFor(band, dayOfYear(now) + shiftBy), [band, now.getDate(), shiftBy])
+  // Until the new photograph is on screen the button turns, so a click is never met with nothing.
+  const [shifting, setShifting] = useState(false)
+  const nextPhoto = () => {
+    const by = shiftBy + 1
+    setShifting(true)
+    setShift({ scope, by })
+    try {
+      localStorage.setItem(SHIFT_KEY, JSON.stringify({ scope, shift: by }))
+    } catch {
+      // The photograph still changes; it just won't be remembered.
+    }
+  }
 
   const postRows = useRows("posts", { limit: POST_LIMIT })
   const resultRows = useRows("results", { sorts: NEWEST_FIRST, limit: RESULT_LIMIT })
@@ -158,7 +189,7 @@ export function App() {
 
   return (
     <div className="daybreak content">
-      <Backdrop photo={photo} />
+      <Backdrop photo={photo} onShown={() => setShifting(false)} />
 
       <header className="top">
         <div className="mark">
@@ -257,6 +288,9 @@ export function App() {
       )}
 
       <footer className="foot">
+        <button type="button" className={shifting ? "shift is-busy" : "shift"} onClick={nextPhoto} aria-label="Show another photograph" title="Another photograph">
+          <ShiftIcon />
+        </button>
         <span className="credit">Photograph by {photo.author}</span>
       </footer>
 
