@@ -1,0 +1,413 @@
+import type { ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import type { MonthPoint } from "./analytics"
+import { byChannel, byMonth, dayText, niceScale, topPosts, totals, withCommas } from "./analytics"
+import { ENGAGEMENT_MARKS, IMPRESSION_MARKS } from "./config"
+import { OutIcon } from "./icons"
+import type { Result } from "./posts"
+import { compact } from "./posts"
+
+/**
+ * The analytics view: the same figures as the Social Analytics Dashboard in
+ * Notion, drawn in this page's look. Each chart has one job and one colour;
+ * the numbers themselves are read from the axis, the hover card and the table
+ * beneath each chart that screen readers get.
+ */
+
+/** A reference level on a chart: where "normal" and "target" sit. */
+export type Mark = { value: number; label: string }
+
+function useWidth(): [React.RefObject<HTMLDivElement | null>, number] {
+  const ref = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    const node = ref.current
+    if (!node) return
+    const measure = () => setWidth(node.clientWidth)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+  return [ref, width]
+}
+
+const HEIGHT = 250
+const PAD = { top: 18, right: 14, bottom: 28, left: 46 }
+
+/** A top-rounded column from the baseline. */
+function columnPath(x: number, y: number, width: number, height: number): string {
+  const radius = Math.min(4, width / 2, height)
+  return `M${x},${y + height} V${y + radius} Q${x},${y} ${x + radius},${y} H${x + width - radius} Q${x + width},${y} ${x + width},${y + radius} V${y + height} Z`
+}
+
+function MonthChart({
+  title,
+  note,
+  months,
+  kind,
+  value,
+  format,
+  axis,
+  marks = [],
+  detail,
+  column,
+}: {
+  title: string
+  note: string
+  months: readonly MonthPoint[]
+  kind: "line" | "column"
+  value: (month: MonthPoint) => number | undefined
+  /** A value in full, for the hover card and the table. */
+  format: (value: number) => string
+  /** A value on the axis. */
+  axis: (value: number) => string
+  marks?: readonly Mark[]
+  /** Extra lines for the hover card. */
+  detail?: (month: MonthPoint) => ReactNode
+  /** The table's heading for the value. */
+  column: string
+}) {
+  const [frame, width] = useWidth()
+  const [hover, setHover] = useState<number | null>(null)
+
+  const values = months.map(value)
+  const top = Math.max(0, ...values.map((entry) => entry ?? 0), ...marks.map((mark) => mark.value))
+  const scale = niceScale(top)
+  const plotWidth = Math.max(0, width - PAD.left - PAD.right)
+  const plotHeight = HEIGHT - PAD.top - PAD.bottom
+  const band = months.length ? plotWidth / months.length : 0
+  const x = (index: number) => PAD.left + band * (index + 0.5)
+  const y = (entry: number) => PAD.top + plotHeight * (1 - entry / scale.max)
+  const every = band < 34 ? 2 : 1
+  const peak = values.reduce<number | null>((best, entry, index) => (entry !== undefined && entry > 0 && (best === null || entry > (values[best] ?? 0)) ? index : best), null)
+
+  // A line breaks where a month has no value, instead of dropping to zero.
+  const runs: string[] = []
+  let run: string[] = []
+  values.forEach((entry, index) => {
+    if (entry === undefined) {
+      if (run.length) runs.push(run.join(" "))
+      run = []
+    } else run.push(`${run.length ? "L" : "M"}${x(index).toFixed(1)},${y(entry).toFixed(1)}`)
+  })
+  if (run.length) runs.push(run.join(" "))
+
+  const barWidth = Math.min(24, band * 0.62)
+  const hovered = hover !== null ? months[hover] : undefined
+  const hoveredValue = hover !== null ? values[hover] : undefined
+
+  return (
+    <figure className="chart">
+      <figcaption className="chart-head">
+        <span className="chart-title">{title}</span>
+        <span className="chart-note">{note}</span>
+      </figcaption>
+      <div className="chart-frame" ref={frame} onPointerLeave={() => setHover(null)}>
+        {width > 0 && (
+          <svg width={width} height={HEIGHT} role="img" aria-label={`${title}, ${note.toLowerCase()}. The figures are in the table that follows.`}>
+            {scale.ticks.map((tick) => (
+              <g key={tick}>
+                <line className={tick === 0 ? "chart-base" : "chart-grid"} x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} />
+                <text className="chart-tick" x={PAD.left - 8} y={y(tick)} dy="0.32em" textAnchor="end">
+                  {axis(tick)}
+                </text>
+              </g>
+            ))}
+            {months.map((month, index) =>
+              index % every === (months.length - 1) % every ? (
+                <text key={month.key} className="chart-tick" x={x(index)} y={HEIGHT - 8} textAnchor="middle">
+                  {month.label}
+                </text>
+              ) : null
+            )}
+
+            {kind === "column" &&
+              values.map((entry, index) =>
+                entry ? (
+                  <path
+                    key={months[index].key}
+                    className={hover === index ? "chart-bar is-hover" : "chart-bar"}
+                    d={columnPath(x(index) - barWidth / 2, y(entry), barWidth, y(0) - y(entry))}
+                  />
+                ) : null
+              )}
+
+            {marks.map((mark) => (
+              <g key={mark.label}>
+                <line className="chart-mark" x1={PAD.left} x2={width - PAD.right} y1={y(mark.value)} y2={y(mark.value)} />
+                <text className="chart-mark-label" x={width - PAD.right} y={y(mark.value) - 5} textAnchor="end">
+                  {mark.label}
+                </text>
+              </g>
+            ))}
+
+            {hover !== null && kind === "line" && <line className="chart-cross" x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={y(0)} />}
+
+            {kind === "line" && (
+              <>
+                {runs.map((path) => (
+                  <path key={path} className="chart-line" d={path} />
+                ))}
+                {values.map((entry, index) =>
+                  entry === undefined ? null : (
+                    <circle key={months[index].key} className={hover === index ? "chart-dot is-hover" : "chart-dot"} cx={x(index)} cy={y(entry)} r={hover === index ? 5.5 : 4} />
+                  )
+                )}
+              </>
+            )}
+
+            {/* One label, on the highest month; the rest are a hover away. */}
+            {peak !== null && hover === null && (
+              <text className="chart-peak" x={x(peak)} y={y(values[peak] ?? 0) - 10} textAnchor={peak === 0 ? "start" : peak === months.length - 1 ? "end" : "middle"}>
+                {format(values[peak] ?? 0)}
+              </text>
+            )}
+
+            {months.map((month, index) => (
+              <rect
+                key={month.key}
+                className="chart-hit"
+                x={PAD.left + band * index}
+                y={PAD.top}
+                width={band}
+                height={plotHeight + PAD.bottom}
+                onPointerEnter={() => setHover(index)}
+                onPointerDown={() => setHover(index)}
+              />
+            ))}
+          </svg>
+        )}
+
+        {hovered && hover !== null && (
+          <div
+            className="chart-card"
+            style={{ left: Math.min(Math.max(x(hover), 96), Math.max(96, width - 96)) }}
+            role="status"
+          >
+            <span className="chart-card-when">
+              {hovered.name}
+              {hovered.current && " so far"}
+            </span>
+            <span className="chart-card-value">{hoveredValue === undefined ? "No figures" : format(hoveredValue)}</span>
+            {detail?.(hovered)}
+          </div>
+        )}
+      </div>
+
+      <table className="sr-only">
+        <caption>
+          {title}, {note.toLowerCase()}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Month</th>
+            <th scope="col">{column}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {months.map((month, index) => (
+            <tr key={month.key}>
+              <th scope="row">{month.name}</th>
+              <td>{values[index] === undefined ? "No figures" : format(values[index] ?? 0)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </figure>
+  )
+}
+
+function Tile({ label, value, note }: { label: string; value: string; note: string }) {
+  return (
+    <div className="tile">
+      <span className="tile-label">{label}</span>
+      <span className="tile-value">{value}</span>
+      <span className="tile-note">{note}</span>
+    </div>
+  )
+}
+
+const percent = (value: number) => `${value.toFixed(1)}%`
+
+export function Dashboard({
+  results,
+  now,
+  partial,
+  loading,
+  onBack,
+  onOpen,
+}: {
+  results: readonly Result[]
+  now: Date
+  /** True when Notion has more rows than the page was given. */
+  partial: boolean
+  loading: boolean
+  onBack: () => void
+  onOpen: (url: string) => void
+}) {
+  const monthKeyNow = `${now.getFullYear()}-${now.getMonth()}`
+  const months = useMemo(() => byMonth(results, now), [results, monthKeyNow])
+  const all = useMemo(() => totals(results), [results])
+  const channels = useMemo(() => byChannel(results), [results])
+  const best = useMemo(() => topPosts(results, now), [results, monthKeyNow])
+  const mostPosts = Math.max(1, ...channels.map((channel) => channel.posts))
+
+  return (
+    <div className="dash">
+      <header className="dash-head">
+        <h1 className="dash-title">Social analytics</h1>
+        <button type="button" className="chip" onClick={onBack}>
+          Back to writing
+        </button>
+      </header>
+
+      {results.length === 0 ? (
+        <p className="dash-quiet">{loading ? "Fetching the figures…" : "No results yet. They appear here once published posts have figures."}</p>
+      ) : (
+        <>
+          <section className="tiles" aria-label="To date">
+            <Tile label="Posts published" value={withCommas(all.posts)} note="To date" />
+            <Tile label="Impressions" value={withCommas(all.impressions)} note="To date" />
+            <Tile label="Reactions" value={withCommas(all.reactions)} note="To date" />
+            <Tile label="Engagement rate" value={all.engagement === undefined ? "–" : percent(all.engagement)} note="Average per post" />
+          </section>
+
+          <section className="dash-row">
+            <div className="panel">
+              <MonthChart
+                title="Impressions by month"
+                note="Last 12 months"
+                months={months}
+                kind="line"
+                value={(month) => month.impressions}
+                format={withCommas}
+                axis={compact}
+                marks={IMPRESSION_MARKS}
+                column="Impressions"
+                detail={(month) =>
+                  month.channels.filter((channel) => channel.impressions > 0).length > 1 ? (
+                    <span className="chart-card-rows">
+                      {month.channels
+                        .filter((channel) => channel.impressions > 0)
+                        .slice(0, 4)
+                        .map((channel) => (
+                        <span key={channel.name} className="chart-card-row">
+                          <span>{channel.name}</span>
+                          <span>{withCommas(channel.impressions)}</span>
+                        </span>
+                      ))}
+                    </span>
+                  ) : null
+                }
+              />
+            </div>
+            <div className="panel">
+              <MonthChart
+                title="Engagement rate by month"
+                note="Last 12 months"
+                months={months}
+                kind="line"
+                value={(month) => month.engagement}
+                format={percent}
+                axis={(value) => `${value}%`}
+                marks={ENGAGEMENT_MARKS}
+                column="Average engagement rate"
+                detail={(month) => <span className="chart-card-sub">{month.posts === 1 ? "1 post" : `${month.posts} posts`}</span>}
+              />
+            </div>
+          </section>
+
+          <section className="dash-row">
+            <div className="panel">
+              <MonthChart
+                title="Posts per month"
+                note="Last 12 months"
+                months={months}
+                kind="column"
+                value={(month) => month.posts}
+                format={(value) => (value === 1 ? "1 post" : `${withCommas(value)} posts`)}
+                axis={String}
+                column="Posts"
+              />
+            </div>
+            <div className="panel">
+              <figure className="chart">
+                <figcaption className="chart-head">
+                  <span className="chart-title">Posts by channel</span>
+                  <span className="chart-note">To date</span>
+                </figcaption>
+                <ul className="bars">
+                  {channels.map((channel) => (
+                    <li key={channel.name} className="bar-row">
+                      <span className="bar-name">{channel.name}</span>
+                      <span className="bar-track" aria-hidden="true">
+                        <span className="bar-fill" style={{ width: `${(channel.posts / mostPosts) * 100}%` }} />
+                      </span>
+                      <span className="bar-value">{withCommas(channel.posts)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </figure>
+            </div>
+          </section>
+
+          <section className="panel">
+            <div className="chart-head">
+              <span className="chart-title">Top posts</span>
+              <span className="chart-note">Last 12 months, by impressions</span>
+            </div>
+            {best.length === 0 ? (
+              <p className="dash-quiet">No posts with impressions in the last 12 months.</p>
+            ) : (
+              <div className="top-scroll">
+                <table className="posts-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Post</th>
+                      <th scope="col" className="is-number">
+                        Impressions
+                      </th>
+                      <th scope="col" className="is-number">
+                        Engagement
+                      </th>
+                      <th scope="col" className="is-number">
+                        Reactions
+                      </th>
+                      <th scope="col" className="is-number">
+                        Comments
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {best.map((post) => (
+                      <tr key={post.id}>
+                        <th scope="row">
+                          {post.url ? (
+                            <button type="button" className="top-link" onClick={() => post.url && onOpen(post.url)}>
+                              <span className="top-title">{post.title}</span>
+                              <OutIcon />
+                            </button>
+                          ) : (
+                            <span className="top-title">{post.title}</span>
+                          )}
+                          <span className="top-note">{[post.channel, dayText(post.publishedAt)].filter(Boolean).join(" · ")}</span>
+                        </th>
+                        <td className="is-number">{withCommas(post.impressions)}</td>
+                        <td className="is-number">{post.hasEngagement ? percent(post.engagement) : "–"}</td>
+                        <td className="is-number">{withCommas(post.reactions)}</td>
+                        <td className="is-number">{withCommas(post.comments)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {partial && <p className="dash-foot">Notion holds more posts than this page can read at once, so the oldest are left out of these figures.</p>}
+        </>
+      )}
+    </div>
+  )
+}

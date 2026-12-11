@@ -295,9 +295,15 @@ export type Result = {
   id: string
   title: string
   service: string
+  /** The account it went out on. */
+  channel: string
+  /** Buffer's word for where the post is: "sent" once it is out. */
+  status: string
   publishedAt?: string
   impressions: number
+  /** 0 when there is no rate; hasEngagement says which. */
   engagement: number
+  hasEngagement: boolean
   reactions: number
   comments: number
   url?: string
@@ -312,9 +318,12 @@ export function toResults(rows: readonly PostRow[]): Result[] {
       id: row.id,
       title: text(p.title).trim() || "Untitled post",
       service: text(p.service),
+      channel: text(p.channel),
+      status: text(p.status),
       publishedAt: text(p.publishedAt) || undefined,
       impressions: number(p.impressions),
       engagement: number(p.engagement),
+      hasEngagement: typeof p.engagement === "number" && Number.isFinite(p.engagement),
       reactions: number(p.reactions),
       comments: number(p.comments),
       url: text(p.url) || undefined,

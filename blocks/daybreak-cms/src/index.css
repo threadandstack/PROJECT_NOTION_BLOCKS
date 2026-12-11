@@ -425,11 +425,6 @@
   color: var(--ink-faint);
 }
 
-.menu-list.is-right {
-  right: 0;
-  left: auto;
-}
-
 .menu-row:disabled {
   cursor: default;
 }
@@ -438,30 +433,6 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-.menu-best {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 0 0 4px;
-  padding: 8px 10px 10px;
-  border-bottom: 1px solid var(--glass-line);
-  font-size: 14px;
-  color: var(--ink);
-}
-
-.menu-best-label {
-  flex: none;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--ink-faint);
-}
-
-.menu-best .menu-row-note {
-  margin-left: auto;
 }
 
 /* ── How the month went, where Daybreak keeps the weather ─────────────────── */
@@ -1027,6 +998,466 @@
   font-weight: 500;
   color: var(--ember);
   text-shadow: var(--shadow);
+}
+
+/* ── The analytics view ───────────────────────────────────────────────────── */
+
+.surface[hidden] {
+  display: none;
+}
+
+.dash-surface {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 237, 227, 0.25) transparent;
+}
+
+/*
+ * Chart colours by the job they do. One series a chart, so one hue; words and
+ * numbers stay in the page's inks. The hue is checked against the panel's own
+ * dark surface (contrast and lightness band), not picked by eye.
+ */
+.dash {
+  --series: #4a98ee;
+  --series-strong: #76b2f4;
+  --plot-surface: #161d28;
+  --grid: rgba(245, 237, 227, 0.1);
+  --axis: rgba(245, 237, 227, 0.26);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(1320px, 100%);
+  margin: 0 auto;
+  padding: 26px 36px 18px;
+}
+
+.dash-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  text-shadow: var(--shadow);
+}
+
+.dash-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.dash .chip {
+  background: rgba(17, 23, 33, 0.5);
+  backdrop-filter: var(--blur-chip);
+  -webkit-backdrop-filter: var(--blur-chip);
+  text-shadow: none;
+}
+
+.dash .chip:hover {
+  background: rgba(17, 23, 33, 0.68);
+}
+
+.dash-quiet {
+  margin: 40px 0;
+  font-size: 14px;
+  text-align: center;
+  color: var(--ink-soft);
+  text-shadow: var(--shadow);
+}
+
+.dash-foot {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+  text-shadow: var(--shadow);
+}
+
+/* Every figure sits on one pane of glass, heavy enough to read numbers on. */
+.panel,
+.tile {
+  min-width: 0;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-sheet);
+  background: rgba(20, 27, 38, 0.7);
+  backdrop-filter: var(--blur-sheet);
+  -webkit-backdrop-filter: var(--blur-sheet);
+  box-shadow: var(--glass-shine), var(--lift-sheet);
+}
+
+.panel {
+  padding: 18px 20px 14px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px 14px;
+}
+
+.tile-label {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.tile-value {
+  margin-top: 6px;
+  font-family: var(--font-serif);
+  font-size: 48px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tile-note {
+  margin-top: 6px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink-faint);
+}
+
+.dash-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.chart {
+  margin: 0;
+}
+
+.chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.chart-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.chart-note {
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.chart-frame {
+  position: relative;
+  height: 250px;
+}
+
+.chart-frame svg {
+  display: block;
+  overflow: visible;
+}
+
+.chart-grid {
+  stroke: var(--grid);
+  stroke-width: 1;
+}
+
+.chart-base {
+  stroke: var(--axis);
+  stroke-width: 1;
+}
+
+.chart-tick {
+  fill: var(--ink-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--series);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* A ring in the panel's own colour keeps a dot clear of the line under it. */
+.chart-dot {
+  fill: var(--series);
+  stroke: var(--plot-surface);
+  stroke-width: 2;
+  transition: r var(--time-quick) ease;
+}
+
+.chart-dot.is-hover,
+.chart-bar.is-hover {
+  fill: var(--series-strong);
+}
+
+.chart-bar {
+  fill: var(--series);
+}
+
+.chart-mark {
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  opacity: 0.6;
+}
+
+/* The outline in the panel's colour keeps the words readable where the line crosses them. */
+.chart-mark-label {
+  fill: var(--ink-soft);
+  font-size: 11px;
+  paint-order: stroke;
+  stroke: var(--plot-surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.chart-cross {
+  stroke: var(--axis);
+  stroke-width: 1;
+}
+
+.chart-peak {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--plot-surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.chart-hit {
+  fill: transparent;
+}
+
+/* The hover card is solid, not glass: it lies on a pane that already is. */
+.chart-card {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 150px;
+  max-width: 260px;
+  padding: 9px 12px;
+  border: 1px solid var(--glass-line);
+  border-radius: 10px;
+  background: #0f141c;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.chart-card-when,
+.chart-card-sub {
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+
+.chart-card-value {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-card-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 5px;
+  padding-top: 6px;
+  border-top: 1px solid var(--glass-line);
+}
+
+.chart-card-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 11px;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-card-row span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  min-height: 250px;
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 15em) minmax(40px, 1fr) 3.2em;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.bar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
+.bar-track {
+  display: block;
+  height: 12px;
+}
+
+.bar-fill {
+  display: block;
+  min-width: 3px;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--series);
+}
+
+.bar-value {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.top-scroll {
+  overflow-x: auto;
+}
+
+.posts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.posts-table th,
+.posts-table td {
+  padding: 9px 10px;
+  border-top: 1px solid var(--grid);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+
+.posts-table thead th {
+  padding-top: 2px;
+  border-top: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+.posts-table th:first-child {
+  padding-left: 0;
+}
+
+.posts-table .is-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.top-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.top-link:hover .top-title {
+  text-decoration: underline;
+}
+
+.top-link svg {
+  flex: none;
+  color: var(--ink-faint);
+}
+
+.top-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.top-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .dash {
+    padding: 18px 20px 8px;
+  }
+
+  .dash-title {
+    font-size: 30px;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .tile-value {
+    font-size: 34px;
+  }
+
+  .dash-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bar-row {
+    grid-template-columns: minmax(0, 9em) minmax(30px, 1fr) 3em;
+  }
 }
 
 /* ── Keyboard, motion, small frames ───────────────────────────────────────── */

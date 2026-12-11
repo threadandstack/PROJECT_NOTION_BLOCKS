@@ -24,6 +24,42 @@
         }
       ]
     },
+    "channel": {
+      "name": "Channel",
+      "type": "select",
+      "options": [
+        {
+          "id": "Personal Linkedin (ada)",
+          "name": "Personal Linkedin (ada)"
+        },
+        {
+          "id": "Personal X (ada_on_x)",
+          "name": "Personal X (ada_on_x)"
+        },
+        {
+          "id": "Company Linkedin (analytical-engines)",
+          "name": "Company Linkedin (analytical-engines)"
+        },
+        {
+          "id": "Company Bluesky (@engines)",
+          "name": "Company Bluesky (@engines)"
+        }
+      ]
+    },
+    "status": {
+      "name": "Status",
+      "type": "select",
+      "options": [
+        {
+          "id": "sent",
+          "name": "sent"
+        },
+        {
+          "id": "draft",
+          "name": "draft"
+        }
+      ]
+    },
     "publishedAt": {
       "name": "Published At",
       "type": "date"
@@ -52,42 +88,723 @@
   "rows": [
     {
       "id": "content-cr-1",
-      "title": "A small tool we made",
+      "title": "Naming things",
       "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
       "publishedAt": {
-        "start": "2026-12-05T10:00:00.000Z"
+        "start": "2026-01-06T14:00:00.000Z"
       },
-      "impressions": 1840,
-      "engagement": 4.2,
-      "reactions": 41,
-      "comments": 6,
-      "url": "https://example.com/post/5"
+      "impressions": 2997,
+      "engagement": 3.66,
+      "reactions": 69,
+      "comments": 7,
+      "url": "https://example.com/post/1"
     },
     {
       "id": "content-cr-2",
-      "title": "Three things a changelog taught us",
+      "title": "A small tool we made",
       "service": "linkedin",
+      "channel": "Company Linkedin (analytical-engines)",
+      "status": "sent",
       "publishedAt": {
-        "start": "2026-12-01T09:00:00.000Z"
+        "start": "2026-01-18T15:00:00.000Z"
       },
-      "impressions": 3120,
-      "engagement": 5.8,
-      "reactions": 88,
-      "comments": 14,
-      "url": "https://example.com/post/4"
+      "impressions": 106,
+      "engagement": 2.21,
+      "reactions": 5,
+      "comments": 6,
+      "url": "https://example.com/post/2"
     },
     {
       "id": "content-cr-3",
-      "title": "Naming things",
-      "service": "twitter",
+      "title": "Notes from a slow week",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
       "publishedAt": {
-        "start": "2026-11-24T16:00:00.000Z"
+        "start": "2026-01-13T16:00:00.000Z"
       },
-      "impressions": 640,
-      "engagement": 2.1,
-      "reactions": 9,
-      "comments": 1,
+      "impressions": 932,
+      "engagement": 5.04,
+      "reactions": 21,
+      "comments": 5,
       "url": "https://example.com/post/3"
+    },
+    {
+      "id": "content-cr-4",
+      "title": "What a good brief looks like",
+      "service": "bluesky",
+      "channel": "Company Bluesky (@engines)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-02-18T13:00:00.000Z"
+      },
+      "impressions": null,
+      "engagement": null,
+      "reactions": 6,
+      "comments": 8,
+      "url": "https://example.com/post/4"
+    },
+    {
+      "id": "content-cr-5",
+      "title": "Three things a changelog taught us",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-02-09T10:00:00.000Z"
+      },
+      "impressions": 3127,
+      "engagement": 2.49,
+      "reactions": 72,
+      "comments": 3,
+      "url": "https://example.com/post/5"
+    },
+    {
+      "id": "content-cr-6",
+      "title": "On finishing",
+      "service": "linkedin",
+      "channel": "Company Linkedin (analytical-engines)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-02-24T09:00:00.000Z"
+      },
+      "impressions": 112,
+      "engagement": 2.37,
+      "reactions": 6,
+      "comments": 5,
+      "url": "https://example.com/post/6"
+    },
+    {
+      "id": "content-cr-7",
+      "title": "The checklist we stopped using",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-02-02T11:00:00.000Z"
+      },
+      "impressions": 2178,
+      "engagement": 2.72,
+      "reactions": 52,
+      "comments": 8,
+      "url": "https://example.com/post/7"
+    },
+    {
+      "id": "content-cr-8",
+      "title": "A question we ask every client",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-03-08T11:00:00.000Z"
+      },
+      "impressions": 1204,
+      "engagement": 3.12,
+      "reactions": 29,
+      "comments": 5,
+      "url": "https://example.com/post/8"
+    },
+    {
+      "id": "content-cr-9",
+      "title": "Shipping on a Friday",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-03-13T15:00:00.000Z"
+      },
+      "impressions": 2503,
+      "engagement": 4.18,
+      "reactions": 59,
+      "comments": 5,
+      "url": "https://example.com/post/9"
+    },
+    {
+      "id": "content-cr-10",
+      "title": "What we got wrong about estimates",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-04-11T14:00:00.000Z"
+      },
+      "impressions": 6426,
+      "engagement": 2.26,
+      "reactions": 146,
+      "comments": 3,
+      "url": "https://example.com/post/10"
+    },
+    {
+      "id": "content-cr-11",
+      "title": "Small defaults, big effects",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-04-24T09:00:00.000Z"
+      },
+      "impressions": 3400,
+      "engagement": 5.1,
+      "reactions": 76,
+      "comments": 4,
+      "url": "https://example.com/post/11"
+    },
+    {
+      "id": "content-cr-12",
+      "title": "Why we keep a changelog",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-04-06T14:00:00.000Z"
+      },
+      "impressions": 1298,
+      "engagement": 1.72,
+      "reactions": 32,
+      "comments": 5,
+      "url": "https://example.com/post/12"
+    },
+    {
+      "id": "content-cr-13",
+      "title": "Naming things (13)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-04-25T16:00:00.000Z"
+      },
+      "impressions": 7939,
+      "engagement": 5.54,
+      "reactions": 181,
+      "comments": 2,
+      "url": "https://example.com/post/13"
+    },
+    {
+      "id": "content-cr-14",
+      "title": "A small tool we made (14)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-04-01T13:00:00.000Z"
+      },
+      "impressions": 770,
+      "engagement": 2.16,
+      "reactions": 22,
+      "comments": 4,
+      "url": "https://example.com/post/14"
+    },
+    {
+      "id": "content-cr-15",
+      "title": "Notes from a slow week (15)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-04-07T11:00:00.000Z"
+      },
+      "impressions": 2490,
+      "engagement": 5.47,
+      "reactions": 56,
+      "comments": 4,
+      "url": "https://example.com/post/15"
+    },
+    {
+      "id": "content-cr-16",
+      "title": "What a good brief looks like (16)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-05-25T09:00:00.000Z"
+      },
+      "impressions": 5834,
+      "engagement": 5.5,
+      "reactions": 131,
+      "comments": 9,
+      "url": "https://example.com/post/16"
+    },
+    {
+      "id": "content-cr-17",
+      "title": "Three things a changelog taught us (17)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-05-07T10:00:00.000Z"
+      },
+      "impressions": 2228,
+      "engagement": 3.82,
+      "reactions": 50,
+      "comments": 7,
+      "url": "https://example.com/post/17"
+    },
+    {
+      "id": "content-cr-18",
+      "title": "On finishing (18)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-05-01T09:00:00.000Z"
+      },
+      "impressions": 3802,
+      "engagement": 5.6,
+      "reactions": 85,
+      "comments": 6,
+      "url": "https://example.com/post/18"
+    },
+    {
+      "id": "content-cr-19",
+      "title": "The checklist we stopped using (19)",
+      "service": "twitter",
+      "channel": "Personal X (ada_on_x)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-05-24T16:00:00.000Z"
+      },
+      "impressions": 134,
+      "engagement": 5.77,
+      "reactions": 8,
+      "comments": 4,
+      "url": "https://example.com/post/19"
+    },
+    {
+      "id": "content-cr-20",
+      "title": "A question we ask every client (20)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-05-11T10:00:00.000Z"
+      },
+      "impressions": 6378,
+      "engagement": 3.02,
+      "reactions": 147,
+      "comments": 5,
+      "url": "https://example.com/post/20"
+    },
+    {
+      "id": "content-cr-21",
+      "title": "Shipping on a Friday (21)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-05-10T14:00:00.000Z"
+      },
+      "impressions": 4711,
+      "engagement": 3.11,
+      "reactions": 106,
+      "comments": 3,
+      "url": "https://example.com/post/21"
+    },
+    {
+      "id": "content-cr-22",
+      "title": "What we got wrong about estimates (22)",
+      "service": "bluesky",
+      "channel": "Company Bluesky (@engines)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-05-18T15:00:00.000Z"
+      },
+      "impressions": null,
+      "engagement": null,
+      "reactions": 6,
+      "comments": 2,
+      "url": "https://example.com/post/22"
+    },
+    {
+      "id": "content-cr-23",
+      "title": "Small defaults, big effects (23)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-06-16T15:00:00.000Z"
+      },
+      "impressions": 1206,
+      "engagement": 5.73,
+      "reactions": 30,
+      "comments": 2,
+      "url": "https://example.com/post/23"
+    },
+    {
+      "id": "content-cr-24",
+      "title": "Why we keep a changelog (24)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-06-15T13:00:00.000Z"
+      },
+      "impressions": 1591,
+      "engagement": 3.53,
+      "reactions": 40,
+      "comments": 3,
+      "url": "https://example.com/post/24"
+    },
+    {
+      "id": "content-cr-25",
+      "title": "Naming things (25)",
+      "service": "twitter",
+      "channel": "Personal X (ada_on_x)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-06-15T10:00:00.000Z"
+      },
+      "impressions": 52,
+      "engagement": 4.61,
+      "reactions": 3,
+      "comments": 2,
+      "url": "https://example.com/post/25"
+    },
+    {
+      "id": "content-cr-26",
+      "title": "A small tool we made (26)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-06-21T15:00:00.000Z"
+      },
+      "impressions": 891,
+      "engagement": 5.58,
+      "reactions": 25,
+      "comments": 6,
+      "url": "https://example.com/post/26"
+    },
+    {
+      "id": "content-cr-27",
+      "title": "Notes from a slow week (27)",
+      "service": "twitter",
+      "channel": "Personal X (ada_on_x)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-06-17T14:00:00.000Z"
+      },
+      "impressions": 117,
+      "engagement": 5.49,
+      "reactions": 3,
+      "comments": 1,
+      "url": "https://example.com/post/27"
+    },
+    {
+      "id": "content-cr-28",
+      "title": "What a good brief looks like (28)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-07-01T13:00:00.000Z"
+      },
+      "impressions": 683,
+      "engagement": 5.73,
+      "reactions": 16,
+      "comments": 1,
+      "url": "https://example.com/post/28"
+    },
+    {
+      "id": "content-cr-29",
+      "title": "Three things a changelog taught us (29)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-07-13T16:00:00.000Z"
+      },
+      "impressions": 2078,
+      "engagement": 3.11,
+      "reactions": 50,
+      "comments": 7,
+      "url": "https://example.com/post/29"
+    },
+    {
+      "id": "content-cr-30",
+      "title": "On finishing (30)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-07-07T15:00:00.000Z"
+      },
+      "impressions": 829,
+      "engagement": 5.87,
+      "reactions": 19,
+      "comments": 8,
+      "url": "https://example.com/post/30"
+    },
+    {
+      "id": "content-cr-31",
+      "title": "The checklist we stopped using (31)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-07-17T10:00:00.000Z"
+      },
+      "impressions": 831,
+      "engagement": 1.39,
+      "reactions": 20,
+      "comments": 6,
+      "url": "https://example.com/post/31"
+    },
+    {
+      "id": "content-cr-32",
+      "title": "A question we ask every client (32)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-08-03T12:00:00.000Z"
+      },
+      "impressions": 4899,
+      "engagement": 2.57,
+      "reactions": 109,
+      "comments": 0,
+      "url": "https://example.com/post/32"
+    },
+    {
+      "id": "content-cr-33",
+      "title": "Shipping on a Friday (33)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-08-25T15:00:00.000Z"
+      },
+      "impressions": 793,
+      "engagement": 4.82,
+      "reactions": 20,
+      "comments": 8,
+      "url": "https://example.com/post/33"
+    },
+    {
+      "id": "content-cr-34",
+      "title": "What we got wrong about estimates (34)",
+      "service": "bluesky",
+      "channel": "Company Bluesky (@engines)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-08-18T13:00:00.000Z"
+      },
+      "impressions": null,
+      "engagement": null,
+      "reactions": 3,
+      "comments": 4,
+      "url": "https://example.com/post/34"
+    },
+    {
+      "id": "content-cr-35",
+      "title": "Small defaults, big effects (35)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-08-20T14:00:00.000Z"
+      },
+      "impressions": 3127,
+      "engagement": 4.16,
+      "reactions": 74,
+      "comments": 8,
+      "url": "https://example.com/post/35"
+    },
+    {
+      "id": "content-cr-36",
+      "title": "Why we keep a changelog (36)",
+      "service": "bluesky",
+      "channel": "Company Bluesky (@engines)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-08-12T12:00:00.000Z"
+      },
+      "impressions": null,
+      "engagement": null,
+      "reactions": 7,
+      "comments": 9,
+      "url": "https://example.com/post/36"
+    },
+    {
+      "id": "content-cr-37",
+      "title": "Naming things (37)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-08-24T14:00:00.000Z"
+      },
+      "impressions": 844,
+      "engagement": 4.69,
+      "reactions": 24,
+      "comments": 7,
+      "url": "https://example.com/post/37"
+    },
+    {
+      "id": "content-cr-38",
+      "title": "A small tool we made (38)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-09-03T16:00:00.000Z"
+      },
+      "impressions": 2312,
+      "engagement": 5,
+      "reactions": 55,
+      "comments": 6,
+      "url": "https://example.com/post/38"
+    },
+    {
+      "id": "content-cr-39",
+      "title": "Notes from a slow week (39)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-10-16T15:00:00.000Z"
+      },
+      "impressions": 4077,
+      "engagement": 2.35,
+      "reactions": 95,
+      "comments": 4,
+      "url": "https://example.com/post/39"
+    },
+    {
+      "id": "content-cr-40",
+      "title": "What a good brief looks like (40)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-10-07T16:00:00.000Z"
+      },
+      "impressions": 1594,
+      "engagement": 5.11,
+      "reactions": 37,
+      "comments": 6,
+      "url": "https://example.com/post/40"
+    },
+    {
+      "id": "content-cr-41",
+      "title": "Three things a changelog taught us (41)",
+      "service": "twitter",
+      "channel": "Personal X (ada_on_x)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-10-25T09:00:00.000Z"
+      },
+      "impressions": 53,
+      "engagement": 1.66,
+      "reactions": 4,
+      "comments": 0,
+      "url": "https://example.com/post/41"
+    },
+    {
+      "id": "content-cr-42",
+      "title": "On finishing (42)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-11-06T16:00:00.000Z"
+      },
+      "impressions": 1998,
+      "engagement": 4.5,
+      "reactions": 45,
+      "comments": 1,
+      "url": "https://example.com/post/42"
+    },
+    {
+      "id": "content-cr-43",
+      "title": "The checklist we stopped using (43)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-11-16T15:00:00.000Z"
+      },
+      "impressions": 716,
+      "engagement": 1.64,
+      "reactions": 18,
+      "comments": 6,
+      "url": "https://example.com/post/43"
+    },
+    {
+      "id": "content-cr-44",
+      "title": "A question we ask every client (44)",
+      "service": "linkedin",
+      "channel": "Company Linkedin (analytical-engines)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-11-21T14:00:00.000Z"
+      },
+      "impressions": 92,
+      "engagement": 4.67,
+      "reactions": 6,
+      "comments": 1,
+      "url": "https://example.com/post/44"
+    },
+    {
+      "id": "content-cr-45",
+      "title": "Shipping on a Friday (45)",
+      "service": "linkedin",
+      "channel": "Personal Linkedin (ada)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-11-16T11:00:00.000Z"
+      },
+      "impressions": 1841,
+      "engagement": 2.12,
+      "reactions": 45,
+      "comments": 6,
+      "url": "https://example.com/post/45"
+    },
+    {
+      "id": "content-cr-46",
+      "title": "What we got wrong about estimates (46)",
+      "service": "twitter",
+      "channel": "Personal X (ada_on_x)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-11-02T14:00:00.000Z"
+      },
+      "impressions": 137,
+      "engagement": 3.03,
+      "reactions": 8,
+      "comments": 6,
+      "url": "https://example.com/post/46"
+    },
+    {
+      "id": "content-cr-47",
+      "title": "Small defaults, big effects (47)",
+      "service": "twitter",
+      "channel": "Personal X (ada_on_x)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-12-06T15:00:00.000Z"
+      },
+      "impressions": 139,
+      "engagement": 3.12,
+      "reactions": 8,
+      "comments": 7,
+      "url": "https://example.com/post/47"
+    },
+    {
+      "id": "content-cr-48",
+      "title": "Why we keep a changelog (48)",
+      "service": "bluesky",
+      "channel": "Company Bluesky (@engines)",
+      "status": "sent",
+      "publishedAt": {
+        "start": "2026-12-09T10:00:00.000Z"
+      },
+      "impressions": null,
+      "engagement": null,
+      "reactions": 5,
+      "comments": 1,
+      "url": "https://example.com/post/48"
     }
   ]
 }

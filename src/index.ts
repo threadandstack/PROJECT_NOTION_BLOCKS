@@ -586,6 +586,8 @@ worker.customBlock("content", {
       properties: {
         title: { name: "Post", description: "The post.", type: "title" },
         service: { name: "Service", description: "The network.", type: "select" },
+        channel: { name: "Channel", description: "The account it went out on. Splits the analytics by channel.", type: "select" },
+        status: { name: "Status", description: "Only posts marked sent are counted.", type: "select" },
         publishedAt: { name: "Published At", description: "Orders the list, newest first.", type: "date" },
         impressions: { name: "Impressions", description: "How many times it was seen.", type: "number" },
         engagement: { name: "Engagement Rate %", description: "Averaged across the period.", type: "number" },

@@ -26,8 +26,12 @@ glass) but shares no code with it, and neither page knows about the other.
 - The whole page is the writing surface: the words on the left, the
   likenesses on the right, nothing in a window. It opens on a blank post.
 - The post lists are menus along the top, as on Daybreak. Where Daybreak has
-  the weather, this has the last 30 days of results; press it for the posts
-  behind the numbers.
+  the weather, this has the last 30 days of results; press it for the
+  analytics.
+- The analytics view fills the page in place of the writing surface: totals
+  to date, impressions, engagement and posts by month for the last 12 months,
+  posts by channel, and the most seen posts. The dashed levels on the charts
+  are set in `src/config.ts`.
 - A custom page cannot open another Notion page in its place, so there are no
   buttons to other pages: move between them with Notion's sidebar.
 - A post can be edited until it has been handed to the publishing worker.
@@ -43,6 +47,8 @@ glass) but shares no code with it, and neither page knows about the other.
 | `src/posts.ts` | Statuses, network limits, what may be sent, the results summary. No React, no SDK. |
 | `src/Previews.tsx` | The network likenesses. |
 | `src/Composer.tsx` | The writing surface. |
+| `src/Dashboard.tsx` | The analytics view and its charts. |
+| `src/analytics.ts` | The sums behind the analytics, with no SDK in them. |
 | `src/App.tsx` | The page: the logo, the menus and the results. |
 | `src/Logo.tsx` | The logo at the top left. Swap it for your own. |
 | `src/rows.ts` | Every call to Notion. |

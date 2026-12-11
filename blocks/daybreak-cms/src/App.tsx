@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import type { StatusKind } from "./Composer"
 import { Composer } from "./Composer"
 import { POST_LIMIT, RESULT_DAYS, RESULT_LIMIT } from "./config"
-import { ChevronIcon, OutIcon, PlusIcon } from "./icons"
+import { Dashboard } from "./Dashboard"
+import { ChevronIcon, PlusIcon } from "./icons"
 import { Logo } from "./Logo"
 import type { Photo } from "./photos"
 import { bandAt, dayOfYear, photoFor } from "./photos"
@@ -94,7 +95,6 @@ export function App() {
   const desk = useMemo(() => planDesk(posts), [posts])
   const results = useMemo(() => toResults(resultRows.rows), [resultRows.rows])
   const summary = useMemo(() => summarise(results, now, RESULT_DAYS), [results, now])
-  const recent = results.filter((result) => result.publishedAt).slice(0, 6)
 
   const channels = useMemo(() => {
     const schema = schemas.channels as { options?: readonly { name?: string }[] } | undefined
@@ -110,10 +110,13 @@ export function App() {
   const [open, setOpen] = useState<string>("new")
   // Counts each change of post, so a new post keeps its surface when it gains an id.
   const [session, setSession] = useState(0)
+  // What fills the page: the writing surface, or the analytics.
+  const [view, setView] = useState<"write" | "analytics">("write")
   const show = (id: string) => {
     setSession((count) => count + 1)
     setOpen(id)
     setMenu(null)
+    setView("write")
   }
   const openPost = open !== "new" ? posts.find((post) => post.id === open) : undefined
 
@@ -191,15 +194,18 @@ export function App() {
           </Menu>
         </nav>
 
-        {/* Where Daybreak has the weather: how the last month went. Press it for the posts behind the numbers. */}
+        {/* Where Daybreak has the weather: how the last month went. Press it for the full analytics. */}
         {summary.posts > 0 && (
           <div className="menu figures-menu">
             <button
               type="button"
-              className={menu === "results" ? "figures is-open" : "figures"}
-              aria-expanded={menu === "results"}
-              aria-label={`The last ${RESULT_DAYS} days`}
-              onClick={() => toggle("results")}
+              className={view === "analytics" ? "figures is-open" : "figures"}
+              aria-pressed={view === "analytics"}
+              aria-label={`The last ${RESULT_DAYS} days. Opens the analytics.`}
+              onClick={() => {
+                setMenu(null)
+                setView((current) => (current === "analytics" ? "write" : "analytics"))
+              }}
             >
               <span className="figures-row">
                 <span className="figure">
@@ -217,34 +223,11 @@ export function App() {
               </span>
               <span className="figures-period">Last {RESULT_DAYS} days</span>
             </button>
-            {menu === "results" && (
-              <div className="menu-list is-right">
-                {summary.best && (
-                  <p className="menu-best">
-                    <span className="menu-best-label">Most seen</span>
-                    <span className="menu-row-title">{summary.best.title}</span>
-                    <span className="menu-row-note">{compact(summary.best.impressions)}</span>
-                  </p>
-                )}
-                <ul className="menu-rows">
-                  {recent.map((result) => (
-                    <li key={result.id}>
-                      <button type="button" className="menu-row" disabled={!result.url} onClick={() => result.url && void openUrl(result.url)}>
-                        <span className="menu-row-title">{result.title}</span>
-                        <span className="menu-row-note">
-                          {compact(result.impressions)} seen {result.url && <OutIcon />}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
         )}
       </header>
 
-      <main className="surface">
+      <main className="surface" hidden={view !== "write"}>
         <Composer
           key={session}
           post={openPost}
@@ -256,6 +239,19 @@ export function App() {
           onNotice={setNotice}
         />
       </main>
+
+      {view === "analytics" && (
+        <div className="dash-surface">
+          <Dashboard
+            results={results}
+            now={now}
+            partial={resultRows.hasMore}
+            loading={resultRows.isLoading}
+            onBack={() => setView("write")}
+            onOpen={(url) => void openUrl(url)}
+          />
+        </div>
+      )}
 
       <footer className="foot">
         <span className="credit">Photograph by {photo.author}</span>

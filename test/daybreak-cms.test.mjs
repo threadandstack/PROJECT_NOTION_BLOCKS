@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { readdir, readFile } from "node:fs/promises"
 import test from "node:test"
+import { byChannel, byMonth, monthKey, niceScale, topPosts, totals, withCommas } from "../blocks/daybreak-cms/src/analytics.ts"
 import { bandAt, PHOTOS, photoFor } from "../blocks/daybreak-cms/src/photos.ts"
 import {
   blockers,
@@ -241,10 +242,71 @@ test("every key the page reads or writes is declared for it", async () => {
   for (const key of ["title", "status", "channels", "copy", "firstComment", "publishAt", "media", "sentAt", "postUrl", "note", "bufferIds"]) {
     assert.match(section, new RegExp(`\\b${key}: \\{`), key)
   }
-  for (const key of ["service", "publishedAt", "impressions", "engagement", "reactions", "comments", "url"]) {
+  for (const key of ["service", "channel", "publishedAt", "impressions", "engagement", "reactions", "comments", "url"]) {
     assert.match(section, new RegExp(`\\b${key}: \\{`), key)
   }
   for (const source of ["posts", "results"]) assert.match(section, new RegExp(`data_source:${source}"`), source)
   // It may make and change posts, never archive them.
   assert.ok(!section.includes("page.archive"))
+})
+
+// ── The analytics view ───────────────────────────────────────────────────────
+
+const result = (id, values) => row(id, { status: "sent", channel: "Personal", title: id, ...values })
+
+test("a year of months ends with the one now is in, keeps empty months, and breaks engagement where there is none", () => {
+  const results = toResults([
+    result("a", { publishedAt: "2026-12-05T10:00:00.000Z", impressions: 100, engagement: 4 }),
+    result("b", { publishedAt: "2026-12-01", impressions: 300, engagement: 6, channel: "Company" }),
+    result("c", { publishedAt: "2026-10-20", impressions: 50 }),
+    result("old", { publishedAt: "2025-11-30", impressions: 9000, engagement: 9 }),
+    result("draft", { publishedAt: "2026-12-02", impressions: 7000, engagement: 9, status: "draft" }),
+  ])
+  const months = byMonth(results, new Date(NOW))
+  assert.equal(months.length, 12)
+  assert.equal(months[0].key, "2026-01")
+  assert.equal(months[0].label, "Jan 26")
+  const december = months.at(-1)
+  assert.deepEqual([december.key, december.current, december.posts, december.impressions, december.engagement], ["2026-12", true, 2, 400, 5])
+  assert.deepEqual(december.channels.map((channel) => channel.name), ["Company", "Personal"])
+  const october = months.find((month) => month.key === "2026-10")
+  assert.deepEqual([october.posts, october.impressions, october.engagement], [1, 50, undefined])
+  assert.deepEqual([months[10].posts, months[10].impressions, months[10].engagement], [0, 0, undefined])
+  assert.equal(monthKey("2026-07-31"), "2026-07")
+})
+
+test("totals count only sent posts, and average engagement over the posts that have a rate", () => {
+  const results = toResults([
+    result("a", { impressions: 100, reactions: 3, engagement: 2 }),
+    result("b", { impressions: 300, reactions: 5, engagement: 4 }),
+    result("none", { reactions: 1 }),
+    result("draft", { impressions: 999, reactions: 99, engagement: 50, status: "draft" }),
+  ])
+  assert.deepEqual(totals(results), { posts: 3, impressions: 400, reactions: 9, engagement: 3 })
+  assert.equal(totals([]).engagement, undefined)
+})
+
+test("channels are ordered by posts, and the long tail folds into Other", () => {
+  const rows = []
+  for (const [name, count] of [["A", 5], ["B", 4], ["C", 3], ["D", 2], ["E", 1], ["", 1]]) for (let i = 0; i < count; i++) rows.push(result(name + i, { channel: name }))
+  assert.deepEqual(byChannel(toResults(rows), 4).map((share) => [share.name, share.posts]), [["A", 5], ["B", 4], ["C", 3], ["Other", 4]])
+  assert.equal(byChannel(toResults(rows)).at(-1).name, "No channel")
+})
+
+test("top posts are the most seen of the last year", () => {
+  const results = toResults([
+    result("small", { publishedAt: "2026-11-01", impressions: 10 }),
+    result("big", { publishedAt: "2026-03-01", impressions: 900 }),
+    result("unseen", { publishedAt: "2026-11-02" }),
+    result("ancient", { publishedAt: "2024-01-01", impressions: 99999 }),
+  ])
+  assert.deepEqual(topPosts(results, new Date(NOW)).map((post) => post.id), ["big", "small"])
+})
+
+test("an axis runs from zero to a round number at or above the data", () => {
+  assert.deepEqual(niceScale(28554), { max: 30000, ticks: [0, 10000, 20000, 30000] })
+  assert.deepEqual(niceScale(7.6), { max: 8, ticks: [0, 2, 4, 6, 8] })
+  assert.deepEqual(niceScale(16).ticks, [0, 5, 10, 15, 20])
+  assert.deepEqual(niceScale(0), { max: 1, ticks: [0, 1] })
+  assert.equal(withCommas(177203), "177,203")
 })
