@@ -27,17 +27,6 @@ export function OutIcon() {
   )
 }
 
-/** The small marks under a mocked-up post. Plain shapes, not any network's own artwork. */
-export function MockActions({ count }: { count: number }) {
-  return (
-    <div className="mock-actions" aria-hidden="true">
-      {Array.from({ length: count }, (_, index) => (
-        <span key={index} className="mock-action" />
-      ))}
-    </div>
-  )
-}
-
 /**
  * The page's own set of solid icons, one for each thing it counts. They are
  * drawn on one 20-unit grid with the same rounded corners, filled, not

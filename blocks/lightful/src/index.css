@@ -871,46 +871,82 @@
 
 /*
  * The card is the one place the page is not glass: a post is read on a
- * network's own plain surface, so the likeness is drawn on one.
+ * network's own surface, so the likeness is drawn on one. Each network's
+ * dark colours are used, so a card sits quietly on the photograph.
  */
 .mock-card {
-  --card: #ffffff;
-  --card-ink: #1b1f23;
-  --card-soft: #65717c;
-  --card-line: #e3e6e9;
-  --card-link: #0a66c2;
-  padding: 14px 16px 12px;
+  --card: #1b1f23;
+  --card-ink: rgba(255, 255, 255, 0.9);
+  --card-soft: rgba(255, 255, 255, 0.6);
+  --card-line: rgba(255, 255, 255, 0.12);
+  --card-link: #71b7fb;
+  --card-pad: 16px;
+  padding: 12px var(--card-pad);
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 1.43;
   color: var(--card-ink);
+  text-shadow: none;
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.34);
 }
 
-.mock.is-x .mock-card,
-.mock.is-threads .mock-card {
+.mock.is-x .mock-card {
   --card: #000000;
   --card-ink: #e7e9ea;
   --card-soft: #71767b;
   --card-line: #2f3336;
   --card-link: #1d9bf0;
+  font-size: 15px;
+  line-height: 1.34;
+}
+
+.mock.is-bluesky .mock-card {
+  --card: #161e27;
+  --card-ink: #f1f3f5;
+  --card-soft: #8c9eb2;
+  --card-line: #2e4052;
+  --card-link: #208bfe;
+  font-size: 15px;
 }
 
 .mock.is-threads .mock-card {
   --card: #101010;
+  --card-ink: #f3f5f7;
+  --card-soft: #777777;
+  --card-line: #2d2d2d;
   --card-link: #777777;
-}
-
-.mock.is-bluesky .mock-card {
-  --card-link: #0a7aff;
+  font-size: 15px;
 }
 
 .mock.is-instagram .mock-card {
-  --card-link: #737373;
+  --card: #000000;
+  --card-ink: #f5f5f5;
+  --card-soft: #a8a8a8;
+  --card-line: #262626;
+  --card-link: #a8a8a8;
 }
+
+.mock.is-facebook .mock-card {
+  --card: #242526;
+  --card-ink: #e4e6eb;
+  --card-soft: #b0b3b8;
+  --card-line: #3e4042;
+  --card-link: #b0b3b8;
+  font-size: 15px;
+}
+
+.mock.is-google .mock-card {
+  --card: #202124;
+  --card-ink: #e8eaed;
+  --card-soft: #9aa0a6;
+  --card-line: #3c4043;
+  --card-link: #8ab4f8;
+}
+
+/* ── Who is posting ── */
 
 .mock-head {
   display: flex;
@@ -923,23 +959,31 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
   border-radius: 50%;
   background: var(--card-line);
-  font-size: 13px;
+  object-fit: cover;
   font-weight: 700;
   color: var(--card-soft);
 }
 
-.mock-avatar.is-small {
-  width: 26px;
-  height: 26px;
-  font-size: 10px;
+.mock-avatar.is-square {
+  border-radius: 4px;
+}
+
+/* A company with no picture to hand wears the page's own logo, dark on cream. */
+.mock-avatar.is-logo {
+  background: #f5ede3;
+  color: #1c1917;
+}
+
+.mock-avatar-logo {
+  width: 78%;
+  height: auto;
 }
 
 .mock-who {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-width: 0;
 }
@@ -951,10 +995,66 @@
   white-space: nowrap;
 }
 
+.mock.is-x .mock-name,
+.mock.is-bluesky .mock-name {
+  font-weight: 700;
+}
+
+.mock-under,
 .mock-handle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   font-size: 12px;
   color: var(--card-soft);
+  white-space: nowrap;
 }
+
+.mock-globe {
+  flex: none;
+}
+
+.mock-dots {
+  flex: none;
+  margin-left: auto;
+  color: var(--card-soft);
+}
+
+/* The picture in its own column, the post beside it. */
+.mock-threaded {
+  display: flex;
+  gap: 12px;
+}
+
+.mock-column {
+  flex: 1;
+  min-width: 0;
+}
+
+.mock-line {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.mock-line .mock-name {
+  flex: 0 1 auto;
+}
+
+.mock-line .mock-handle {
+  flex: 0 2 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: inherit;
+}
+
+.mock-line .mock-dots {
+  align-self: center;
+}
+
+/* ── The words and the picture ── */
 
 .mock-text {
   margin: 0;
@@ -975,8 +1075,9 @@
   position: relative;
   display: grid;
   place-items: center;
-  margin: 10px -16px 0;
+  margin: 10px calc(var(--card-pad) * -1) 0;
   min-height: 120px;
+  overflow: hidden;
   background: var(--card-line);
   font-size: 12px;
   color: var(--card-soft);
@@ -989,15 +1090,31 @@
   object-fit: cover;
 }
 
+/* Beside the picture column, a feed rounds the picture and keeps it in the column. */
+.mock-threaded .mock-media {
+  margin: 10px 0 0;
+  border: 1px solid var(--card-line);
+  border-radius: 16px;
+}
+
+.mock.is-bluesky .mock-threaded .mock-media,
+.mock.is-threads .mock-threaded .mock-media {
+  border-radius: 10px;
+}
+
 .mock.is-instagram .mock-media {
   margin-top: 0;
-  margin-bottom: 10px;
   aspect-ratio: 1;
 }
 
 .mock.is-instagram .mock-media img {
   height: 100%;
   max-height: none;
+}
+
+.mock.is-google .mock-media {
+  margin-top: 0;
+  margin-bottom: 10px;
 }
 
 .mock-media-count {
@@ -1010,29 +1127,77 @@
   color: #fff;
 }
 
+.mock-caption {
+  margin-top: 6px;
+}
+
+.mock-caption .mock-name {
+  margin-right: 5px;
+  float: left;
+}
+
+/* ── The marks under a post ── */
+
 .mock-actions {
   display: flex;
-  gap: 26px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--card-line);
+  align-items: center;
+  gap: 22px;
+  margin-top: 10px;
+  color: var(--card-soft);
+}
+
+.mock-actions.is-spread {
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .mock-action {
-  width: 18px;
-  height: 18px;
-  border: 1.5px solid var(--card-soft);
-  border-radius: 6px;
-  opacity: 0.55;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mock-action.is-end {
+  margin-left: auto;
+}
+
+/* LinkedIn and Facebook rule the actions off and give each a word. */
+.mock.is-linkedin .mock-actions,
+.mock.is-facebook .mock-actions {
+  margin-top: 12px;
+  padding: 10px 8px 0;
+  border-top: 1px solid var(--card-line);
+}
+
+.mock.is-x .mock-actions,
+.mock.is-bluesky .mock-actions {
+  max-width: 420px;
+}
+
+.mock.is-instagram .mock-actions {
+  gap: 14px;
+  color: var(--card-ink);
 }
 
 .mock-comment {
   display: flex;
   gap: 8px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--card-line);
+  margin-top: 12px;
   font-size: 13px;
+}
+
+.mock-comment-body {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 0 10px 10px 10px;
+  background: var(--card-line);
+}
+
+.mock-comment-body .mock-name {
+  display: block;
 }
 
 .mock-comment p {
