@@ -154,7 +154,9 @@
       "title": "A small tool we made",
       "status": "Published",
       "channels": [
-        "Personal Linkedin (ada)"
+        "Personal Linkedin (ada)",
+        "Personal X (ada_on_x)",
+        "Company Bluesky (@engines)"
       ],
       "copy": "We made a small tool.",
       "sentAt": {
@@ -183,6 +185,17 @@
         "Personal Linkedin (ada)"
       ],
       "copy": "We put our prices on the site last spring. Here is what changed, and what did not."
+    },
+    {
+      "id": "content-cp-9",
+      "title": "Notes on a year of writing in public, and what we would do differently next time",
+      "status": "Published",
+      "channels": [
+        "Personal Linkedin (ada)",
+        "Personal X (ada_on_x)"
+      ],
+      "copy": "A year in, here is what held up.",
+      "sentAt": "2026-11-20T09:00:00.000Z"
     }
   ]
 }

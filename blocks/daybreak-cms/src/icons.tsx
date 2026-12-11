@@ -106,12 +106,16 @@ const NETWORK_MARKS: Record<Network, { box: number; d: string }> = {
   other: { box: 20, d: "M10 3a7 7 0 1 0 0 14a7 7 0 0 0 0-14Z" },
 }
 
-/** One mark for each network the channels belong to, in the order given, each network once. */
-export function NetworkIcons({ channels, size = 14 }: { channels: readonly string[]; size?: number }) {
+/**
+ * One mark for each network the channels belong to, each network once. With
+ * `gutter` they sit in a narrow column to the left of a name: the first is
+ * nearest the name, more build out to the left, and a third starts a new row.
+ */
+export function NetworkIcons({ channels, size = 14, gutter = false }: { channels: readonly string[]; size?: number; gutter?: boolean }) {
   const networks = [...new Set(channels.map(networkOf))]
   if (networks.length === 0) return null
   return (
-    <span className="networks" role="img" aria-label={`Posted to ${networks.map((network) => NETWORKS[network].name).join(", ")}`}>
+    <span className={gutter ? "networks is-gutter" : "networks"} role="img" aria-label={`Posted to ${networks.map((network) => NETWORKS[network].name).join(", ")}`}>
       {networks.map((network) => (
         <svg key={network} viewBox={`0 0 ${NETWORK_MARKS[network].box} ${NETWORK_MARKS[network].box}`} width={size} height={size} fill="currentColor" fillRule="evenodd" clipRule="evenodd">
           <title>{NETWORKS[network].name}</title>

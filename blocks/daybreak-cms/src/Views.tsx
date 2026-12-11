@@ -53,7 +53,7 @@ export function Board({ board, now, quiet, onOpen }: { board: BoardPlan<Post<Row
   return (
     <div className="view">
       <header className="view-head">
-        <h1 className="view-title">Board</h1>
+        <h1 className="view-title">Content board</h1>
       </header>
       <div className="board" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>
         {columns.map((column) => (
@@ -68,11 +68,9 @@ export function Board({ board, now, quiet, onOpen }: { board: BoardPlan<Post<Row
               <ul className="board-cards">
                 {column.posts.map((post) => (
                   <li key={post.id}>
-                    <button type="button" className="board-card" onClick={() => onOpen(post)}>
-                      <span className="board-card-title">
-                        {postName(post)}
-                        {column.marks && <NetworkIcons channels={post.channels} />}
-                      </span>
+                    <button type="button" className={column.marks ? "board-card is-marked" : "board-card"} onClick={() => onOpen(post)}>
+                      {column.marks && <NetworkIcons channels={post.channels} gutter />}
+                      <span className="board-card-title">{postName(post)}</span>
                       {snippet(post) && <span className="board-card-words">{snippet(post)}</span>}
                       <span className="board-card-note">{column.note(post)}</span>
                     </button>
@@ -117,7 +115,7 @@ export function ScratchPad({
   return (
     <div className="view is-narrow">
       <header className="view-head">
-        <h1 className="view-title">Scratch pad</h1>
+        <h1 className="view-title">Scratchpad</h1>
       </header>
       <p className="view-lede">Ideas are only a name. Start drafting one when it is ready to be written.</p>
 
@@ -206,9 +204,9 @@ export function PublishedList({
     [posts, results]
   )
   return (
-    <div className="view">
+    <div className="view is-under">
       <header className="view-head">
-        <h1 className="view-title">Published</h1>
+        <h2 className="view-title">Published from here</h2>
       </header>
       {rows.length === 0 ? (
         <p className="board-empty">{quiet ?? "Nothing published yet."}</p>
@@ -230,8 +228,8 @@ export function PublishedList({
                 <tr key={post.id}>
                   <th scope="row">
                     <button type="button" className="top-link" onClick={() => onOpen(post)}>
+                      <NetworkIcons channels={post.channels} gutter />
                       <span className="top-title">{postName(post)}</span>
-                      <NetworkIcons channels={post.channels} />
                     </button>
                   </th>
                   <td className="list-when">{whenText(post.sentAt, now)}</td>

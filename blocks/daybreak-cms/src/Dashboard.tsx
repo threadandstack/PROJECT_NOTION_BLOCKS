@@ -395,8 +395,8 @@ export function Dashboard({
                       <tr key={post.id}>
                         <th scope="row">
                           <button type="button" className="top-link" onClick={() => onPick(post)}>
+                            <NetworkIcons channels={[post.channel || post.service]} gutter />
                             <span className="top-title">{post.title}</span>
-                            <NetworkIcons channels={[post.channel || post.service]} />
                           </button>
                           <span className="top-note">{dayText(post.publishedAt)}</span>
                         </th>

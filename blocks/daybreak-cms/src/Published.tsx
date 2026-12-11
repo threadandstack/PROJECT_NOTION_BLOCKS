@@ -125,8 +125,8 @@ export function Published({
     <div className="published">
       <header className="published-head">
         <div className="composer-heading">
-          <h1 className="composer-title published-title">{name}</h1>
           <NetworkIcons channels={channels} size={18} />
+          <h1 className="composer-title published-title">{name}</h1>
           <span className="composer-state">Published</span>
           {onBack && (
             <button type="button" className="chip published-back" onClick={onBack}>

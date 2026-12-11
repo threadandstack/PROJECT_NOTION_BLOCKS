@@ -1469,14 +1469,50 @@
   color: inherit;
 }
 
-.board-card-title .networks {
-  margin-left: 8px;
-  vertical-align: -2px;
+/*
+ * In a list the marks hang in a gutter to the left of the name, so every name
+ * starts on the same line down the page and wraps clear of them. The first
+ * mark is nearest the name; a second sits to its left; a third starts a row.
+ */
+.networks.is-gutter {
+  --gutter: 34px;
+  flex-wrap: wrap;
+  flex-direction: row-reverse;
+  align-content: flex-start;
+  width: var(--gutter);
+  margin-top: 2px;
+}
+
+.top-link:has(.is-gutter) {
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* What sits under a name in these lists starts where the name does. */
+.posts-table th:has(.is-gutter) .top-note,
+.posts-table thead th:first-child {
+  padding-left: 44px;
+}
+
+.board-card.is-marked {
+  position: relative;
+  padding-left: 54px;
+}
+
+.board-card.is-marked .networks {
+  position: absolute;
+  top: 15px;
+  left: 10px;
+}
+
+.board-column:has(.is-marked) .board-heading,
+.board-column:has(.is-marked) .board-empty {
+  padding-left: 44px;
 }
 
 .published-head .networks {
   align-self: center;
-  margin-left: 4px;
+  margin-right: 6px;
   color: var(--ink);
   filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.5));
 }
@@ -1529,6 +1565,16 @@
   margin: 0 auto;
   padding: 26px 36px 18px;
   text-shadow: var(--shadow);
+}
+
+/* A list that follows the analytics on the same page: a quieter heading, less air above. */
+.view.is-under {
+  padding-top: 14px;
+  padding-bottom: 40px;
+}
+
+.view.is-under .view-title {
+  font-size: 26px;
 }
 
 .view.is-narrow {

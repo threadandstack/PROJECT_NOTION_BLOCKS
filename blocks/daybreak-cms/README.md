@@ -24,8 +24,9 @@ glass) but shares no code with it, and neither page knows about the other.
   first save, as a draft.
 - Sending takes two presses: one to choose how, one to confirm.
 - The page opens on the board: what is being drafted, on hold, going out and
-  just published, a column each. Along the top are the board, the scratch pad,
-  the published list and the analytics. Where Daybreak has the weather, this
+  just published, a column each. Along the top are New post, the scratchpad,
+  the content board and the analytics; the list of published posts sits under
+  the analytics. Where Daybreak has the weather, this
   has the last 30 days of results; press it for the analytics too.
 - The scratch pad holds ideas, which are only a name. Type one and press
   Enter; "Start drafting" moves an idea on to the board and opens it.

@@ -18,13 +18,12 @@ import { Board, PublishedList, ScratchPad } from "./Views"
 
 const NEWEST_FIRST = [{ key: "publishedAt", direction: "descending" as const }]
 
-/** What fills the page. The first four are places to go; the last two are reached from them. */
-type View = "board" | "scratch" | "published" | "analytics" | "write" | "result"
+/** What fills the page. The first three are places to go; the last two are reached from them. */
+type View = "board" | "scratch" | "analytics" | "write" | "result"
 
 const PLACES: { view: View; label: string }[] = [
-  { view: "board", label: "Board" },
-  { view: "scratch", label: "Scratch pad" },
-  { view: "published", label: "Published" },
+  { view: "scratch", label: "Scratchpad" },
+  { view: "board", label: "Content board" },
   { view: "analytics", label: "Analytics" },
 ]
 
@@ -167,6 +166,9 @@ export function App() {
         </div>
 
         <nav className="menus" aria-label="Views">
+          <button type="button" className="menu-button is-new" onClick={() => show("new")}>
+            <PlusIcon /> New post
+          </button>
           {PLACES.map((place) => (
             <button
               key={place.view}
@@ -179,9 +181,6 @@ export function App() {
               {place.view === "scratch" && board.ideas.length > 0 && <span className="menu-count">{board.ideas.length}</span>}
             </button>
           ))}
-          <button type="button" className="menu-button is-new" onClick={() => show("new")}>
-            <PlusIcon /> New post
-          </button>
         </nav>
 
         {/* Where Daybreak has the weather: how the last month went. Press it for the full analytics. */}
@@ -244,8 +243,13 @@ export function App() {
           {view === "scratch" && (
             <ScratchPad ideas={board.ideas} quiet={quiet} onAdd={addIdea} onOpen={(post) => show(post.id)} onDraft={(post) => void startDrafting(post)} />
           )}
-          {view === "published" && <PublishedList posts={board.published} results={results} now={now} quiet={quiet} onOpen={(post) => show(post.id)} />}
-          {view === "analytics" && <Dashboard results={results} now={now} partial={resultRows.hasMore} loading={resultRows.isLoading} onPick={pick} />}
+          {view === "analytics" && (
+            <>
+              <Dashboard results={results} now={now} partial={resultRows.hasMore} loading={resultRows.isLoading} onPick={pick} />
+              {/* Every post written here that has gone out, under the figures. */}
+              <PublishedList posts={board.published} results={results} now={now} quiet={quiet} onOpen={(post) => show(post.id, true)} />
+            </>
+          )}
           {view === "result" && pickedResult && (
             <Published key={pickedResult.id} result={pickedResult} results={results} now={now} onOpen={(url) => void openUrl(url)} onBack={() => go("analytics")} />
           )}
