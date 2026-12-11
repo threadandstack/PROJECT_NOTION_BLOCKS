@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import { readdir, readFile } from "node:fs/promises"
 import test from "node:test"
 import { against, bufferIdsOf, byChannel, byMonth, median, monthKey, postFor, resultsFor, usualFor, niceScale, topPosts, totals, withCommas } from "../blocks/daybreak-cms/src/analytics.ts"
@@ -405,4 +406,37 @@ test("a figure counting up keeps its shape and ends on the real value", async ()
   assert.equal(rollText("3.8%", 1), "3.8%")
   assert.equal(rollText("48", 0.25), "12")
   assert.equal(rollText("–", 0.5), "–")
+})
+
+// ── One photograph on every Daybreak page ───────────────────────────────────
+
+test("every Daybreak page keeps the same rule for choosing a photograph", () => {
+  const one = readFileSync(new URL("../blocks/daybreak/src/pool.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n")
+  const other = readFileSync(new URL("../blocks/daybreak-cms/src/pool.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n")
+  assert.equal(one, other)
+})
+
+test("the photograph chosen last today wins; otherwise the day picks", async () => {
+  const { settle } = await import("../blocks/daybreak-cms/src/pool.ts")
+  const now = new Date(2026, 11, 11, 15, 0)
+  const at = (hour, day = 11) => new Date(2026, 11, day, hour, 0).toISOString()
+  const pool = (...chosen) => chosen.map((value, place) => ({ photo: { id: place + 1 }, chosen: value }))
+  assert.equal(settle(pool(undefined, undefined, undefined), now, 4), 1)
+  assert.equal(settle(pool(at(9), at(14), undefined), now, 0), 1)
+  // Yesterday's choice is forgotten.
+  assert.equal(settle(pool(at(20, 10), undefined, undefined), now, 2), 2)
+  // This page's own press shows at once, until a later choice arrives from elsewhere.
+  assert.equal(settle(pool(at(9), undefined, undefined), now, 0, { id: 3, at: Date.parse(at(14)) }), 2)
+  assert.equal(settle(pool(at(14, 11), undefined, undefined), now, 0, { id: 3, at: Date.parse(at(10)) }), 0)
+})
+
+test("both pages turn a pool row into the same photograph", async () => {
+  const cms = await import("../blocks/daybreak-cms/src/photos.ts")
+  const daybreak = await import("../blocks/daybreak/src/photos.ts")
+  const values = { image: "https://images.unsplash.com/photo-1", author: "Ada", title: "A hill", colour: "#446688", profile: "https://unsplash.com/@ada" }
+  const one = cms.poolPhoto("row-1", values)
+  const other = daybreak.poolPhoto("row-1", values)
+  assert.equal(one.id, other.id)
+  assert.equal((await one.load()).default, (await other.load()).default)
+  assert.equal(cms.poolPhoto("row-1", { ...values, hide: true }), undefined)
 })

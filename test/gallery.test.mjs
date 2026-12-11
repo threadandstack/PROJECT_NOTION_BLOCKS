@@ -147,7 +147,9 @@ test("the lightbox covers the part of the gallery on screen", async () => {
 
 test("the gallery only reads photos, and never archives anything", async () => {
   const worker = await readFile(new URL("../src/index.ts", import.meta.url), "utf8")
-  const gallery = worker.slice(worker.indexOf('worker.customBlock("gallery"'))
+  // Only the gallery's own declaration: later blocks have a "photos" source of their own.
+  const from = worker.indexOf('worker.customBlock("gallery"')
+  const gallery = worker.slice(from, worker.indexOf("worker.customBlock(", from + 1))
   assert.match(gallery, /\{ action: "page\.read", resource: "data_source:photos" \}/)
   assert.doesNotMatch(gallery, /page\.(insert|update|archive)", resource: "data_source:photos"/)
   assert.doesNotMatch(gallery, /page\.archive/)

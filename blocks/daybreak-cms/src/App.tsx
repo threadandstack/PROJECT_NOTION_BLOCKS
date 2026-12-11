@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { postFor } from "./analytics"
 import type { StatusKind } from "./Composer"
 import { Composer } from "./Composer"
@@ -8,7 +8,8 @@ import { PlusIcon, ShiftIcon } from "./icons"
 import { Logo } from "./Logo"
 import { prefersStill } from "./motion"
 import type { Photo } from "./photos"
-import { bandAt, dayOfYear, photoFor } from "./photos"
+import { BAND_NAMES, bandAt, dayOfYear, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
+import { settle } from "./pool"
 import type { Post, Result } from "./posts"
 import { compact, NEW_STATUS, planBoard, STATUS_IDEA, STATUS_PUBLISHED, summarise, toPosts, toResults } from "./posts"
 import { Published } from "./Published"
@@ -37,28 +38,30 @@ function useNow(): Date {
   return now
 }
 
-/** Where the count of photographs stepped past is kept, for the day and part of day it was made in. */
-const SHIFT_KEY = "daybreak-cms:shift"
+/** How long to wait for the photo database before showing one of the page's own photographs. */
+const POOL_WAIT = 4000
 
-function savedShift(scope: string): number {
-  try {
-    const saved = JSON.parse(localStorage.getItem(SHIFT_KEY) ?? "null") as { scope?: string; shift?: number } | null
-    if (saved && saved.scope === scope && typeof saved.shift === "number") return saved.shift
-  } catch {
-    // Nothing kept, or nowhere to keep it: start from the day's own photograph.
-  }
-  return 0
-}
-
-function Backdrop({ photo, onShown }: { photo: Photo; onShown: () => void }) {
+/** The photograph, full bleed. It is fetched before it is shown, so one that won't load is never half drawn. */
+function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boolean) => void }) {
   const [url, setUrl] = useState<string | null>(null)
+  const settled = useRef(onSettled)
+  settled.current = onSettled
   useEffect(() => {
     let alive = true
+    const fail = () => alive && settled.current(false)
     photo
       .load()
-      .then((module) => alive && setUrl(module.default))
-      .catch(() => undefined)
-      .finally(() => alive && onShown())
+      .then((module) => {
+        const image = new Image()
+        image.onload = () => {
+          if (!alive) return
+          setUrl(module.default)
+          settled.current(true)
+        }
+        image.onerror = fail
+        image.src = module.default
+      })
+      .catch(fail)
     return () => {
       alive = false
     }
@@ -73,23 +76,54 @@ function Backdrop({ photo, onShown }: { photo: Photo; onShown: () => void }) {
 
 export function App() {
   const now = useNow()
-  // The photograph for this part of today, and how many the reader has stepped past it.
+  // The photograph: from the same pool as Daybreak, and the same one of it (see pool.ts).
   const band = bandAt(now.getHours())
-  const scope = `${dayOfYear(now)}:${band}`
-  const [shift, setShift] = useState(() => ({ scope, by: savedShift(scope) }))
-  const shiftBy = shift.scope === scope ? shift.by : 0
-  const photo = useMemo(() => photoFor(band, dayOfYear(now) + shiftBy), [band, now.getDate(), shiftBy])
+  const day = dayOfYear(now)
+  const scope = `${day}:${band}`
+  const poolFilter = useMemo(() => ({ key: "band", select: { equals: BAND_NAMES[band] } }), [band])
+  const poolQuery = useRows("photos", { filter: poolFilter, limit: 300 })
+  const pool = useMemo(
+    () =>
+      poolQuery.rows
+        .flatMap((row) => {
+          const found = poolPhoto(row.id, row.propertiesByKey)
+          const chosen = row.propertiesByKey.chosen
+          return found ? [{ photo: found, row, chosen: typeof chosen === "string" ? chosen : undefined }] : []
+        })
+        .sort((one, other) => one.photo.id - other.photo.id),
+    [poolQuery.rows]
+  )
+  // If the database is slow or an image won't load, the page's own photographs step in.
+  const [poolLate, setPoolLate] = useState(false)
+  useEffect(() => {
+    const wait = setTimeout(() => setPoolLate(true), POOL_WAIT)
+    return () => clearTimeout(wait)
+  }, [])
+  const [poolBroken, setPoolBroken] = useState(false)
+  const usePool = pool.length > 0 && !poolBroken
+  const waitingForPool = !usePool && !poolBroken && !poolLate && poolQuery.isLoading
+  const [mine, setMine] = useState<{ scope: string; id: number; at: number } | undefined>()
+  const [own, setOwn] = useState(0)
+  const place = usePool ? settle(pool, now, day, mine?.scope === scope ? mine : undefined) : 0
+  const photo = usePool ? pool[place].photo : photoFor(band, day + own)
   // Until the new photograph is on screen the button turns, so a click is never met with nothing.
   const [shifting, setShifting] = useState(false)
+  const photoSettled = useCallback((shown: boolean) => {
+    setShifting(false)
+    if (!shown) setPoolBroken(true)
+  }, [])
   const nextPhoto = () => {
-    const by = shiftBy + 1
-    setShifting(true)
-    setShift({ scope, by })
-    try {
-      localStorage.setItem(SHIFT_KEY, JSON.stringify({ scope, shift: by }))
-    } catch {
-      // The photograph still changes; it just won't be remembered.
+    if (!usePool) {
+      setShifting(true)
+      setOwn((count) => count + 1)
+      return
     }
+    if (pool.length < 2) return
+    // Shown here at once, and written to the row so every other Daybreak page follows.
+    const next = pool[(place + 1) % pool.length]
+    setShifting(true)
+    setMine({ scope, id: next.photo.id, at: Date.now() })
+    void next.row.update({ properties: { chosen: { type: "date", date: { start: new Date().toISOString() } } } })
   }
 
   const postRows = useRows("posts", { limit: POST_LIMIT })
@@ -189,7 +223,7 @@ export function App() {
 
   return (
     <div className="daybreak content">
-      <Backdrop photo={photo} onShown={() => setShifting(false)} />
+      {waitingForPool ? <div className="backdrop" aria-hidden="true" /> : <Backdrop photo={photo} onSettled={photoSettled} />}
 
       <header className="top">
         <div className="mark">
@@ -291,7 +325,23 @@ export function App() {
         <button type="button" className={shifting ? "shift is-busy" : "shift"} onClick={nextPhoto} aria-label="Show another photograph" title="Another photograph">
           <ShiftIcon />
         </button>
-        <span className="credit">Photograph by {photo.author}</span>
+        <p className="credit">
+          {photo.place}
+          {photo.profile ? (
+            <span>
+              Photo by{" "}
+              <button type="button" className="credit-link" onClick={() => void openLink(photo.profile ?? "")}>
+                {photo.author}
+              </button>{" "}
+              on{" "}
+              <button type="button" className="credit-link" onClick={() => void openLink(UNSPLASH_HOME)}>
+                Unsplash
+              </button>
+            </span>
+          ) : (
+            <span>Photograph by {photo.author}</span>
+          )}
+        </p>
       </footer>
 
       {notice && (

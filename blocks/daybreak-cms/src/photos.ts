@@ -8,7 +8,15 @@
  */
 export type Band = "dawn" | "morning" | "afternoon" | "evening" | "night"
 
-export type Photo = { id: number; author: string; tone: string; load: () => Promise<{ default: string }> }
+export type Photo = {
+  id: number
+  author: string
+  tone: string
+  load: () => Promise<{ default: string }>
+  /** Set on photographs from the Unsplash pool: what it shows, and the photographer's profile. */
+  place?: string
+  profile?: string
+}
 
 export const PHOTOS: Record<Band, Photo[]> = {
   dawn: [
@@ -54,4 +62,47 @@ export function dayOfYear(date: Date): number {
 export function photoFor(band: Band, day: number): Photo {
   const set = PHOTOS[band]
   return set[day % set.length]
+}
+
+// ── The Unsplash pool, shared with Daybreak ─────────────────────────────────
+
+/** The names the photo database gives the parts of the day. */
+export const BAND_NAMES: Record<Band, string> = { dawn: "Dawn", morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "Night" }
+
+/** Unsplash's home, with the referral its terms ask for. */
+export const UNSPLASH_HOME = "https://unsplash.com/?utm_source=daybreak&utm_medium=referral"
+
+/** A darkened version of the photograph's dominant colour, shown while it loads. */
+export function toneFor(colour: string): string {
+  const match = /^#?([0-9a-f]{6})$/i.exec(colour.trim())
+  if (!match) return "#1c2533"
+  const [r, g, b] = [0, 2, 4].map((at) => Math.round(parseInt(match[1].slice(at, at + 2), 16) * 0.42))
+  return `rgb(${r} ${g} ${b})`
+}
+
+/** Unsplash's raw image link, asked for at a size that suits a full window. Must match Daybreak's, so both load one file. */
+export function sized(raw: string): string {
+  return `${raw}${raw.includes("?") ? "&" : "?"}w=2400&q=72&auto=format&fit=max`
+}
+
+type PoolValues = Record<string, unknown>
+
+/**
+ * A row of the photo database as a photograph, or nothing if the row can't be
+ * shown. The id is worked out exactly as Daybreak works it out, so both pages
+ * put the pool in the same order.
+ */
+export function poolPhoto(id: string, values: PoolValues): Photo | undefined {
+  const image = typeof values.image === "string" ? values.image : ""
+  const author = typeof values.author === "string" ? values.author : ""
+  if (values.hide === true || !author || !image.startsWith("https://images.unsplash.com/")) return undefined
+  const url = sized(image)
+  return {
+    id: 100000 + [...id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 1_000_000_007, 7),
+    author,
+    place: typeof values.title === "string" && values.title ? values.title : "Untitled photograph",
+    tone: toneFor(typeof values.colour === "string" ? values.colour : ""),
+    load: () => Promise.resolve({ default: url }),
+    profile: typeof values.profile === "string" ? values.profile : "",
+  }
 }

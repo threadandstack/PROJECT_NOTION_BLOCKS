@@ -36,6 +36,7 @@ import type { OpenRow } from "./TopMenus"
 import { Menus } from "./TopMenus"
 import type { Photo } from "./photos"
 import { photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
+import { settle } from "./pool"
 import type { Row, WriteResult } from "./rows"
 import { openLink, useRows, useSchemasByKey } from "./rows"
 import { PLACE, useWeather } from "./weather"
@@ -253,7 +254,14 @@ export function App() {
   const poolFilter = useMemo(() => ({ key: "band", select: { equals: BAND_NAMES[band] } }), [band])
   const poolQuery = useRows(PHOTOS, { filter: poolFilter, limit: 300 })
   const pool = useMemo(
-    () => poolQuery.rows.flatMap((row) => poolPhoto(row.id, row.propertiesByKey) ?? []).sort((one, other) => one.id - other.id),
+    () =>
+      poolQuery.rows
+        .flatMap((row) => {
+          const photo = poolPhoto(row.id, row.propertiesByKey)
+          const chosen = row.propertiesByKey.chosen
+          return photo ? [{ photo, row, chosen: typeof chosen === "string" ? chosen : undefined }] : []
+        })
+        .sort((one, other) => one.photo.id - other.photo.id),
     [poolQuery.rows]
   )
   // If the database is slow or an image won't load, the bundled photographs step in.
@@ -265,14 +273,26 @@ export function App() {
   const [poolBroken, setPoolBroken] = useState(false)
   const usePool = pool.length > 0 && !poolBroken
   const waitingForPool = !usePool && !poolBroken && !poolLate && poolQuery.isLoading
+  // Which of the pool: the one chosen last today on any Daybreak page, else the day's own (see pool.ts).
+  const [mine, setMine] = useState<{ scope: string; id: number; at: number } | undefined>()
+  const place = usePool ? settle(pool, now, dayOfYear(now), mine?.scope === scope ? mine : undefined) : 0
   const pick = useCallback(
-    (step: number) => (usePool ? pool[(shiftBy + step) % pool.length] : photoFor(band, dayOfYear(now) + shiftBy + step)),
-    [usePool, pool, shiftBy, band, now]
+    (step: number) => (usePool ? pool[(place + step) % pool.length].photo : photoFor(band, dayOfYear(now) + shiftBy + step)),
+    [usePool, pool, place, shiftBy, band, now]
   )
   const photo = pick(0)
   // Until the new photograph is on screen the button turns, so a click is never met with nothing.
   const [shifting, setShifting] = useState(false)
   const nextPhoto = () => {
+    if (usePool) {
+      if (pool.length < 2) return
+      // Shown here at once, and written to the row so every other Daybreak page follows.
+      const next = pool[(place + 1) % pool.length]
+      setShifting(true)
+      setMine({ scope, id: next.photo.id, at: Date.now() })
+      void next.row.update({ properties: { chosen: { type: "date", date: { start: new Date().toISOString() } } } })
+      return
+    }
     const by = shiftBy + 1
     setShifting(true)
     setShift({ scope, by })

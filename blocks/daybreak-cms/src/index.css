@@ -501,8 +501,35 @@
 }
 
 .credit {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.credit span {
+  display: block;
+  margin-top: 2px;
   font-size: 11px;
+  font-weight: 400;
   color: var(--ink-faint);
+}
+
+.credit-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(245, 237, 227, 0.3);
+  text-underline-offset: 2px;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+.credit-link:hover {
+  color: var(--ink);
 }
 
 /* ── The writing surface: the page itself ─────────────────────────────────── */

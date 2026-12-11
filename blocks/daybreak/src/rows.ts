@@ -57,7 +57,11 @@ export function plainValue(value: NotionPagePropertyValue | null | undefined): R
 
 function plainValues(data: NotionPageData): Record<string, RowValue> {
   const propertiesByKey: Record<string, RowValue> = {}
-  for (const [key, value] of Object.entries(data.getPropertiesByKey())) propertiesByKey[key] = plainValue(value)
+  for (const [key, value] of Object.entries(data.getPropertiesByKey())) {
+    // "chosen" is an instant, not a day: which photograph was picked last depends on the time.
+    const instant = key === "chosen" && value && value.type === "date" && !("restricted" in value && value.restricted) ? value.date?.start : undefined
+    propertiesByKey[key] = instant ?? plainValue(value)
+  }
   return propertiesByKey
 }
 

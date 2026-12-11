@@ -398,6 +398,8 @@ worker.customBlock("daybreak", {
     { action: "page.read", resource: "data_source:events" },
     // The photographs: the pool is read from Notion, and each image comes straight from Unsplash.
     { action: "page.read", resource: "data_source:photos" },
+    // Stepping to another photograph writes the time to its row, so every Daybreak page shows the same one.
+    { action: "page.update", resource: "data_source:photos" },
     { action: "network.fetch", resource: "https://images.unsplash.com" },
     // The credit links to the photographer on Unsplash, as its terms ask.
     { action: "network.fetch", resource: "https://unsplash.com" },
@@ -487,6 +489,7 @@ worker.customBlock("daybreak", {
         band: { name: "Part of day", description: "Dawn, Morning, Afternoon, Evening or Night.", type: "select" },
         colour: { name: "Colour", description: "The photo's dominant colour. Tints the logo.", type: "rich_text" },
         hide: { name: "Hide", description: "Ticked photographs are never shown.", type: "checkbox" },
+        chosen: { name: "Chosen", description: "When this photograph was last picked with the \"another photograph\" button. The one picked most recently today is shown on every Daybreak page.", type: "date" },
       },
     },
     events: {
@@ -552,11 +555,31 @@ worker.customBlock("content", {
     { action: "network.fetch", resource: "https://www.linkedin.com" },
     { action: "network.fetch", resource: "https://bsky.app" },
     { action: "network.fetch", resource: "https://x.com" },
+    // The photograph behind the page: the same pool as Daybreak, and the same choice of it.
+    { action: "page.read", resource: "data_source:photos" },
+    { action: "page.update", resource: "data_source:photos" },
+    { action: "network.fetch", resource: "https://images.unsplash.com" },
+    { action: "network.fetch", resource: "https://unsplash.com" },
     // Where pictures are sent (see "Pictures for posts" below). Its origin is set
     // in the environment as MEDIA_WEBHOOK_ORIGIN, so it stays out of this file.
     ...(process.env.MEDIA_WEBHOOK_ORIGIN ? [{ action: "network.fetch" as const, resource: process.env.MEDIA_WEBHOOK_ORIGIN }] : []),
   ],
   dataSources: {
+    photos: {
+      name: "Daybreak photos",
+      description: "The pool of photographs Daybreak uses. Bind the same database, so both pages show the same photograph.",
+      icon: { type: "emoji", emoji: "🏞️" },
+      properties: {
+        title: { name: "Name", description: "What the photograph shows.", type: "title" },
+        image: { name: "Image", description: "The Unsplash image link the page loads.", type: "url" },
+        author: { name: "Photographer", description: "Credited on the page.", type: "rich_text" },
+        profile: { name: "Profile", description: "The photographer's Unsplash profile, linked from the credit.", type: "url" },
+        band: { name: "Part of day", description: "Dawn, Morning, Afternoon, Evening or Night.", type: "select" },
+        colour: { name: "Colour", description: "The photo's dominant colour, shown while it loads.", type: "rich_text" },
+        hide: { name: "Hide", description: "Ticked photographs are never shown.", type: "checkbox" },
+        chosen: { name: "Chosen", description: "When this photograph was last picked with the \"another photograph\" button. The one picked most recently today is shown on every Daybreak page.", type: "date" },
+      },
+    },
     posts: {
       name: "Social Publishing",
       description: "The posts. The page writes drafts here and sets Status to ask for a post to be sent.",
