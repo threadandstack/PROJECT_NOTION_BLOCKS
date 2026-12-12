@@ -112,7 +112,8 @@ export function ScratchPad({
     const wanted = name.trim()
     if (!wanted || adding) return
     setAdding(true)
-    const made = await onAdd(wanted)
+    // Whatever happens, the field comes back: a failure is reported by the page, never by a dead field.
+    const made = await onAdd(wanted).catch(() => false)
     setAdding(false)
     if (made) setName("")
   }
@@ -123,13 +124,8 @@ export function ScratchPad({
       </header>
       <p className="view-lede">Ideas, drafts and posts on hold. Press a circle to move one on a step.</p>
 
-      <form
-        className="scratch-add"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void add()
-        }}
-      >
+      {/* Not a form element: Notion's sandbox blocks form submission, so Enter is caught on the field itself. */}
+      <div className="scratch-add">
         <PlusIcon />
         <input
           className="scratch-input"
@@ -137,9 +133,14 @@ export function ScratchPad({
           onChange={(event) => setName(event.target.value)}
           placeholder="Add an idea, then press Enter"
           aria-label="A new idea's name"
-          disabled={adding}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.nativeEvent.isComposing) return
+            event.preventDefault()
+            void add()
+          }}
+          readOnly={adding}
         />
-      </form>
+      </div>
 
       {ideas.length === 0 ? (
         <p className="board-empty">{quiet ?? "Nothing waiting."}</p>

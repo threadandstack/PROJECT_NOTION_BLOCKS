@@ -232,7 +232,9 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
   }
 
   const addIdea = async (name: string): Promise<boolean> => {
-    const made = await addRow("posts", { title: { type: "title", title: [{ plainText: name }] }, status: statusWrite(STATUS_IDEA) }, iconFor(STATUS_IDEA))
+    const made = await addRow("posts", { title: { type: "title", title: [{ plainText: name }] }, status: statusWrite(STATUS_IDEA) }, iconFor(STATUS_IDEA)).catch(
+      (thrown: unknown) => ({ status: "error", error: { message: thrown instanceof Error ? thrown.message : String(thrown) } }) as const
+    )
     if (made.status === "error") {
       setNotice(`Couldn't add the idea. ${made.error.message}`)
       return false

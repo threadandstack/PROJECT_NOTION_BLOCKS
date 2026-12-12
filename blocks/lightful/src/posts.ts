@@ -418,7 +418,7 @@ export function compact(value: number): string {
 export const SCRATCH_STEPS: readonly { status: string; icon: PostIcon }[] = [
   { status: STATUS_IDEA, icon: { name: "circle-dashed", color: "gray" } },
   { status: NEW_STATUS, icon: { name: "circle-three-eighths", color: "blue" } },
-  { status: STATUS_HOLD, icon: { name: "circle-one-eighth", color: "pink" } },
+  { status: STATUS_HOLD, icon: { name: "circle-remove", color: "yellow" } },
 ]
 
 /** The step after this status, round to the first again. */
@@ -444,10 +444,12 @@ const FILLS: Record<string, number> = {
 
 /**
  * How one of Notion's circle icons is drawn, read from its name: a dashed
- * ring, or a ring filled by some part. Nothing for an icon that isn't a circle.
+ * ring, a disc with a bar across it, or a ring filled by some part. Nothing for
+ * an icon that isn't a circle.
  */
-export function ringOf(name: string): "dashed" | number | undefined {
+export function ringOf(name: string): "dashed" | "remove" | number | undefined {
   if (name === "circle-dashed") return "dashed"
+  if (name === "circle-remove") return "remove"
   if (name === "circle") return 0
   const part = /^circle-(.+)$/.exec(name)?.[1]
   return part !== undefined && part in FILLS ? FILLS[part] : undefined

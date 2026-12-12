@@ -469,6 +469,8 @@ test("a press on the scratchpad walks idea, drafting, on hold, and never sends",
   assert.equal(nextStep("Published").status, "Idea")
   assert.equal(ringOf("circle-dashed"), "dashed")
   assert.equal(ringOf("circle-three-eighths"), 0.375)
+  assert.equal(ringOf("circle-remove"), "remove")
+  assert.deepEqual(nextStep("Drafting").icon, { name: "circle-remove", color: "yellow" })
   assert.equal(ringOf("star"), undefined)
   // A row's own circle icon wins; any other icon gives way to the status's.
   assert.deepEqual(circleFor({ status: "Idea", icon: { name: "circle-half", color: "green" } }), { name: "circle-half", color: "green" })
@@ -493,5 +495,16 @@ test("photo choices keep the order they were pressed in, though Notion keeps a d
   assert.equal(settle(entries, now, 0, { id: 2, at: first }), 2)
   // Yesterday's choices don't push today's stamps on.
   assert.equal(stamp([{ photo: { id: 1 }, chosen: new Date(2026, 11, 10, 23, 59).toISOString() }], now), minute)
+})
+
+test("no page relies on a form: Notion's sandbox blocks form submission", async () => {
+  for (const block of ["lightful", "daybreak"]) {
+    const dir = new URL(`../blocks/${block}/src/`, import.meta.url)
+    for (const file of await readdir(dir)) {
+      if (!file.endsWith(".tsx")) continue
+      const source = await readFile(new URL(file, dir), "utf8")
+      assert.ok(!/<form[\s>]|onSubmit=/.test(source), `${block}/${file} uses a form`)
+    }
+  }
 })
 
