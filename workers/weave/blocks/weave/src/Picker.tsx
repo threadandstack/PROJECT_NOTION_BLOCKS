@@ -6,8 +6,8 @@ import { between, boxOf, counted, DRAG_START, hits, joined, toggled } from "./pi
 /**
  * Choosing things on the page and removing them, the way a desktop does it:
  * draw a box over rows with the mouse, Ctrl or Cmd click to add one, Shift
- * click for a run, right-click for a small menu, Delete to remove, Escape to
- * let go. The same file in every Daybreak page.
+ * click for a run, right-click for a small menu, Delete to remove, Ctrl or
+ * Cmd Z to bring it back, Escape to let go. The same file in every Daybreak page.
  *
  * A page marks what can be chosen by spreading `pickable(...)` onto the row's
  * outermost element, and renders one <Picker /> anywhere. Removing a row
@@ -92,6 +92,10 @@ export function Picker({ onNotice }: { onNotice?: (words: string) => void }) {
 
   const removeRef = useRef(remove)
   removeRef.current = remove
+  const putBackRef = useRef(putBack)
+  putBackRef.current = putBack
+  const undoRef = useRef(undo)
+  undoRef.current = undo
 
   useEffect(() => {
     const down = (event: PointerEvent) => {
@@ -173,6 +177,12 @@ export function Picker({ onNotice }: { onNotice?: (words: string) => void }) {
       if ((event.key === "Delete" || event.key === "Backspace") && chosenRef.current.length > 0) {
         event.preventDefault()
         void removeRef.current(chosenRef.current)
+        return
+      }
+      // Ctrl or Cmd Z brings back what was just deleted, for as long as Undo is on offer.
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === "z" && undoRef.current) {
+        event.preventDefault()
+        void putBackRef.current()
       }
     }
     document.addEventListener("pointerdown", down, true)
