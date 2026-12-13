@@ -65,8 +65,7 @@ draft column. To switch them on:
 2. Set `WEAVE_DATABASE_IDS` in the worker's environment to the ids of the
    three databases, separated by commas. A page anywhere else is refused, and
    with nothing listed everything is refused.
-3. Set `WEAVE_WEBHOOK_ORIGIN` (or `MEDIA_WEBHOOK_ORIGIN`, if Lightful's
-   picture upload already set it) to the origin of the worker's webhooks, so
+3. Set `WEAVE_WEBHOOK_ORIGIN` to the origin of the worker's webhooks, so
    the page is allowed to call them.
 4. Put the two addresses from `ntn workers webhooks list` in `src/config.ts`.
    Keep them out of a public repository: the address is the only thing that

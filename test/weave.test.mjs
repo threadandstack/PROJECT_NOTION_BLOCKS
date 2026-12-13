@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readdirSync, readFileSync } from "node:fs"
 import { test } from "node:test"
-import { blocks, inline } from "../blocks/weave/src/markdown.ts"
+import { blocks, inline } from "../workers/weave/blocks/weave/src/markdown.ts"
 import {
   chunk,
   countWords,
@@ -20,8 +20,8 @@ import {
   slugOf,
   toPieces,
   whereText,
-} from "../blocks/weave/src/pieces.ts"
-import * as body from "../src/weave-body.ts"
+} from "../workers/weave/blocks/weave/src/pieces.ts"
+import * as body from "../workers/weave/src/weave-body.ts"
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n")
 
@@ -30,7 +30,7 @@ const row = (id, properties) => ({ id, propertiesByKey: properties })
 // ── The page and the worker agree ────────────────────────────────────────────
 
 test("every property key the page uses is declared for its database in the worker", () => {
-  const worker = read("../src/index.ts")
+  const worker = read("../workers/weave/src/index.ts")
   const section = worker.slice(worker.indexOf('worker.customBlock("weave"'), worker.indexOf("// ─── Weave's body copy"))
   const article = worker.slice(worker.indexOf("const weaveArticle = {"), worker.indexOf('worker.customBlock("weave"'))
   for (const kind of KIND_ORDER) {
@@ -46,7 +46,7 @@ test("every property key the page uses is declared for its database in the worke
 })
 
 test("the page may read, change and add to each database, and nothing more", () => {
-  const worker = read("../src/index.ts")
+  const worker = read("../workers/weave/src/index.ts")
   const section = worker.slice(worker.indexOf('worker.customBlock("weave"'), worker.indexOf("// ─── Weave's body copy"))
   for (const kind of KIND_ORDER) {
     for (const action of ["page.read", "page.update", "page.insert"]) {
@@ -65,7 +65,7 @@ test("the draft column has one name, and the page and the worker cut text the sa
 })
 
 test("the webhook addresses are blank in the repository", () => {
-  const config = read("../blocks/weave/src/config.ts")
+  const config = read("../workers/weave/blocks/weave/src/config.ts")
   assert.match(config, /export const SET_WEBHOOK: string = ""/)
   assert.match(config, /export const PULL_WEBHOOK: string = ""/)
 })
@@ -73,15 +73,15 @@ test("the webhook addresses are blank in the repository", () => {
 // ── Shared with the other Daybreak pages ─────────────────────────────────────
 
 test("the photograph is chosen by the same rule as on Lightful: pool.ts is the same file", () => {
-  assert.equal(read("../blocks/weave/src/pool.ts"), read("../blocks/lightful/src/pool.ts"))
+  assert.equal(read("../workers/weave/blocks/weave/src/pool.ts"), read("../blocks/lightful/src/pool.ts"))
 })
 
 test("the parts of the day are cut where Lightful cuts them: photos.ts is the same file", () => {
-  assert.equal(read("../blocks/weave/src/photos.ts"), read("../blocks/lightful/src/photos.ts"))
+  assert.equal(read("../workers/weave/blocks/weave/src/photos.ts"), read("../blocks/lightful/src/photos.ts"))
 })
 
 test("Weave has no form: Notion's sandbox blocks form submission", () => {
-  const folder = new URL("../blocks/weave/src/", import.meta.url)
+  const folder = new URL("../workers/weave/blocks/weave/src/", import.meta.url)
   const files = readdirSync(folder).filter((file) => /\.tsx?$/.test(file))
   assert.ok(files.length > 5)
   for (const file of files) {
@@ -90,7 +90,7 @@ test("Weave has no form: Notion's sandbox blocks form submission", () => {
 })
 
 test("nothing typed is ever treated as HTML", () => {
-  const folder = new URL("../blocks/weave/src/", import.meta.url)
+  const folder = new URL("../workers/weave/blocks/weave/src/", import.meta.url)
   for (const file of readdirSync(folder).filter((name) => /\.tsx?$/.test(name))) {
     assert.ok(!/dangerouslySetInnerHTML|innerHTML/.test(readFileSync(new URL(file, folder), "utf8")), `${file} sets HTML`)
   }
@@ -286,7 +286,7 @@ test("the worker writes the draft in pieces and reads it back whole", () => {
 })
 
 test("both webhooks refuse before they change anything", () => {
-  const worker = read("../src/index.ts")
+  const worker = read("../workers/weave/src/index.ts")
   const section = worker.slice(worker.indexOf("// ─── Weave's body copy"))
   // The database check comes before the Markdown calls in each.
   for (const name of ["weaveSet", "weavePull"]) {
