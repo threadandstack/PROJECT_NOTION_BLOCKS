@@ -436,7 +436,7 @@ export function Writer({
           )}
           <span className="writer-count">
             {words.toLocaleString("en-GB")} {words === 1 ? "word" : "words"}
-            {words > 0 && ` · ${computed}`}
+            {words > 0 && <span className="writer-count-more"> · {computed}</span>}
           </span>
         </div>
 

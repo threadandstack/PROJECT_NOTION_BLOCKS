@@ -62,6 +62,11 @@
   isolation: isolate;
   background: #1c2533;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.daybreak button {
+  touch-action: manipulation;
 }
 
 /* ── The photograph ───────────────────────────────────────────────────────── */
@@ -1215,9 +1220,27 @@
     height: 44px;
   }
 
+  /* One row that slides sideways, so no button is left alone on a second line. */
   .menus {
     flex-basis: 100%;
-    margin-top: 6px;
+    flex-wrap: nowrap;
+    margin: 6px -16px 0;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .menus::-webkit-scrollbar {
+    display: none;
+  }
+
+  .menu-button {
+    flex: none;
+  }
+
+  /* Details open above the writing, where the button that opened them is. */
+  .details {
+    order: -1;
   }
 
   .view {
@@ -1260,6 +1283,12 @@
     font-size: 19px;
   }
 
+  .editor-drawn,
+  .editor-field,
+  .read {
+    font-size: 19px;
+  }
+
   .details {
     padding: 0 8px;
   }
@@ -1269,8 +1298,25 @@
   }
 }
 
+/* On a narrow screen the count is the words alone. */
+@media (max-width: 480px) {
+  .writer-count-more {
+    display: none;
+  }
+
+  .menu-button {
+    padding: 7px 8px;
+  }
+}
+
 /* A finger needs more to press than a pointer does. */
 @media (pointer: coarse) {
+  /* Under 16px, a phone zooms the page when a field is tapped. */
+  .detail-line,
+  .date-input {
+    font-size: 16px;
+  }
+
   .chip,
   .details .chip,
   .menu-button,
