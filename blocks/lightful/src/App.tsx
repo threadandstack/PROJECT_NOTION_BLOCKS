@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { postFor } from "./analytics"
 import type { StatusKind } from "./Composer"
@@ -9,7 +10,7 @@ import { PlusIcon, ShiftIcon } from "./icons"
 import { Logo } from "./Logo"
 import { prefersStill } from "./motion"
 import type { Photo } from "./photos"
-import { BAND_NAMES, bandAt, dayOfYear, minutesOf, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
+import { BAND_NAMES, bandAt, dayOfYear, minutesOf, paleOf, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
 import { useSun } from "./sun"
 import { settle, stamp, suits } from "./pool"
 import type { Post, Result } from "./posts"
@@ -80,7 +81,7 @@ function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boole
     }
   }, [photo])
   return (
-    <div className="backdrop" style={{ backgroundColor: photo.tone }} aria-hidden="true">
+    <div className="backdrop" style={{ backgroundColor: photo.tone, "--pale": photo.pale ?? paleOf(photo.tone) } as CSSProperties} aria-hidden="true">
       {url && <div key={url} className="backdrop-photo" style={{ backgroundImage: `url(${url})` }} />}
       <div className="backdrop-shade" />
     </div>
