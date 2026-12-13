@@ -363,7 +363,7 @@
 
 .menu-row-note {
   flex: none;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-faint);
 }
 
@@ -481,12 +481,12 @@
 
 .figure-label {
   margin-top: 3px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-soft);
 }
 
 .figures-period {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.04em;
   color: var(--ink-faint);
 }
@@ -510,7 +510,7 @@
 .credit span {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--ink-faint);
 }
@@ -598,7 +598,7 @@
 
 .composer-state {
   flex: none;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-soft);
 }
 
@@ -705,7 +705,7 @@
   border: 0;
   background: none;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-soft);
   text-shadow: inherit;
   cursor: pointer;
@@ -718,7 +718,7 @@
 
 .composer-hint {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.45;
   color: var(--ink-soft);
 }
@@ -1281,7 +1281,7 @@
 
 .dash-foot {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-soft);
   text-shadow: var(--shadow);
 }
@@ -1342,7 +1342,7 @@
 
 .tile-note {
   margin-top: 6px;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.04em;
   color: var(--ink-soft);
 }
@@ -1371,7 +1371,7 @@
 }
 
 .chart-note {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-faint);
 }
 
@@ -1397,7 +1397,7 @@
 
 .chart-tick {
   fill: var(--ink-faint);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1436,7 +1436,7 @@
 /* The outline in the panel's colour keeps the words readable where the line crosses them. */
 .chart-mark-label {
   fill: var(--ink-soft);
-  font-size: 11px;
+  font-size: 12px;
   paint-order: stroke;
   stroke: var(--plot-surface);
   stroke-width: 4px;
@@ -1450,7 +1450,7 @@
 
 .chart-peak {
   fill: var(--ink);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   paint-order: stroke;
@@ -1484,7 +1484,7 @@
 
 .chart-card-when,
 .chart-card-sub {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 
@@ -1507,7 +1507,7 @@
   display: flex;
   justify-content: space-between;
   gap: 14px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
@@ -1633,7 +1633,7 @@
 .top-note {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-faint);
 }
 
@@ -1894,7 +1894,7 @@
 }
 
 .board-card-note {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink-faint);
 }
 
@@ -2203,7 +2203,7 @@
 }
 
 .meter-foot {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
@@ -2635,7 +2635,7 @@
 
 .scratch-status {
   flex: none;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-faint);
 }
 
@@ -2806,7 +2806,7 @@ button.mark:hover {
   justify-content: space-between;
   gap: 12px;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 
@@ -2819,7 +2819,7 @@ button.mark:hover {
 
 .video-series-name {
   margin: 16px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-faint);
 }
 
@@ -3081,7 +3081,7 @@ button.mark:hover {
   border-radius: var(--radius-chip);
   background: var(--glass-chip);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
   text-shadow: none;
   cursor: pointer;
