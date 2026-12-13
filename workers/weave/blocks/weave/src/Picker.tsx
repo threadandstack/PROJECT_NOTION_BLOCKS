@@ -7,7 +7,9 @@ import { between, boxOf, counted, DRAG_START, hits, joined, toggled } from "./pi
  * Choosing things on the page and removing them, the way a desktop does it:
  * draw a box over rows with the mouse, Ctrl or Cmd click to add one, Shift
  * click for a run, right-click for a small menu, Delete to remove, Ctrl or
- * Cmd Z to bring it back, Escape to let go. The same file in every Daybreak page.
+ * Cmd Z to bring it back, Escape to let go. On a touch screen, press and hold
+ * a row to choose it, then tap others to add them. From the keyboard, Delete
+ * on a focused row chooses it and a second Delete removes it. The same file in every Daybreak page.
  *
  * A page marks what can be chosen by spreading `pickable(...)` onto the row's
  * outermost element, and renders one <Picker /> anywhere. Removing a row
@@ -32,6 +34,9 @@ export function pickable(row: Removable & { id: string }, noun: string): { "data
 }
 
 const UNDO_FOR = 9000
+/** How long a finger rests on a row before it is chosen, and how far it may drift meanwhile. */
+const HOLD_FOR = 480
+const HOLD_DRIFT = 10
 
 const marked = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>("[data-pick]")].filter((node) => node.offsetParent !== null)
 const idOf = (node: Element | null): string | undefined => node?.closest<HTMLElement>("[data-pick]")?.dataset.pick
@@ -50,6 +55,9 @@ export function Picker({ onNotice }: { onNotice?: (words: string) => void }) {
   const anchor = useRef<string | undefined>(undefined)
   const press = useRef<{ x: number; y: number; add: boolean; base: string[]; drawing: boolean } | null>(null)
   const swallowClick = useRef(false)
+  // After a press and hold, taps add and drop rows until nothing is chosen.
+  const tapping = useRef(false)
+  const hold = useRef<{ timer: number; x: number; y: number } | null>(null)
   const undoTimer = useRef<number | undefined>(undefined)
 
   // The page marks rows; this paints the chosen ones. React leaves an attribute it didn't set alone.
@@ -101,12 +109,30 @@ export function Picker({ onNotice }: { onNotice?: (words: string) => void }) {
     const down = (event: PointerEvent) => {
       if (within(event.target, ".pick-ui")) return
       setMenu(null)
-      // A box is drawn with a mouse or a pen. A finger scrolls.
-      if (event.button !== 0 || event.pointerType === "touch") return
+      // A box is drawn with a mouse or a pen. A finger scrolls, so it chooses by resting on a row.
+      if (event.pointerType === "touch") {
+        const id = event.target instanceof Element && !typing(event.target) ? idOf(event.target) : undefined
+        if (!id) return
+        const timer = window.setTimeout(() => {
+          hold.current = null
+          tapping.current = true
+          swallowClick.current = true
+          anchor.current = id
+          setChosen((now) => joined(now, [id]))
+        }, HOLD_FOR)
+        hold.current = { timer, x: event.clientX, y: event.clientY }
+        return
+      }
+      if (event.button !== 0) return
       if (typing(event.target) || within(event.target, "[draggable='true'], [data-drags], [data-no-pick]")) return
       press.current = { x: event.clientX, y: event.clientY, add: event.ctrlKey || event.metaKey || event.shiftKey, base: chosenRef.current, drawing: false }
     }
+    const letGo = () => {
+      if (hold.current) window.clearTimeout(hold.current.timer)
+      hold.current = null
+    }
     const move = (event: PointerEvent) => {
+      if (hold.current && Math.hypot(event.clientX - hold.current.x, event.clientY - hold.current.y) > HOLD_DRIFT) letGo()
       const start = press.current
       if (!start) return
       if (!start.drawing) {
@@ -124,6 +150,9 @@ export function Picker({ onNotice }: { onNotice?: (words: string) => void }) {
       setChosen(start.add ? joined(start.base, touched) : touched)
     }
     const up = () => {
+      letGo()
+      // The tap that ends a press and hold is swallowed if it comes; if it never comes, the next real tap must not be.
+      if (swallowClick.current) window.setTimeout(() => (swallowClick.current = false), 350)
       const start = press.current
       press.current = null
       if (!start?.drawing) return
@@ -142,7 +171,8 @@ export function Picker({ onNotice }: { onNotice?: (words: string) => void }) {
       }
       if (within(event.target, ".pick-ui")) return
       const id = event.target instanceof Element ? idOf(event.target) : undefined
-      if (id && (event.ctrlKey || event.metaKey)) {
+      if (chosenRef.current.length === 0) tapping.current = false
+      if (id && (event.ctrlKey || event.metaKey || tapping.current)) {
         event.preventDefault()
         event.stopPropagation()
         anchor.current = id
@@ -174,6 +204,15 @@ export function Picker({ onNotice }: { onNotice?: (words: string) => void }) {
         if (chosenRef.current.length > 0) setChosen([])
         return
       }
+      // Nothing chosen yet: Delete on a focused row chooses it, so the next Delete is deliberate.
+      if (event.key === "Delete" && chosenRef.current.length === 0) {
+        const id = idOf(document.activeElement)
+        if (!id) return
+        event.preventDefault()
+        anchor.current = id
+        setChosen([id])
+        return
+      }
       if ((event.key === "Delete" || event.key === "Backspace") && chosenRef.current.length > 0) {
         event.preventDefault()
         void removeRef.current(chosenRef.current)
@@ -201,6 +240,7 @@ export function Picker({ onNotice }: { onNotice?: (words: string) => void }) {
       document.removeEventListener("contextmenu", context, true)
       document.removeEventListener("keydown", key)
       document.documentElement.classList.remove("is-picking")
+      letGo()
     }
   }, [])
 
