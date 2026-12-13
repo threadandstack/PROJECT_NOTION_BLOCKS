@@ -1417,7 +1417,7 @@
     margin-right: 0;
     padding: 0 6px;
     font: inherit;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
   }
 
@@ -1511,4 +1511,11 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01s !important;
   }
+}
+
+/* A list that scrolls inside the page keeps its scrolling to itself, so reaching its end does not move the page behind it. */
+.menu-list,
+.panel,
+.reader {
+  overscroll-behavior: contain;
 }
