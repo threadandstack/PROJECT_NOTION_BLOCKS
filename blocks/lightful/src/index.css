@@ -467,20 +467,75 @@
 
 /*
  * The whole photograph is written on, so it is darkened evenly, a little more
- * at the edges. The two layers together are never lighter than 70%, which is
- * what the smallest words (--ink-faint) need to reach 4.5 to 1 if the
- * photograph behind them is pure white. A dark photograph with a bright sky
- * or snow is judged dark as a whole, so the shade cannot wait to be told.
+ * at the top and the foot. This first shade is on every photograph: about 43%
+ * through the middle. On its own that is not enough where the photograph is
+ * bright, which is what the second shade is for.
+ * Keep these figures in step with FIRST_SHADE in backdrop.ts (a test checks).
  */
 .content .backdrop-shade {
   background:
-    linear-gradient(to bottom, rgba(10, 14, 20, 0.5), rgba(10, 14, 20, 0.4) 30%, rgba(10, 14, 20, 0.4) 70%, rgba(10, 14, 20, 0.6)),
-    rgba(10, 14, 20, 0.5);
+    linear-gradient(to bottom, rgba(10, 14, 20, 0.5), rgba(10, 14, 20, 0.32) 30%, rgba(10, 14, 20, 0.36) 70%, rgba(10, 14, 20, 0.6)),
+    rgba(10, 14, 20, 0.16);
 }
 
-/* A pale photograph is darkened a little more, so it sits back as a dark one does. */
+/*
+ * The second shade, shown only as far as the photograph is bright behind the
+ * words. The page reads the photograph itself (shade.ts) in four bands from
+ * top to foot and sets how much each needs (backdrop.ts): nothing over a dark
+ * band, and over a white one enough that the smallest words reach 4.5 to 1.
+ * The five values are for the top, the three lines between bands, and the
+ * foot. At full strength the two shades come to about 71%.
+ */
+@property --pale-0 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+@property --pale-1 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+@property --pale-2 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+@property --pale-3 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+@property --pale-4 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+.content .backdrop {
+  transition:
+    background-color var(--time-photo) ease,
+    --pale-0 var(--time-photo) ease,
+    --pale-1 var(--time-photo) ease,
+    --pale-2 var(--time-photo) ease,
+    --pale-3 var(--time-photo) ease,
+    --pale-4 var(--time-photo) ease;
+}
+
 .content .backdrop-shade::after {
-  background: rgba(10, 14, 20, 0.2);
+  background: linear-gradient(
+    to bottom,
+    rgb(10 14 20 / calc(0.5 * var(--pale-0))),
+    rgb(10 14 20 / calc(0.5 * var(--pale-1))) 25%,
+    rgb(10 14 20 / calc(0.5 * var(--pale-2))) 50%,
+    rgb(10 14 20 / calc(0.5 * var(--pale-3))) 75%,
+    rgb(10 14 20 / calc(0.5 * var(--pale-4)))
+  );
+  opacity: 1;
 }
 
 .top {

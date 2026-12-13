@@ -4,6 +4,7 @@ import { postFor } from "./analytics"
 import type { StatusKind } from "./Composer"
 import { Composer } from "./Composer"
 import { POST_LIMIT, RESULT_DAYS, RESULT_LIMIT, VIDEO_LIMIT } from "./config"
+import { shadeOf } from "./backdrop"
 import { Dashboard } from "./Dashboard"
 import { Home } from "./Home"
 import { PlusIcon, ShiftIcon } from "./icons"
@@ -12,6 +13,8 @@ import { prefersStill } from "./motion"
 import type { Photo } from "./photos"
 import { BAND_NAMES, bandAt, dayOfYear, minutesOf, paleOf, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
 import { useSun } from "./sun"
+import type { Reading } from "./shade"
+import { lightOf, readPicture } from "./shade"
 import { settle, stamp, suits } from "./pool"
 import type { Post, Result } from "./posts"
 import { compact, DRAFT_STATUSES, iconFor, NEW_STATUS, nextStep, planBoard, STATUS_IDEA, STATUS_PUBLISHED, summarise, toPosts, toResults } from "./posts"
@@ -52,12 +55,27 @@ function useNow(): Date {
   return now
 }
 
+/** The window's width over its height, kept up as it is resized. */
+function useWindowShape(): number {
+  const measure = () => window.innerWidth / Math.max(1, window.innerHeight)
+  const [shape, setShape] = useState(measure)
+  useEffect(() => {
+    const update = () => setShape(measure())
+    window.addEventListener("resize", update)
+    return () => window.removeEventListener("resize", update)
+  }, [])
+  return shape
+}
+
 /** How long to wait for the photo database before showing one of the page's own photographs. */
 const POOL_WAIT = 4000
 
 /** The photograph, full bleed. It is fetched before it is shown, so one that won't load is never half drawn. */
 function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boolean) => void }) {
   const [url, setUrl] = useState<string | null>(null)
+  // The photograph read small, to see how bright it is behind the words (shade.ts).
+  const [reading, setReading] = useState<{ id: number; picture: Reading } | null>(null)
+  const shape = useWindowShape()
   const settled = useRef(onSettled)
   settled.current = onSettled
   useEffect(() => {
@@ -71,6 +89,7 @@ function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boole
           if (!alive) return
           setUrl(module.default)
           settled.current(true)
+          void readPicture(module.default).then((picture) => alive && picture && setReading({ id: photo.id, picture }))
         }
         image.onerror = fail
         image.src = module.default
@@ -80,8 +99,14 @@ function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boole
       alive = false
     }
   }, [photo])
+  // Until the photograph has been read, or if it can't be, go by its dominant colour.
+  const shade = useMemo(() => {
+    if (!reading || reading.id !== photo.id) return Array.from({ length: 5 }, () => photo.pale ?? paleOf(photo.tone))
+    return shadeOf(lightOf(reading.picture.pixels, reading.picture.width, reading.picture.height, shape))
+  }, [reading, photo, shape])
+  const pales = Object.fromEntries(shade.map((share, at) => [`--pale-${at}`, share]))
   return (
-    <div className="backdrop" style={{ backgroundColor: photo.tone, "--pale": photo.pale ?? paleOf(photo.tone) } as CSSProperties} aria-hidden="true">
+    <div className="backdrop" style={{ backgroundColor: photo.tone, ...pales } as CSSProperties} aria-hidden="true">
       {url && <div key={url} className="backdrop-photo" style={{ backgroundImage: `url(${url})` }} />}
       <div className="backdrop-shade" />
     </div>

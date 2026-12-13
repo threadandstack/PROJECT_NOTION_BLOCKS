@@ -655,3 +655,59 @@ test("at most two campaigns are on screen, and a third replaces the one up longe
   assert.deepEqual(toggleShown(["A", "B"], "C"), ["B", "C"])
   assert.deepEqual(toggleShown(["A", "B"], "A"), ["B"])
 })
+
+test("the second shade follows the photograph: none over a dark band, enough over a bright one, and only there", async () => {
+  const { shadeOf, FAINT_INK, SECOND_SHADE, FIRST_SHADE } = await import("../blocks/lightful/src/backdrop.ts")
+  const { COLS, ROWS, contrastOn } = await import("../blocks/lightful/src/shade.ts")
+  const flat = (value) => Array.from({ length: COLS * ROWS }, () => value)
+  const together = (base, share) => 1 - (1 - base) * (1 - SECOND_SHADE * share)
+
+  assert.deepEqual(shadeOf(flat(0.01)), [0, 0, 0, 0, 0])
+
+  // On white every band gets what its own first shade lacks, and the smallest words pass.
+  const white = shadeOf(flat(1))
+  assert.equal(white.length, ROWS + 1)
+  FIRST_SHADE.forEach((base, row) => {
+    const least = Math.min(white[row], white[row + 1])
+    assert.ok(least > 0.7 && least <= 1)
+    assert.ok(contrastOn(1, together(base, least), FAINT_INK) >= 4.49, `band ${row} on white`)
+  })
+
+  // A white sky over dark land: shaded at the top, fading out by the middle, clear below.
+  const sky = shadeOf(flat(0.01).map((value, at) => (at < COLS ? 1 : value)))
+  assert.ok(sky[0] > 0.7 && sky[1] > 0.7)
+  assert.deepEqual(sky.slice(2), [0, 0, 0])
+  // Snow along the foot: the other way up.
+  const snow = shadeOf(flat(0.01).map((value, at) => (at >= COLS * (ROWS - 1) ? 1 : value)))
+  assert.deepEqual(snow.slice(0, 3), [0, 0, 0])
+  assert.ok(snow[3] > 0.7 && snow[4] > 0.7)
+
+  // A middling photograph gets just enough.
+  const some = shadeOf(flat(0.35))[2]
+  assert.ok(some > 0 && some < 1)
+  assert.ok(contrastOn(0.35, together(FIRST_SHADE[1], some), FAINT_INK) >= 4.49)
+  // At its fullest the two shades pass on pure white with room to spare.
+  assert.ok(contrastOn(1, together(Math.min(...FIRST_SHADE), 1), FAINT_INK) > 4.9)
+})
+
+test("the first shade in the stylesheet is the one backdrop.ts counts on", async () => {
+  const { FIRST_SHADE } = await import("../blocks/lightful/src/backdrop.ts")
+  const css = readFileSync(new URL("../blocks/lightful/src/index.css", import.meta.url), "utf8").replace(/\r\n/g, "\n")
+  const rule = /\.content \.backdrop-shade \{\n([^}]+)\}/.exec(css)[1]
+  const stops = [...rule.matchAll(/rgba\(10, 14, 20, ([\d.]+)\)(?: (\d+)%)?/g)].map((match) => [Number(match[1]), match[2]])
+  const flat = stops.at(-1)[0]
+  const fade = stops.slice(0, -1).map(([alpha, at], index, all) => [alpha, at === undefined ? (index === 0 ? 0 : 100) : Number(at)])
+  const at = (y) => {
+    const next = fade.findIndex(([, stop]) => stop >= y)
+    if (next <= 0) return fade[0][0]
+    const [a, from] = fade[next - 1]
+    const [b, to] = fade[next]
+    return a + ((b - a) * (y - from)) / (to - from)
+  }
+  FIRST_SHADE.forEach((base, row) => {
+    let least = 1
+    for (let y = row * 25; y <= (row + 1) * 25; y++) least = Math.min(least, 1 - (1 - at(y)) * (1 - flat))
+    assert.ok(least >= base - 0.005, `band ${row}: the first shade is ${least.toFixed(3)}, backdrop.ts counts on ${base}`)
+  })
+  assert.match(css, /rgb\(10 14 20 \/ calc\(0\.5 \* var\(--pale-4\)\)\)/)
+})
