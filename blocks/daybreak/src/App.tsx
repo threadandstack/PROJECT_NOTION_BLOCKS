@@ -663,7 +663,8 @@ export function App() {
             )}
             <button type="button" className="week-toggle" aria-expanded={panelOpen} onClick={togglePanel}>
               This week
-              <span className="week-count">{listed.length}</span>
+              {/* A nought is not news: the count shows only when there is something to count. */}
+              {listed.length > 0 && <span className="week-count">{listed.length}</span>}
               <ChevronIcon up={!panelOpen} />
             </button>
           </div>
