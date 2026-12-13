@@ -3736,3 +3736,32 @@ h2.chart-title svg {
     display: none;
   }
 }
+
+/*
+ * Story builder on a phone: the campaigns sit side by side and slide, one to a
+ * screen with the edge of the next showing, as they sit side by side on a
+ * desk. Stacked, they made one long column and the order of each was lost.
+ */
+@media (max-width: 600px) {
+  .story-columns {
+    grid-template-columns: none !important;
+    grid-auto-flow: column;
+    grid-auto-columns: 84%;
+    gap: 22px;
+    margin-inline: -20px;
+    padding-inline: 30px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 30px;
+    scrollbar-width: none;
+  }
+
+  .story-columns::-webkit-scrollbar {
+    display: none;
+  }
+
+  .story-column {
+    scroll-snap-align: start;
+  }
+}
