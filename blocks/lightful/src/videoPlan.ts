@@ -107,6 +107,30 @@ export function planVideos<V extends Video>(videos: readonly V[]): VideoPlan<V> 
 }
 
 /**
+ * What Home says about the videos: the few furthest along, or failing that
+ * one line on how many ideas are waiting. Ideas are counted and not listed:
+ * Home shows what is in motion, and the full list is a press away.
+ */
+export function homeVideos<V extends Video>(videos: readonly V[], most = 3): { shown: V[]; making: number; ideas: number; line: string } {
+  const plan = planVideos(videos)
+  const shown = plan.making.slice(0, most)
+  const ideas = plan.ideas.length
+  const line =
+    shown.length > 0
+      ? ""
+      : ideas > 0
+        ? `${ideas} video ${ideas === 1 ? "idea" : "ideas"} waiting. None is planned yet.`
+        : "Videos you are planning show here."
+  return { shown, making: plan.making.length, ideas, line }
+}
+
+/** A video's line of facts: where it is, and when it is filmed or due. */
+export function videoNote(video: Video, day: (iso: string) => string): string {
+  const step = VIDEO_STEPS[videoStepAt(video.status)]
+  return [step.label, video.shootDate ? `Shoot ${day(video.shootDate)}` : video.date ? day(video.date) : ""].filter(Boolean).join(" · ")
+}
+
+/**
  * Videos in a series, gathered under its name, in the order the series first
  * appears. Those with no series come last under an empty name.
  */

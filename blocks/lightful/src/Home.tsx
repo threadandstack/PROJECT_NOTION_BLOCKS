@@ -9,6 +9,8 @@ import { postName, whenText } from "./posts"
 import { shortDay } from "./snapshots"
 import { SILENT } from "./states"
 import type { Row } from "./rows"
+import type { Video } from "./videoPlan"
+import { homeVideos, videoNote } from "./videoPlan"
 
 /**
  * Where the page opens: what is in motion on the left, how it is going on the
@@ -141,6 +143,9 @@ export function Home({
   quiet,
   figuresQuiet,
   hasResults,
+  videos,
+  videosQuiet,
+  onOpenVideo,
   onOpen,
   onPick,
   onGo,
@@ -155,10 +160,15 @@ export function Home({
   /** The same for the figures, which come from another database. */
   figuresQuiet: string | null
   hasResults: boolean
+  /** The videos being planned, from their own database. */
+  videos: readonly Video<Row>[]
+  /** Said in place of them while they are on their way, or can't be reached. */
+  videosQuiet: string | null
+  onOpenVideo: (video: Video<Row>) => void
   onOpen: (post: Post<Row>) => void
   /** A published post chosen from the short list. */
   onPick: (result: Result) => void
-  onGo: (view: "board" | "scratch" | "analytics") => void
+  onGo: (view: "board" | "scratch" | "analytics" | "videos") => void
   /** Start writing a new post. */
   onNew: () => void
   /** Make an idea from a name. Resolves true once Notion has taken it. */
@@ -190,6 +200,7 @@ export function Home({
   const drafts = board.drafts.slice(0, 3)
   const waiting = board.ideas.length + board.held.length
   const moved = comparedLine(compared, RESULT_DAYS)
+  const filming = useMemo(() => homeVideos(videos), [videos])
 
   return (
     <div className="view home">
@@ -305,6 +316,27 @@ export function Home({
               </ul>
             </section>
           )}
+
+          <section aria-label="Videos">
+            <Lead icon="making" label="Videos" count={filming.making || filming.ideas} more="videos" onMore={() => onGo("videos")} />
+            {filming.shown.length === 0 ? (
+              <p className="board-empty">{videosQuiet ?? filming.line}</p>
+            ) : (
+              <ul className="board-cards">
+                {filming.shown.map((video) => (
+                  <li key={video.id}>
+                    <button type="button" className="board-card home-card" onClick={() => onOpenVideo(video)}>
+                      <span className="home-result-name">
+                        <SectionIcon name="making" size={14} />
+                        <span className="board-card-title">{video.title}</span>
+                      </span>
+                      <span className="board-card-note">{videoNote(video, shortDay)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
       </div>
     </div>

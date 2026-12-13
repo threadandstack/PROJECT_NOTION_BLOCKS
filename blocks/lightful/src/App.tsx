@@ -473,6 +473,9 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
               quiet={quiet}
               figuresQuiet={figuresQuiet}
               hasResults={results.length > 0}
+              videos={shownVideos}
+              videosQuiet={videosQuiet}
+              onOpenVideo={(video) => void openVideo(video)}
               onOpen={(post) => show(post.id)}
               onPick={pick}
               onGo={go}

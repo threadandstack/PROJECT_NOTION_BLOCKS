@@ -726,3 +726,28 @@ test("a view says nothing for the first second of fetching, then one line; a fai
   // The read came back empty: the view's own empty state takes over.
   assert.equal(quietFor({ loading: false, late: false, failed: false, have: false }, words), null)
 })
+
+test("Home shows the videos furthest along, or says how many ideas are waiting", async () => {
+  const { homeVideos, toVideos, videoNote } = await import("../blocks/lightful/src/videoPlan.ts")
+  const row = (id, title, status, extra = {}) => ({ id, propertiesByKey: { title, status, ...extra } })
+  const ideasOnly = toVideos([row("a", "New Video", "Idea Log"), row("b", "New Video", "Idea Log")])
+  assert.deepEqual(homeVideos(ideasOnly), { shown: [], making: 0, ideas: 2, line: "2 video ideas waiting. None is planned yet." })
+  assert.equal(homeVideos([]).line, "Videos you are planning show here.")
+
+  const some = toVideos([
+    row("a", "An idea", "Idea Log"),
+    row("b", "Planned one", "Planned"),
+    row("c", "Being cut", "In Progress - Editing", { date: "2026-12-20" }),
+    row("d", "Being filmed", "In Progress - shoot", { shootDate: "2026-12-18" }),
+    row("e", "Being written", "In Progress - Script/Concept"),
+    row("f", "Finished", "Completed"),
+    row("g", "Dropped", "Cancelled"),
+  ])
+  const home = homeVideos(some)
+  assert.deepEqual(home.shown.map((video) => video.title), ["Being cut", "Being filmed", "Being written"])
+  assert.equal(home.making, 4)
+  assert.equal(home.line, "")
+  const day = (iso) => iso.slice(8)
+  assert.equal(videoNote(home.shown[0], day), "Edit · 20")
+  assert.equal(videoNote(home.shown[1], day), "Shoot · Shoot 18")
+})
