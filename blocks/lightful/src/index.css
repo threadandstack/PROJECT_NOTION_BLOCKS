@@ -3568,3 +3568,15 @@ h2.chart-title svg {
     display: none;
   }
 }
+
+/*
+ * The composer, wave three. Words and channels are always in view. A first
+ * comment, a picture and a time each open from one dashed control in this
+ * row, and a control leaves the row once its field is showing.
+ */
+.composer-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}

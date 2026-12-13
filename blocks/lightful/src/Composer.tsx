@@ -191,6 +191,13 @@ export function Composer({
     return () => clearTimeout(timer)
   }, [pictures, mediaCount])
 
+  // What every post needs stays in view: its words and where it goes. The rest opens on request,
+  // one press each, and anything that already holds something is shown without being asked.
+  const [open, setOpen] = useState({ comment: false, pictures: false, time: false })
+  const showComment = open.comment || draft.firstComment !== ""
+  const showPictures = open.pictures || mediaCount > 0 || pictures.state !== "idle"
+  const showTime = open.time || draft.publishAt !== ""
+
   const firstImage = (files: FileList | null | undefined) => Array.from(files ?? []).find((file) => file.type.startsWith("image/"))
   const nowIso = now.toISOString()
   const check = (action: PublishAction) =>
@@ -282,47 +289,6 @@ export function Composer({
             </p>
           )}
 
-          <label className="composer-label" htmlFor="composer-comment">
-            First comment
-          </label>
-          <textarea
-            id="composer-comment"
-            className="composer-comment"
-            value={draft.firstComment}
-            onChange={(event) => set("firstComment", event.target.value)}
-            placeholder="A link or a follow-up, posted underneath."
-            disabled={!editable}
-          />
-
-          {canAdd && (
-            <>
-              <span className="composer-label">Pictures</span>
-              <div className="composer-pictures">
-                <input
-                  ref={picker}
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  onChange={(event) => {
-                    const file = firstImage(event.target.files)
-                    event.target.value = ""
-                    if (file) void addPicture(file)
-                  }}
-                />
-                <button type="button" className="chip is-empty composer-add" onClick={() => picker.current?.click()} disabled={pictures.state !== "idle"}>
-                  <PlusIcon /> {pictures.state === "preparing" ? "Getting it ready…" : pictures.state === "sending" ? "Sending…" : "Add a picture"}
-                </button>
-                <span className="composer-hint" aria-live="polite">
-                  {pictures.state === "sending"
-                    ? "It appears in the preview once Notion has it."
-                    : mediaCount > 0
-                      ? `${mediaCount} on this post. Drop or paste another.`
-                      : "Or drop one here, or paste it."}
-                </span>
-              </div>
-            </>
-          )}
-
           <span className="composer-label">Channels</span>
           <div className="composer-channels" role="group" aria-label="Channels">
             {channels.length === 0 && <span className="composer-hint">No channels found in the database.</span>}
@@ -343,25 +309,105 @@ export function Composer({
             })}
           </div>
 
-          <label className="composer-label" htmlFor="composer-when">
-            Time
-          </label>
-          <div className="composer-when">
+          {showComment && (
+            <>
+              <label className="composer-label" htmlFor="composer-comment">
+                First comment
+              </label>
+              <textarea
+                id="composer-comment"
+                className="composer-comment"
+                value={draft.firstComment}
+                onChange={(event) => set("firstComment", event.target.value)}
+                placeholder="A link or a follow-up, posted underneath."
+                autoFocus={open.comment && !draft.firstComment}
+                disabled={!editable}
+              />
+            </>
+          )}
+
+          {canAdd && (
             <input
-              id="composer-when"
-              type="datetime-local"
-              className="chip composer-time"
-              value={draft.publishAt}
-              onChange={(event) => set("publishAt", event.target.value)}
-              disabled={!editable}
+              ref={picker}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(event) => {
+                const file = firstImage(event.target.files)
+                event.target.value = ""
+                if (file) void addPicture(file)
+              }}
             />
-            {draft.publishAt && editable && (
-              <button type="button" className="composer-clear" onClick={() => set("publishAt", "")}>
-                Clear
-              </button>
-            )}
-            <span className="composer-hint">Only used by Schedule. {post?.mediaCount || canAdd ? "" : "Pictures are added in Notion."}</span>
-          </div>
+          )}
+          {canAdd && showPictures && (
+            <>
+              <span className="composer-label">Pictures</span>
+              <div className="composer-pictures">
+                <button type="button" className="chip is-empty composer-add" onClick={() => picker.current?.click()} disabled={pictures.state !== "idle"}>
+                  <PlusIcon /> {pictures.state === "preparing" ? "Getting it ready…" : pictures.state === "sending" ? "Sending…" : "Add a picture"}
+                </button>
+                <span className="composer-hint" aria-live="polite">
+                  {pictures.state === "sending"
+                    ? "It appears in the preview once Notion has it."
+                    : mediaCount > 0
+                      ? `${mediaCount} on this post. Drop or paste another.`
+                      : "Drop or paste one here too."}
+                </span>
+              </div>
+            </>
+          )}
+
+          {showTime && (
+            <>
+              <label className="composer-label" htmlFor="composer-when">
+                Time
+              </label>
+              <div className="composer-when">
+                <input
+                  id="composer-when"
+                  type="datetime-local"
+                  className="chip composer-time"
+                autoFocus={open.time && !draft.publishAt}
+                  value={draft.publishAt}
+                  onChange={(event) => set("publishAt", event.target.value)}
+                  disabled={!editable}
+                />
+                {draft.publishAt && editable && (
+                  <button type="button" className="composer-clear" onClick={() => set("publishAt", "")}>
+                    Clear
+                  </button>
+                )}
+                {!(post?.mediaCount || canAdd) && <span className="composer-hint">Pictures are added in Notion.</span>}
+              </div>
+            </>
+          )}
+
+          {editable && (!showComment || (canAdd && !showPictures) || !showTime) && (
+            <div className="composer-more" role="group" aria-label="Add to this post">
+              {!showComment && (
+                <button type="button" className="chip is-empty" onClick={() => setOpen((now) => ({ ...now, comment: true }))}>
+                  <PlusIcon /> First comment
+                </button>
+              )}
+              {canAdd && !showPictures && (
+                <button
+                  type="button"
+                  className="chip is-empty"
+                  onClick={() => {
+                    setOpen((now) => ({ ...now, pictures: true }))
+                    picker.current?.click()
+                  }}
+                >
+                  <PlusIcon /> Picture
+                </button>
+              )}
+              {!showTime && (
+                <button type="button" className="chip is-empty" onClick={() => setOpen((now) => ({ ...now, time: true }))}>
+                  <PlusIcon /> Time
+                </button>
+              )}
+            </div>
+          )}
 
           {post?.note && <p className="composer-note">{post.note}</p>}
 
