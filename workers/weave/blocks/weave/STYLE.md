@@ -181,8 +181,11 @@ are in the Design Resources database in Notion.
 - **Design for the worst photograph.** Judge words against a pure white
   picture. All text, down to dates, counts and placeholders, reaches 4.5 to 1
   there. Compute it; do not trust the eye.
-- **Two shades.** The first (never lighter than 61%) is for every photograph.
-  The second fades in by `--pale` for pale photographs only.
+- **Two shades, the second one measured.** The first (never lighter than 61%)
+  is for every photograph. The second is shown only as far as the photograph
+  is bright behind the words: the page reads the picture itself (`shade.ts`,
+  the same file in every Daybreak page) and sets `--pale` (`pale.ts`). The
+  dominant colour is only the stand-in until the picture has been read.
 - **Only the writing while writing.** Details open on request and carry their
   own way out on a phone.
 - **Words forward, marks back.** In Write, Markdown and Notion marks are drawn
@@ -193,6 +196,10 @@ are in the Design Resources database in Notion.
 - **Nothing under 12px.** Fields are 16px on a touch screen.
 - **Hover only where there is a pointer** (`@media (hover: hover)`).
 - **A focus ring is never cut off** by a row that scrolls sideways.
+- **Waiting, empty and failed are designed too.** Words that only say "wait"
+  hold back 0.8s (`.is-waiting`), so a quick load never flashes them. An
+  empty place says in one sentence what belongs there and where to start. A
+  failed read says what to do about it. A failed write keeps what was typed.
 - **Text wraps evenly:** `balance` on headings, `pretty` on sentences.
 
 Not yet done: a picture's long address still fills lines in Write; an untitled

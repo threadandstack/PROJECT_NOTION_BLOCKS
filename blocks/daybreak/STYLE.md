@@ -115,8 +115,13 @@ are in the Design Resources database in Notion.
 - **Design for the worst photograph.** Judge words against a pure white
   picture, not a kind one. Main text reaches 4.5 to 1 there; large text and
   parts of controls 3 to 1. Compute it; do not trust the eye.
-- **Two shades.** The first is for every photograph. The second fades in by
-  `--pale` for pale photographs only, so a dark picture is never dulled.
+- **Two shades, the second one measured.** The first is for every
+  photograph. The second is shown only where the photograph is bright behind
+  the words: the page reads the picture itself (`shade.ts`, the same file in
+  every Daybreak page) and sets a share for the left, the right, the top and
+  the foot (`pales.ts`). A dark picture with a bright sky is darkened at the
+  top and nowhere else. The dominant colour is only the stand-in until the
+  picture has been read.
 - **A shade ends where the words end.** Fade it by the column's width in
   pixels, not by a share of the window, or long lines outrun it on a narrow
   window.
@@ -134,9 +139,14 @@ are in the Design Resources database in Notion.
 - **Corners nest:** an outer radius is the inner radius plus the padding
   between them.
 - **Text wraps evenly:** `balance` on headings, `pretty` on sentences.
+- **Waiting, empty and failed are designed too.** Words that only say "wait"
+  hold back 0.8s (`.is-waiting`), so a quick load never flashes them. An
+  empty place says in one sentence what belongs there and where to start. A
+  failed read says what to do about it. A failed write keeps what was typed.
 - **Lists that scroll keep their scrolling to themselves**
   (`overscroll-behavior: contain`).
 
-Known and not yet met: on a pure white photograph the softer and fainter inks
-reach about 3.8 and 3.1 to 1 at the end of a long task line. They pass on any
-photograph that is not close to white.
+Known and not yet met: the photograph is judged in 24 parts, each by its
+brighter tenth, so a bright patch smaller than that behind a line can still be
+missed. The faintest ink is judged as the softer one is, so on pure white it
+falls a little short of 4.5 to 1.
