@@ -3765,3 +3765,25 @@ h2.chart-title svg {
     scroll-snap-align: start;
   }
 }
+
+/*
+ * The buttons that move a post without dragging are the way in for a keyboard
+ * and for a finger, so they are a full target: 24px with a pointer (they were
+ * 21px), 44px on a touch screen.
+ */
+.story-move {
+  min-height: 24px;
+}
+
+@media (pointer: coarse) {
+  .story-moves {
+    max-height: 120px;
+    gap: 8px;
+  }
+
+  .story-move {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+}
