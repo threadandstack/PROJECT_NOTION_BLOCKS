@@ -271,7 +271,16 @@ export function Composer({
               disabled={!editable}
             />
             <span className="composer-state" aria-live="polite">
-              {post && !editable ? post.status : status}
+              {post && !editable ? (
+                post.status
+              ) : state === "failed" ? (
+                // What was typed is still here; only the write to Notion failed.
+                <button type="button" className="empty-step composer-retry" onClick={() => void save(draft)}>
+                  Not saved. Try again
+                </button>
+              ) : (
+                status
+              )}
             </span>
           </div>
 

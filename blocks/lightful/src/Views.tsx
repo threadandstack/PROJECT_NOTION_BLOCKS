@@ -123,13 +123,17 @@ export function ScratchPad({
   // A short list first: the rest is one press away, and stays open once asked for.
   const [every, setEvery] = useState(false)
   const shown = every ? ideas : ideas.slice(0, SCRATCH_SHOWN)
+  // The idea didn't reach Notion: said under the field, with the name still in it.
+  const [failed, setFailed] = useState(false)
   const add = async () => {
     const wanted = name.trim()
     if (!wanted || adding) return
     setAdding(true)
-    // Whatever happens, the field comes back: a failure is reported by the page, never by a dead field.
+    setFailed(false)
+    // Whatever happens, the field comes back: a failure is said here and by the page, never by a dead field.
     const made = await onAdd(wanted).catch(() => false)
     setAdding(false)
+    setFailed(!made)
     if (made) setName("")
   }
   return (
@@ -145,7 +149,10 @@ export function ScratchPad({
         <input
           className="scratch-input"
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            setName(event.target.value)
+            setFailed(false)
+          }}
           placeholder="Add an idea"
           aria-label="A new idea's name"
           onKeyDown={(event) => {
@@ -156,6 +163,11 @@ export function ScratchPad({
           readOnly={adding}
         />
       </div>
+      {failed && (
+        <p className="board-empty is-wrong" role="alert">
+          Not added, and still in the field. Press Enter to try again.
+        </p>
+      )}
 
       {ideas.length === 0 ? (
         <p className="board-empty">{quiet ?? "Ideas you add wait here."}</p>

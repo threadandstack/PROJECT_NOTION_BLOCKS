@@ -171,12 +171,16 @@ export function Home({
   const [name, setName] = useState("")
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState("")
+  // The idea didn't reach Notion: said under the field, with the name still in it.
+  const [failed, setFailed] = useState(false)
   const add = async () => {
     const wanted = name.trim()
     if (!wanted || adding) return
     setAdding(true)
+    setFailed(false)
     const made = await onAdd(wanted).catch(() => false)
     setAdding(false)
+    setFailed(!made)
     if (!made) return
     setName("")
     setAdded(wanted)
@@ -239,6 +243,7 @@ export function Home({
                 onChange={(event) => {
                   setName(event.target.value)
                   setAdded("")
+                  setFailed(false)
                 }}
                 placeholder="Add an idea"
                 aria-label="A new idea's name"
@@ -250,6 +255,11 @@ export function Home({
                 readOnly={adding}
               />
             </div>
+            {failed && (
+              <p className="board-empty is-wrong" role="alert">
+                Not added, and still in the field. Press Enter to try again.
+              </p>
+            )}
             {added && (
               <p className="board-empty" role="status">
                 “{added}” is on the scratchpad.

@@ -2035,14 +2035,23 @@
   color: var(--ink-faint);
 }
 
+/* Something didn't happen: said where it didn't, in the page's brightest ink. */
+.board-empty.is-wrong {
+  color: var(--ink);
+}
+
+.composer-retry {
+  margin-left: 0;
+}
+
 /* The one next step an empty list offers, set in its sentence: words, not another box. */
 .empty-step {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 28px;
-  margin-left: 10px;
-  padding: 0;
+  /* Room to press without moving the line it sits in. */
+  margin: -7px 0 -7px 10px;
+  padding: 7px 0;
   border: 0;
   background: none;
   font: inherit;
