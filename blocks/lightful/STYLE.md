@@ -29,8 +29,19 @@ it reads on any picture.
 Ember is the only colour. It means "this needs you today" and nothing else.
 
 Type: Crimson Pro (`--font-serif`) for the clock, the greeting and a window's
-title. Inter (`--font-sans`) for everything else. Small capitals with wide
-spacing (the `.label` class) for section names: TODAY, THIS WEEK, TASK.
+title. Inter (`--font-sans`) for everything else. A section's name is an icon and
+plain words in sentence case (`.board-heading` with a `SectionIcon`): Going
+out, In draft, Ideas. No small capitals and no wide-spaced labels anywhere:
+they are harder to read and add a second voice to the page.
+
+## Less to read
+
+- **One title a view,** in plain words, and at most one short line under it.
+- **A row starts with a mark:** its networks, its status circle, or its kind.
+  What the mark says is not written out again in words beside it.
+- **Short lists.** Home shows three of anything and leads on to the full view
+  with an arrow. A card's words are one line.
+- **Nothing under 12px,** and notes under a row are 13px.
 
 ## Glass
 

@@ -1887,10 +1887,26 @@
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   font-size: 13px;
   line-height: 1.45;
   color: var(--ink-soft);
+}
+
+/* Under a card's name: the networks it is for, as marks, then when. */
+.board-card-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 16px;
+}
+
+.board-card-meta .networks {
+  margin-top: 2px;
+}
+
+.board-card-meta:empty {
+  display: none;
 }
 
 .board-card-note {

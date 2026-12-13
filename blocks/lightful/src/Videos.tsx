@@ -88,7 +88,7 @@ export function Videos({
       <header className="view-head">
         <h1 className="view-title">Videos</h1>
       </header>
-      <p className="view-lede">What is being planned, written, filmed and cut. Press a circle to move a video on a step; press a row to open its page.</p>
+      <p className="view-lede">Press a circle to move a video on a step.</p>
 
       {/* Not a form element: Notion's sandbox blocks form submission, so Enter is caught on the field itself. */}
       <div className="scratch-add">
@@ -97,7 +97,7 @@ export function Videos({
           className="scratch-input"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          placeholder="Add a video idea, then press Enter"
+          placeholder="Add a video idea"
           aria-label="A new video's name"
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.nativeEvent.isComposing) return

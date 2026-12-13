@@ -120,7 +120,7 @@ export function StoryBuilder({
       <header className="view-head">
         <h1 className="view-title">Story builder</h1>
       </header>
-      <p className="view-lede">Gather posts into a campaign and drag them into the order they should be read. Two campaigns can sit side by side.</p>
+      <p className="view-lede">Drag posts into the order they should be read.</p>
 
       <div className="story-bar">
         <div className="story-picks" role="group" aria-label="Campaigns on screen">
@@ -138,7 +138,7 @@ export function StoryBuilder({
             className="scratch-input"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Name a new campaign, then press Enter"
+            placeholder="Name a new campaign"
             aria-label="A new campaign's name"
             onKeyDown={(event) => {
               if (event.key !== "Enter" || event.nativeEvent.isComposing) return

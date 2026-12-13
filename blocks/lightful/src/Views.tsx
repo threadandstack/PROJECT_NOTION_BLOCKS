@@ -3,7 +3,7 @@ import { resultsFor, withCommas } from "./analytics"
 import type { MetricName, SectionName } from "./icons"
 import { CircleIcon, MetricIcon, NetworkIcons, PlusIcon, SectionIcon } from "./icons"
 import type { Board as BoardPlan, Post, Result } from "./posts"
-import { circleFor, NETWORKS, networkOf, nextStep, postName, ringOf, STATUS_IDEA, whenText } from "./posts"
+import { circleFor, nextStep, postName, ringOf, STATUS_IDEA, whenText } from "./posts"
 import type { Row } from "./rows"
 
 /**
@@ -13,10 +13,6 @@ import type { Row } from "./rows"
  * rows are marked by a heading and a hairline, not by boxes.
  */
 
-function channelNote(post: Post): string {
-  return [...new Set(post.channels.map((channel) => NETWORKS[networkOf(channel)].name))].join(", ")
-}
-
 /** The first couple of lines of a post's words, for a card. */
 function snippet(post: Post): string {
   const words = post.copy.trim().replace(/\s*\n+\s*/g, " ")
@@ -25,19 +21,19 @@ function snippet(post: Post): string {
 
 // ── The board ────────────────────────────────────────────────────────────────
 
-type Column = { key: string; icon: SectionName; label: string; posts: readonly Post<Row>[]; empty: string; note: (post: Post<Row>) => string; marks?: boolean }
+type Column = { key: string; icon: SectionName; label: string; posts: readonly Post<Row>[]; empty: string; note: (post: Post<Row>) => string }
 
 export function Board({ board, now, quiet, onOpen }: { board: BoardPlan<Post<Row>>; now: Date; quiet: string | null; onOpen: (post: Post<Row>) => void }) {
   const columns: Column[] = [
-    { key: "drafts", icon: "draft", label: "Drafting", posts: board.drafts, empty: "Nothing in draft.", note: (post) => channelNote(post) || "No channel yet" },
-    { key: "held", icon: "hold", label: "On hold", posts: board.held, empty: "Nothing on hold.", note: (post) => channelNote(post) || "No channel yet" },
+    { key: "drafts", icon: "draft", label: "Drafting", posts: board.drafts, empty: "Nothing in draft.", note: (post) => (post.channels.length > 0 ? "" : "No channel yet") },
+    { key: "held", icon: "hold", label: "On hold", posts: board.held, empty: "Nothing on hold.", note: (post) => (post.channels.length > 0 ? "" : "No channel yet") },
     {
       key: "queued",
       icon: "out",
       label: "Going out",
       posts: board.queued,
       empty: "Nothing queued.",
-      note: (post) => [whenText(post.publishAt, now) || post.status, channelNote(post)].filter(Boolean).join(" · "),
+      note: (post) => whenText(post.publishAt, now) || post.status,
     },
     ...(board.failed.length
       ? [{ key: "failed", icon: "look" as const, label: "Needs a look", posts: board.failed, empty: "", note: (post: Post<Row>) => post.note || "Didn't send" }]
@@ -49,7 +45,6 @@ export function Board({ board, now, quiet, onOpen }: { board: BoardPlan<Post<Row
       posts: board.published.slice(0, 5),
       empty: "Nothing published yet.",
       note: (post) => whenText(post.sentAt, now),
-      marks: true,
     },
   ]
   return (
@@ -71,11 +66,14 @@ export function Board({ board, now, quiet, onOpen }: { board: BoardPlan<Post<Row
               <ul className="board-cards">
                 {column.posts.map((post) => (
                   <li key={post.id}>
-                    <button type="button" className={column.marks ? "board-card is-marked" : "board-card"} onClick={() => onOpen(post)}>
-                      {column.marks && <NetworkIcons channels={post.channels} gutter />}
+                    <button type="button" className="board-card" onClick={() => onOpen(post)}>
                       <span className="board-card-title">{postName(post)}</span>
                       {snippet(post) && <span className="board-card-words">{snippet(post)}</span>}
-                      <span className="board-card-note">{column.note(post)}</span>
+                      {/* Which networks it is for, as marks, then when: the names don't need writing out. */}
+                      <span className="board-card-meta">
+                        <NetworkIcons channels={post.channels} />
+                        {column.note(post) && <span className="board-card-note">{column.note(post)}</span>}
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -125,7 +123,7 @@ export function ScratchPad({
       <header className="view-head">
         <h1 className="view-title">Scratchpad</h1>
       </header>
-      <p className="view-lede">Ideas, drafts and posts on hold. Press a circle to move one on a step.</p>
+      <p className="view-lede">Press a circle to move a post on a step.</p>
 
       {/* Not a form element: Notion's sandbox blocks form submission, so Enter is caught on the field itself. */}
       <div className="scratch-add">
@@ -134,7 +132,7 @@ export function ScratchPad({
           className="scratch-input"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          placeholder="Add an idea, then press Enter"
+          placeholder="Add an idea"
           aria-label="A new idea's name"
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.nativeEvent.isComposing) return
