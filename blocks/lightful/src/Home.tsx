@@ -5,7 +5,7 @@ import { byWeek, compare, comparedLine, homeLine, latest } from "./glance"
 import type { SectionName } from "./icons"
 import { GoIcon, NetworkIcons, PlusIcon, SectionIcon } from "./icons"
 import type { Board, Post, Result } from "./posts"
-import { NETWORKS, networkOf, postName, whenText } from "./posts"
+import { postName, whenText } from "./posts"
 import { shortDay } from "./snapshots"
 import type { Row } from "./rows"
 
@@ -15,10 +15,6 @@ import type { Row } from "./rows"
  * the analytics, each cut down to what is worth knowing at a glance, and each
  * heading leads on to the full view. Everything rests on the photograph.
  */
-
-function channelNote(post: Post): string {
-  return [...new Set(post.channels.map((channel) => NETWORKS[networkOf(channel)].name))].join(", ")
-}
 
 /** The weeks as one line: no axis and no pane, with the week under the pointer written out above it. */
 function Weeks({ results, now }: { results: readonly Result[]; now: Date }) {
@@ -125,8 +121,11 @@ function Cards({ posts, note, onOpen }: { posts: readonly Post<Row>[]; note: (po
       {posts.map((post) => (
         <li key={post.id}>
           <button type="button" className="board-card home-card" onClick={() => onOpen(post)}>
-            <span className="board-card-title">{postName(post)}</span>
-            <span className="board-card-note">{note(post)}</span>
+            <span className="home-result-name">
+              {post.channels.length > 0 ? <NetworkIcons channels={post.channels} /> : <SectionIcon name="draft" size={14} />}
+              <span className="board-card-title">{postName(post)}</span>
+            </span>
+            {note(post) && <span className="board-card-note">{note(post)}</span>}
           </button>
         </li>
       ))}
@@ -177,7 +176,7 @@ export function Home({
   }
 
   const going = board.queued.slice(0, 3)
-  const drafts = board.drafts.slice(0, 4)
+  const drafts = board.drafts.slice(0, 3)
   const waiting = board.ideas.length + board.held.length
   const moved = comparedLine(compared, RESULT_DAYS)
 
@@ -202,13 +201,13 @@ export function Home({
             {going.length === 0 ? (
               <p className="board-empty">Nothing queued.</p>
             ) : (
-              <Cards posts={going} note={(post) => [whenText(post.publishAt, now) || post.status, channelNote(post)].filter(Boolean).join(" · ")} onOpen={onOpen} />
+              <Cards posts={going} note={(post) => whenText(post.publishAt, now) || post.status} onOpen={onOpen} />
             )}
           </section>
 
           <section aria-label="In draft">
             <Lead icon="draft" label="In draft" count={board.drafts.length} more="the content board" onMore={() => onGo("board")} />
-            {drafts.length === 0 ? <p className="board-empty">Nothing in draft.</p> : <Cards posts={drafts} note={(post) => channelNote(post) || "No channel yet"} onOpen={onOpen} />}
+            {drafts.length === 0 ? <p className="board-empty">Nothing in draft.</p> : <Cards posts={drafts} note={(post) => (post.channels.length > 0 ? "" : "No channel yet")} onOpen={onOpen} />}
           </section>
 
           <section aria-label="Ideas">
@@ -223,7 +222,7 @@ export function Home({
                   setName(event.target.value)
                   setAdded("")
                 }}
-                placeholder="Add an idea, then press Enter"
+                placeholder="Add an idea"
                 aria-label="A new idea's name"
                 onKeyDown={(event) => {
                   if (event.key !== "Enter" || event.nativeEvent.isComposing) return
@@ -246,7 +245,7 @@ export function Home({
           <section aria-label={`The last ${RESULT_DAYS} days`}>
             <Lead icon="trend" label={`Last ${RESULT_DAYS} days`} more="analytics" onMore={() => onGo("analytics")} />
             {!hasResults ? (
-              <p className="board-empty">No results yet. They appear here once published posts have figures.</p>
+              <p className="board-empty">No results yet.</p>
             ) : (
               <>
                 {/* The figures themselves are at the top of the page; here is how they moved. */}
