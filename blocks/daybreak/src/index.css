@@ -47,8 +47,13 @@
 
   /* Motion: things glide and settle. Nothing bounces, flashes or spins for show. */
   --ease-glide: cubic-bezier(0.3, 0.7, 0.2, 1);
-  --time-glide: 0.38s;
+  /* Four speeds, and no others. Quick: a control answering a press or the pointer.
+     Open: a menu, pane or sheet arriving. Glide: a larger move. Ambient: the
+     photograph and its colours changing, which is scenery and may be slow. */
   --time-quick: 0.15s;
+  --time-open: 0.2s;
+  --time-glide: 0.3s;
+  --time-ambient: 1.2s;
   font-family: var(--font-sans);
   color: var(--ink);
 }
@@ -82,7 +87,7 @@
 
 .backdrop {
   z-index: -1;
-  transition: background-color 1.2s ease;
+  transition: background-color var(--time-ambient) ease;
 }
 
 .backdrop-photo {
@@ -144,7 +149,7 @@
     ),
     linear-gradient(to bottom, rgba(10, 14, 20, 0.36), rgba(10, 14, 20, 0.3) 12%, rgba(10, 14, 20, 0) 30%, rgba(10, 14, 20, 0) 72%, rgba(10, 14, 20, 0.2));
   opacity: var(--pale, 0.4);
-  transition: opacity 1.2s ease;
+  transition: opacity var(--time-ambient) ease;
 }
 
 @keyframes photo-in {
@@ -172,7 +177,7 @@
 /* The logo takes a tint of the photograph it sits on, set per photo in photos.ts. */
 .mark {
   flex: none;
-  transition: color 1.6s ease;
+  transition: color var(--time-ambient) ease;
 }
 
 .mark-logo {
@@ -210,7 +215,7 @@
   color: var(--ink-soft);
   text-shadow: inherit;
   cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  transition: color var(--time-quick) ease, background var(--time-quick) ease, border-color var(--time-quick) ease, transform var(--time-quick) ease;
 }
 
 .menu-button svg {
@@ -253,7 +258,7 @@
   -webkit-backdrop-filter: var(--blur-sheet);
   box-shadow: var(--glass-shine), var(--lift-sheet);
   text-shadow: none;
-  animation: menu-in 0.16s ease both;
+  animation: menu-in var(--time-open) var(--ease-glide) both;
 }
 
 @keyframes menu-in {
@@ -554,8 +559,8 @@
   background: none;
   cursor: pointer;
   transition:
-    color 0.15s ease,
-    transform 0.15s ease;
+    color var(--time-quick) ease,
+    transform var(--time-quick) ease;
 }
 
 .status-icon {
@@ -677,7 +682,7 @@
   background: none;
   color: var(--ink-faint);
   cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease, transform 0.4s ease;
+  transition: color var(--time-quick) ease, background var(--time-quick) ease, border-color var(--time-quick) ease, transform var(--time-glide) var(--ease-glide);
 }
 
 .shift-name {
@@ -819,7 +824,7 @@
   -webkit-backdrop-filter: var(--blur-sheet);
   box-shadow: var(--glass-shine), var(--lift-sheet);
   text-shadow: none;
-  animation: panel-in 0.18s ease both;
+  animation: panel-in var(--time-open) var(--ease-glide) both;
 }
 
 @keyframes panel-in {
@@ -868,7 +873,7 @@
   place-items: center;
   padding: 24px;
   background: var(--veil);
-  animation: veil-in 0.18s ease backwards;
+  animation: veil-in var(--time-open) ease backwards;
 }
 
 /* The veil fades by colour, not opacity: an element that is fading its opacity
@@ -892,7 +897,7 @@
   -webkit-backdrop-filter: var(--blur-pane);
   box-shadow: var(--glass-shine), var(--lift-pane);
   outline: none;
-  animation: reader-in 0.22s ease both;
+  animation: reader-in var(--time-open) var(--ease-glide) both;
 }
 
 @keyframes reader-in {
@@ -956,7 +961,7 @@
   color: var(--ink);
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--time-quick) ease, border-color var(--time-quick) ease, color var(--time-quick) ease;
+  transition: background var(--time-quick) ease, border-color var(--time-quick) ease, color var(--time-quick) ease, transform var(--time-quick) ease;
 }
 
 @media (hover: hover) {
@@ -1197,7 +1202,7 @@
   font-weight: 600;
   color: var(--ink);
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background var(--time-quick) ease;
 }
 
 @media (hover: hover) {
@@ -1480,5 +1485,23 @@
 
   .field-date-input {
     font-size: 16px;
+  }
+}
+
+/* A press is felt: what is pressed gives a little. */
+.menu-button:active,
+.chip:active,
+.week-toggle:active {
+  transform: scale(0.97);
+}
+
+/* With "reduce motion" on, nothing on the page moves: whatever was missed above is caught here. */
+@media (prefers-reduced-motion: reduce) {
+  .daybreak *,
+  .daybreak *::before,
+  .daybreak *::after {
+    animation-duration: 0.01s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01s !important;
   }
 }
