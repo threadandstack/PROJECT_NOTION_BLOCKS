@@ -28,20 +28,37 @@ it reads on any picture.
 
 Ember is the only colour. It means "this needs you today" and nothing else.
 
-**The words must pass on white.** Every view of this page is written on, so
-the shade over the photograph is never lighter than 70% anywhere
-(`.content .backdrop-shade`). Measured against a pure white photograph at
-that floor: `--ink` 6.3 to 1, `--ink-soft` 5.5, `--ink-faint` 4.7. The
-standard asks 4.5 for text. Two things follow:
+**The words must pass where the photograph is bright.** Every view of this
+page is written on, and the page scrolls, so words can sit anywhere over the
+photograph. Two shades darken it:
 
-- Do not lighten the shade to show more of a photograph, and do not set text
-  fainter than `--ink-faint`. Change either and work the ratio out again.
-- Do not rely on the photograph being judged dark or pale. A dark photograph
-  with snow or a bright sky is dark as a whole and white where the words are.
+- The first is on every photograph (`.content .backdrop-shade`): about 43%
+  through the middle, a little more at the top and the foot. On a dark
+  photograph that is all there is, so the picture shows.
+- The second is shown only as far as it is needed. The page reads the
+  photograph itself, small (`shade.ts`), in four bands from top to foot, and
+  gives each band what the smallest words (`--ink-faint`) need to reach 4.5
+  to 1 on the brightest thing in that band (`backdrop.ts`). At its fullest
+  the two shades come to about 71%.
 
-Ember on that floor is 3.6 to 1: enough for an icon, an edge or a large
-figure, not for small text. A small note in ember needs a darker ground (a
-pane) under it.
+Measured on a pure white photograph: the shade settles at about 68%, where
+`--ink-faint` is 4.5 to 1, `--ink-soft` 5.2 and `--ink` 6.0. With the second
+shade at its fullest: 5.0, 5.8 and 6.7. The standard asks 4.5 for text.
+Until the photograph has been read, or if it cannot be, the page goes by the
+photograph's dominant colour instead, as Daybreak does.
+
+- Do not lighten the first shade, weaken the second (`SECOND_SHADE`) or set
+  text fainter than `--ink-faint` without working the ratios out again. The
+  first shade's figures are written twice, in index.css and in `FIRST_SHADE`;
+  a test fails if the stylesheet falls below what backdrop.ts counts on.
+- Do not put a blanket floor back to be safe. A dark photograph should be
+  left lighter; that is what the measuring is for.
+- `shade.ts` is shared with Daybreak and Weave and must stay identical in all
+  three. What is Lightful's own is in `backdrop.ts`.
+
+Ember on a white photograph under that shade is about 3.4 to 1: enough for
+an icon, an edge or a large figure, not for small text. A small note in
+ember needs a darker ground (a pane) under it.
 
 Type: Crimson Pro (`--font-serif`) for the clock, the greeting and a window's
 title, and for one sentence a view at most: Home's is the line at its head. Inter (`--font-sans`) for everything else. A section's name is an icon and
