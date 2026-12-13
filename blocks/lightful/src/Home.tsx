@@ -277,6 +277,27 @@ export function Home({
               </p>
             )}
           </section>
+
+          <section aria-label="Videos">
+            <Lead icon="making" label="Videos" count={filming.making || filming.ideas} more="videos" onMore={() => onGo("videos")} />
+            {filming.shown.length === 0 ? (
+              <p className="board-empty">{videosQuiet ?? filming.line}</p>
+            ) : (
+              <ul className="board-cards">
+                {filming.shown.map((video) => (
+                  <li key={video.id}>
+                    <button type="button" className="board-card home-card" onClick={() => onOpenVideo(video)}>
+                      <span className="home-result-name">
+                        <SectionIcon name="making" size={14} />
+                        <span className="board-card-title">{video.title}</span>
+                      </span>
+                      <span className="board-card-note">{videoNote(video, shortDay)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
 
         {/* How it is going. */}
@@ -317,26 +338,6 @@ export function Home({
             </section>
           )}
 
-          <section aria-label="Videos">
-            <Lead icon="making" label="Videos" count={filming.making || filming.ideas} more="videos" onMore={() => onGo("videos")} />
-            {filming.shown.length === 0 ? (
-              <p className="board-empty">{videosQuiet ?? filming.line}</p>
-            ) : (
-              <ul className="board-cards">
-                {filming.shown.map((video) => (
-                  <li key={video.id}>
-                    <button type="button" className="board-card home-card" onClick={() => onOpenVideo(video)}>
-                      <span className="home-result-name">
-                        <SectionIcon name="making" size={14} />
-                        <span className="board-card-title">{video.title}</span>
-                      </span>
-                      <span className="board-card-note">{videoNote(video, shortDay)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
         </div>
       </div>
     </div>
