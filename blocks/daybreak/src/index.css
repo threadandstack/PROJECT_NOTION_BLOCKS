@@ -137,14 +137,20 @@
   position: absolute;
   inset: 0;
   background:
+    /*
+     * The tasks' column is 520px wide at most and starts 36px in, so the shade
+     * holds to 560px, not to a share of the width: on a narrow window the
+     * titles used to run past it. 0.58 here, with the first shade, keeps a
+     * title at 4.5 to 1 on a pure white photograph to the end of its line.
+     */
     linear-gradient(
       to right,
-      rgba(10, 14, 20, 0.4),
-      rgba(10, 14, 20, 0.4) 34%,
-      rgba(10, 14, 20, 0.24) 46%,
-      rgba(10, 14, 20, 0.1) 56%,
-      rgba(10, 14, 20, 0.24) 66%,
-      rgba(10, 14, 20, 0.4) 78%,
+      rgba(10, 14, 20, 0.58),
+      rgba(10, 14, 20, 0.58) 560px,
+      rgba(10, 14, 20, 0.3) calc(560px + 9%),
+      rgba(10, 14, 20, 0.1) calc(560px + 18%),
+      rgba(10, 14, 20, 0.24) max(66%, calc(560px + 22%)),
+      rgba(10, 14, 20, 0.4) max(78%, calc(560px + 26%)),
       rgba(10, 14, 20, 0.4)
     ),
     linear-gradient(to bottom, rgba(10, 14, 20, 0.36), rgba(10, 14, 20, 0.3) 12%, rgba(10, 14, 20, 0) 30%, rgba(10, 14, 20, 0) 72%, rgba(10, 14, 20, 0.2));
