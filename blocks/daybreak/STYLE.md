@@ -105,3 +105,38 @@ fault. Name the properties that move (never `transition: all`), and move
 - Anything pressable is at least 44px tall.
 - The photo credit shrinks to the photographer's name beside the
   next-photograph arrows.
+
+## Rules from the design review (13 December 2026)
+
+The bar Brendan set: arguably one of the best designs ever created. These came
+out of four rounds of research, critique and fixing on that day. The sources
+are in the Design Resources database in Notion.
+
+- **Design for the worst photograph.** Judge words against a pure white
+  picture, not a kind one. Main text reaches 4.5 to 1 there; large text and
+  parts of controls 3 to 1. Compute it; do not trust the eye.
+- **Two shades.** The first is for every photograph. The second fades in by
+  `--pale` for pale photographs only, so a dark picture is never dulled.
+- **A shade ends where the words end.** Fade it by the column's width in
+  pixels, not by a share of the window, or long lines outrun it on a narrow
+  window.
+- **Glanceable.** The time, then today's tasks, then everything else. Nothing
+  on the page asks for attention, repeats what he knows, or reports a nought.
+- **Headings are an icon and plain words.** No small capitals above things.
+- **Lists start each row with an icon** for its kind, and show a few rows
+  before "and N more".
+- **Nothing under 12px.** Fields are 16px on a touch screen so the phone does
+  not zoom.
+- **Hover only where there is a pointer** (`@media (hover: hover)`); a touch
+  screen leaves hover stuck on.
+- **A focus ring is never cut off.** A row that scrolls sideways leaves room
+  above and below for it.
+- **Corners nest:** an outer radius is the inner radius plus the padding
+  between them.
+- **Text wraps evenly:** `balance` on headings, `pretty` on sentences.
+- **Lists that scroll keep their scrolling to themselves**
+  (`overscroll-behavior: contain`).
+
+Known and not yet met: on a pure white photograph the softer and fainter inks
+reach about 3.8 and 3.1 to 1 at the end of a long task line. They pass on any
+photograph that is not close to white.
