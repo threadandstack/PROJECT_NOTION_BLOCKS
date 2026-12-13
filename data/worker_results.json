@@ -779,7 +779,8 @@
       "reactions": 45,
       "comments": 1,
       "url": "https://example.com/post/42",
-      "postText": "On finishing.\n\nA few lines on what we learned, written as the post itself would read on the network."
+      "postText": "On finishing.\n\nA few lines on what we learned, written as the post itself would read on the network.",
+      "bufferId": "sample-b-205"
     },
     {
       "id": "content-cr-43",
@@ -795,7 +796,8 @@
       "reactions": 18,
       "comments": 6,
       "url": "https://example.com/post/43",
-      "postText": "The checklist we stopped using.\n\nA few lines on what we learned, written as the post itself would read on the network."
+      "postText": "The checklist we stopped using.\n\nA few lines on what we learned, written as the post itself would read on the network.",
+      "bufferId": "sample-b-203"
     },
     {
       "id": "content-cr-44",
@@ -811,7 +813,8 @@
       "reactions": 6,
       "comments": 1,
       "url": "https://example.com/post/44",
-      "postText": "A question we ask every client.\n\nA few lines on what we learned, written as the post itself would read on the network."
+      "postText": "A question we ask every client.\n\nA few lines on what we learned, written as the post itself would read on the network.",
+      "bufferId": "sample-b-202"
     },
     {
       "id": "content-cr-45",
@@ -827,7 +830,8 @@
       "reactions": 45,
       "comments": 6,
       "url": "https://example.com/post/45",
-      "postText": "Shipping on a Friday.\n\nA few lines on what we learned, written as the post itself would read on the network."
+      "postText": "Shipping on a Friday.\n\nA few lines on what we learned, written as the post itself would read on the network.",
+      "bufferId": "sample-b-204"
     },
     {
       "id": "content-cr-46",
@@ -859,7 +863,8 @@
       "reactions": 8,
       "comments": 7,
       "url": "https://example.com/post/47",
-      "postText": "Small defaults, big effects.\n\nA few lines on what we learned, written as the post itself would read on the network."
+      "postText": "Small defaults, big effects.\n\nA few lines on what we learned, written as the post itself would read on the network.",
+      "bufferId": "sample-b-201"
     },
     {
       "id": "content-cr-48",
@@ -875,7 +880,8 @@
       "reactions": 5,
       "comments": 1,
       "url": "https://example.com/post/48",
-      "postText": "Why we keep a changelog.\n\nA few lines on what we learned, written as the post itself would read on the network."
+      "postText": "Why we keep a changelog.\n\nA few lines on what we learned, written as the post itself would read on the network.",
+      "bufferId": "sample-b-200"
     }
   ]
 }

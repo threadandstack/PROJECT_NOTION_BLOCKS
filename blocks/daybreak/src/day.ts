@@ -24,7 +24,7 @@ export function minutesOf(date: Date): number {
 export function bandAt(minutes: number, sun: Sun = DEFAULT_SUN): Band {
   const { sunrise, sunset } = sun
   if (minutes < sunrise - 45) return "night"
-  if (minutes < sunrise + 75) return "dawn"
+  if (minutes < sunrise + 30) return "dawn"
   if (minutes < Math.min(12 * 60, sunset - 60)) return "morning"
   if (minutes < sunset - 60) return "afternoon"
   if (minutes < sunset + 90) return "evening"

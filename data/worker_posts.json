@@ -105,6 +105,24 @@
     "bufferIds": {
       "name": "Buffer Post IDs",
       "type": "rich_text"
+    },
+    "campaign": {
+      "name": "Campaign",
+      "type": "select",
+      "options": [
+        {
+          "id": "Changelog week",
+          "name": "Changelog week"
+        },
+        {
+          "id": "Workshop launch",
+          "name": "Workshop launch"
+        }
+      ]
+    },
+    "storyOrder": {
+      "name": "Story order",
+      "type": "number"
     }
   },
   "rows": [
@@ -117,7 +135,9 @@
         "Personal X (ada_on_x)"
       ],
       "copy": "We started keeping a changelog for a project nobody else reads.\n\nSix months in, it is the most useful page we have. Not because of what it records, but because writing a line a day makes you notice what actually changed.\n\nThree things it taught us:\n\n1. Most days move one thing.\n2. The big weeks are obvious in hindsight and invisible at the time.\n3. Nobody remembers why. Write down why.\n\nIf you are starting one: keep it boring, keep it dated, and never tidy it up afterwards.",
-      "firstComment": "The template we use: https://example.com/changelog"
+      "firstComment": "The template we use: https://example.com/changelog",
+      "campaign": "Changelog week",
+      "storyOrder": 1
     },
     {
       "id": "content-cp-2",
@@ -137,7 +157,9 @@
       "publishAt": {
         "start": "2026-12-14T09:30:00.000Z"
       },
-      "bufferIds": "b-123"
+      "bufferIds": "b-123",
+      "campaign": "Workshop launch",
+      "storyOrder": 1
     },
     {
       "id": "content-cp-4",
@@ -196,6 +218,77 @@
       ],
       "copy": "A year in, here is what held up.",
       "sentAt": "2026-11-20T09:00:00.000Z"
+    },
+    {
+      "id": "content-cp-20",
+      "title": "One line a day",
+      "status": "Drafting",
+      "channels": [
+        "Personal Linkedin (ada)"
+      ],
+      "copy": "The rule is one line a day. Not a paragraph. A line.\n\nIt sounds too small to matter, which is exactly why it gets done.",
+      "campaign": "Changelog week",
+      "storyOrder": 2
+    },
+    {
+      "id": "content-cp-21",
+      "title": "What the changelog caught",
+      "status": "Drafting",
+      "channels": [
+        "Personal Linkedin (ada)",
+        "Personal X (ada_on_x)"
+      ],
+      "copy": "Three things we would have forgotten without it, and one we wish we had.",
+      "campaign": "Changelog week",
+      "storyOrder": 3
+    },
+    {
+      "id": "content-cp-22",
+      "title": "Start yours today",
+      "status": "Idea",
+      "channels": [
+        "Personal Linkedin (ada)"
+      ],
+      "copy": "A template, and the only rule that matters.",
+      "campaign": "Changelog week",
+      "storyOrder": 4
+    },
+    {
+      "id": "content-cp-23",
+      "title": "Who the workshop is for",
+      "status": "Drafting",
+      "channels": [
+        "Personal Linkedin (ada)"
+      ],
+      "copy": "If you run a small team and your notes live in five places, this is for you.",
+      "campaign": "Workshop launch",
+      "storyOrder": 2
+    },
+    {
+      "id": "content-cp-24",
+      "title": "What you will leave with",
+      "status": "Scheduled",
+      "channels": [
+        "Personal Linkedin (ada)",
+        "Personal X (ada_on_x)"
+      ],
+      "copy": "By the end of the afternoon you will have one page that runs your week.",
+      "campaign": "Workshop launch",
+      "storyOrder": 3,
+      "publishAt": {
+        "start": "2026-12-16T09:30:00.000Z"
+      }
+    },
+    {
+      "id": "content-cp-25",
+      "title": "Last places",
+      "status": "Idea",
+      "channels": [
+        "Personal Linkedin (ada)"
+      ],
+      "copy": "",
+      "campaign": "Workshop launch",
+      "storyOrder": 4
     }
   ]
 }

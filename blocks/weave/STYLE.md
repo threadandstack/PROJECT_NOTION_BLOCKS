@@ -1,0 +1,131 @@
+# Weave's visual style
+
+Weave borrows Daybreak's look: a photograph with a few quiet things resting on
+it. This note is Daybreak's, adjusted for a page whose job is long writing. It
+says what things are made of, so anything new looks like it belongs. The
+values live as variables at the top of `src/index.css`; use the variable, never
+a one-off number.
+
+## The idea
+
+- **The photograph is the page.** Nothing covers it that doesn't have to. On
+  Weave it is held further back than on Daybreak (a darker, even shade),
+  because the words run down the middle.
+- **Calm over clever.** If a feature needs a badge, a counter or a colour to
+  get noticed, it probably doesn't belong on this page.
+- **One material.** Everything that floats is glass. Everything that doesn't
+  float is plain text on the photograph.
+
+## Text on the photograph
+
+Text sits straight on the photograph in warm off-white, with a soft shadow so
+it reads on any picture.
+
+| Use | Variable |
+| --- | --- |
+| Main text | `--ink` |
+| Secondary text | `--ink-soft` |
+| Labels, hints, credits | `--ink-faint` |
+| The one accent: urgent and overdue | `--ember` |
+
+Ember is the only colour. It means "this needs you today" and nothing else.
+
+Type: Crimson Pro (`--font-serif`) for the piece itself (its title, its
+standfirst, its writing) and for titles in the library. Inter (`--font-sans`)
+for everything else. Small capitals with wide spacing (the `.label` class) for
+the names of shelves and details: BEING WRITTEN, STAGE, THEME.
+
+## Glass
+
+Glass is dark, part see-through, and blurs what is behind it. There are three
+weights. Pick by what the thing is for, not by how it looks.
+
+| Weight | For | Background | Blur | Corner |
+| --- | --- | --- | --- | --- |
+| **Pane** | The sheet the piece is written on: one, and only on the writing surface | `--glass-pane` | `--blur-pane` | `--radius-pane` |
+| **Sheet** | The lit buttons along the top | `--glass-sheet` | `--blur-sheet` | `--radius-sheet` |
+| **Chip** | A pill you press: a status, a date, a choice | `--glass-chip` | none inside a pane; `--blur-chip` on the photograph | `--radius-chip` |
+
+All three share:
+
+- a hairline edge, `1px solid var(--glass-line)`;
+- a thin light line along the top, `--glass-shine`, on panes and sheets;
+- a soft drop shadow, `--lift-pane` or `--lift-sheet`. Chips have none.
+
+The photograph should still be recognisably there behind the pane: it is a
+window, not a wall.
+
+## As few rectangles as possible
+
+A visible box is the last resort, not the default. Before putting something in
+a pane, ask whether it can rest straight on the photograph.
+
+- **Numbers and words rest on the photograph.** A total, a label, a short
+  comparison: set them on the photograph with the text shadow, and separate
+  groups with space or one hairline, not a border round each.
+- **A pane is for what can't be read without one:** a field you type in, a
+  chart with gridlines, a table, a list that drops open.
+- **Never a pane inside a pane,** and never glass over glass. Inside the
+  writing pane the fields have no boxes and the pills are bare until chosen.
+- **The library has no pane at all.** A shelf is a heading and a hairline; a
+  piece is one row. The details beside the writing rest on the photograph.
+- **Line things up instead of boxing them.** Two columns that start on the
+  same line read as one layout; two boxes at different heights read as clutter.
+
+## Icons
+
+One set, drawn for this page (`src/icons.tsx`): solid, filled shapes on a
+20-unit grid with the same rounded corners, in the colour of the words beside
+them. Each kind of piece (blog, build, event) has one icon and keeps it everywhere. The
+small marks inside controls (a chevron, a plus, the arrow that leaves the
+page) are plain lines, because a filled version of those is the same shape.
+
+## Pills
+
+The pill (`.chip`) is the one control. A value you can change is a pill; a
+value you can't is plain text.
+
+- **Pressed to change.** A choice pill lays its other options out beside it;
+  pressing one chooses it and folds them away. A pill with several answers
+  (Topics, Change) shows them all, lit or not. A date pill opens the device's
+  own date picker.
+- **Chosen.** The lit pill (`.is-on`) is the one in force.
+- **A line to type on** (`.detail-line`) is for short text: no box, one
+  hairline that brightens in use.
+- **Empty.** A pill with nothing chosen has a dashed edge and faint text
+  (`.is-empty`): "Add a date", "None".
+- **Hover and press** lighten the glass: `--glass-chip-hover`,
+  `--glass-chip-press`.
+- No dropdown menus, no form fields with borders, no checkboxes, and no
+  `<form>` elements: Notion's sandbox blocks form submission.
+
+## Motion
+
+Things glide and settle (`--ease-glide`, `--time-glide`). Small state changes
+are quick (`--time-quick`).
+
+- **A pane or sheet opening:** fades in and rises a few pixels.
+- **The photograph changing:** a slow cross-fade.
+- Nothing bounces, flashes or spins for show. Everything respects the
+  "reduce motion" setting.
+
+## On a phone
+
+- Notion's own floating bar (menu, Ask AI, new page) owns the bottom of the
+  screen. The foot of the page stays above it.
+- One column: the writing, then its details.
+- Anything pressable is at least 44px tall.
+
+## Coming and going
+
+- A view fades out, then the next fades in and rises a few pixels. Its parts
+  follow one after another, no more than a quarter of a second apart in all.
+- Nothing bounces, loops or moves again once settled. A reader who has asked
+  their device for less motion gets none of it.
+
+## Everything you can press answers the pointer
+
+If a thing can be pressed, hovering it shows so, and always in the same way: a
+soft wash with rounded ends behind the whole row or pill, never an underline.
+The whole row is the target, not only its words. Keyboard focus gets the same
+wash. A thing that cannot be pressed does not change under the pointer.

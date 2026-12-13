@@ -1,0 +1,180 @@
+{
+  "type": "worker",
+  "name": "Blogs (sample)",
+  "schema": {
+    "title": {
+      "name": "Name",
+      "type": "title"
+    },
+    "standfirst": {
+      "name": "Description",
+      "type": "rich_text"
+    },
+    "status": {
+      "name": "Status",
+      "type": "status",
+      "options": [
+        {
+          "id": "not-started",
+          "name": "Not started"
+        },
+        {
+          "id": "in-progress",
+          "name": "In progress"
+        },
+        {
+          "id": "out-for-approvals",
+          "name": "Out for Approvals"
+        },
+        {
+          "id": "ready",
+          "name": "Ready"
+        },
+        {
+          "id": "live",
+          "name": "Live"
+        },
+        {
+          "id": "live-double-width",
+          "name": "Live - Double Width"
+        }
+      ]
+    },
+    "stage": {
+      "name": "Content Stage",
+      "type": "select",
+      "options": [
+        {
+          "id": "idea",
+          "name": "Idea"
+        },
+        {
+          "id": "draft",
+          "name": "Draft"
+        },
+        {
+          "id": "ready-to-publish",
+          "name": "Ready to Publish"
+        },
+        {
+          "id": "published",
+          "name": "Published"
+        },
+        {
+          "id": "archived",
+          "name": "Archived"
+        }
+      ]
+    },
+    "date": {
+      "name": "Publication Date",
+      "type": "date"
+    },
+    "theme": {
+      "name": "Theme",
+      "type": "select",
+      "options": [
+        {
+          "id": "case-study",
+          "name": "Case Study"
+        },
+        {
+          "id": "strategy",
+          "name": "Strategy"
+        },
+        {
+          "id": "creative",
+          "name": "Creative"
+        },
+        {
+          "id": "systems",
+          "name": "Systems"
+        },
+        {
+          "id": "growth",
+          "name": "Growth"
+        }
+      ]
+    },
+    "intro": {
+      "name": "Intro (max 50 chars)",
+      "type": "rich_text"
+    },
+    "readingTime": {
+      "name": "Reading time",
+      "type": "rich_text"
+    },
+    "featured": {
+      "name": "Featured",
+      "type": "checkbox"
+    },
+    "draft": {
+      "name": "Weave draft",
+      "type": "rich_text"
+    }
+  },
+  "rows": [
+    {
+      "id": "weave-blog-1",
+      "title": "Why we keep a changelog",
+      "standfirst": "A line a day, and what it taught us about our own work.",
+      "status": "In progress",
+      "stage": "Draft",
+      "date": "2026-12-18",
+      "theme": "Systems",
+      "intro": "A line a day keeps the drift away.",
+      "readingTime": "",
+      "featured": true,
+      "draft": "# Why we keep a changelog\n\nWe started keeping a changelog for a project **nobody else reads**. Six months in, it is the most useful page we have.\n\nNot because of what it records, but because writing a line a day makes you *notice* what actually changed.\n\n## Three things it taught us\n\n1. Most days move one thing.\n2. The big weeks are obvious in hindsight and invisible at the time.\n3. Nobody remembers why. Write down why.\n\n> Keep it boring, keep it dated, and never tidy it up afterwards.\n\n## How to start\n\n- One line a day, in the past tense.\n- Link the thing that changed, as in [the first entry](https://example.com/changelog).\n- Use `fixed`, `added` or `removed` as the first word.\n\n---\n\nThat is all there is to it.\n"
+    },
+    {
+      "id": "weave-blog-2",
+      "title": "",
+      "standfirst": "",
+      "status": "Not started",
+      "stage": "Draft",
+      "intro": "",
+      "readingTime": "",
+      "featured": false,
+      "draft": "The quiet case for fewer tools\n\nEvery tool you add is a place where the truth can go stale."
+    },
+    {
+      "id": "weave-blog-3",
+      "title": "What a good brief leaves out",
+      "standfirst": "",
+      "status": "Not started",
+      "stage": "Idea",
+      "theme": "Strategy",
+      "intro": "",
+      "readingTime": "",
+      "featured": false,
+      "draft": ""
+    },
+    {
+      "id": "weave-blog-4",
+      "title": "A calmer way to plan a week",
+      "standfirst": "Three lists, one page, no colour coding.",
+      "status": "Live",
+      "stage": "Published",
+      "date": "2026-11-27",
+      "theme": "Creative",
+      "intro": "Three lists and one page.",
+      "readingTime": "4 min read",
+      "featured": false,
+      "draft": "# A calmer way to plan a week\n\nStart with what must happen. Then stop."
+    },
+    {
+      "id": "weave-blog-5",
+      "title": "Notes from a year of small releases",
+      "standfirst": "",
+      "status": "Live - Double Width",
+      "stage": "Published",
+      "date": "2025-12-02",
+      "theme": "Growth",
+      "intro": "",
+      "readingTime": "6 min read",
+      "featured": true,
+      "draft": ""
+    }
+  ]
+}

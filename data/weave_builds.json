@@ -1,0 +1,233 @@
+{
+  "type": "worker",
+  "name": "Builds (sample)",
+  "schema": {
+    "title": {
+      "name": "Name",
+      "type": "title"
+    },
+    "standfirst": {
+      "name": "Description",
+      "type": "rich_text"
+    },
+    "status": {
+      "name": "Status",
+      "type": "status",
+      "options": [
+        {
+          "id": "not-started",
+          "name": "Not started"
+        },
+        {
+          "id": "in-progress",
+          "name": "In progress"
+        },
+        {
+          "id": "out-for-approvals",
+          "name": "Out for Approvals"
+        },
+        {
+          "id": "ready",
+          "name": "Ready"
+        },
+        {
+          "id": "live",
+          "name": "Live"
+        },
+        {
+          "id": "live-double-width",
+          "name": "Live - Double Width"
+        }
+      ]
+    },
+    "stage": {
+      "name": "Content Stage",
+      "type": "select",
+      "options": [
+        {
+          "id": "idea",
+          "name": "Idea"
+        },
+        {
+          "id": "draft",
+          "name": "Draft"
+        },
+        {
+          "id": "ready-to-publish",
+          "name": "Ready to Publish"
+        },
+        {
+          "id": "published",
+          "name": "Published"
+        },
+        {
+          "id": "archived",
+          "name": "Archived"
+        }
+      ]
+    },
+    "date": {
+      "name": "Publication Date",
+      "type": "date"
+    },
+    "theme": {
+      "name": "Theme",
+      "type": "select",
+      "options": [
+        {
+          "id": "case-study",
+          "name": "Case Study"
+        },
+        {
+          "id": "strategy",
+          "name": "Strategy"
+        },
+        {
+          "id": "creative",
+          "name": "Creative"
+        },
+        {
+          "id": "systems",
+          "name": "Systems"
+        },
+        {
+          "id": "growth",
+          "name": "Growth"
+        }
+      ]
+    },
+    "intro": {
+      "name": "Intro (max 50 chars)",
+      "type": "rich_text"
+    },
+    "readingTime": {
+      "name": "Reading time",
+      "type": "rich_text"
+    },
+    "featured": {
+      "name": "Featured",
+      "type": "checkbox"
+    },
+    "draft": {
+      "name": "Weave draft",
+      "type": "rich_text"
+    },
+    "build": {
+      "name": "Build",
+      "type": "select",
+      "options": [
+        {
+          "id": "website",
+          "name": "Website"
+        },
+        {
+          "id": "content-worker",
+          "name": "Content Worker"
+        },
+        {
+          "id": "notion-custom-blocks",
+          "name": "Notion Custom Blocks"
+        }
+      ]
+    },
+    "version": {
+      "name": "Version",
+      "type": "rich_text"
+    },
+    "releaseType": {
+      "name": "Release Type",
+      "type": "select",
+      "options": [
+        {
+          "id": "major",
+          "name": "Major"
+        },
+        {
+          "id": "minor",
+          "name": "Minor"
+        },
+        {
+          "id": "patch",
+          "name": "Patch"
+        }
+      ]
+    },
+    "changeType": {
+      "name": "Change Type",
+      "type": "multi_select",
+      "options": [
+        {
+          "id": "added",
+          "name": "Added"
+        },
+        {
+          "id": "changed",
+          "name": "Changed"
+        },
+        {
+          "id": "improved",
+          "name": "Improved"
+        },
+        {
+          "id": "fixed",
+          "name": "Fixed"
+        },
+        {
+          "id": "shipped",
+          "name": "Shipped"
+        },
+        {
+          "id": "removed",
+          "name": "Removed"
+        }
+      ]
+    },
+    "changelog": {
+      "name": "Changelog",
+      "type": "rich_text"
+    }
+  },
+  "rows": [
+    {
+      "id": "weave-build-1",
+      "title": "A writing page for Notion",
+      "standfirst": "One place for blog posts, build notes and event write-ups.",
+      "status": "In progress",
+      "stage": "Draft",
+      "date": "2026-12-20",
+      "theme": "Systems",
+      "intro": "",
+      "readingTime": "",
+      "featured": false,
+      "build": "Notion Custom Blocks",
+      "version": "v0.1",
+      "releaseType": "Minor",
+      "changeType": [
+        "Added",
+        "Shipped"
+      ],
+      "changelog": "A library and a writing surface.",
+      "draft": "## What it is\n\nA page that opens on everything being written.\n\n## What changed\n\n- A library across three databases\n- Autosave"
+    },
+    {
+      "id": "weave-build-2",
+      "title": "Faster first paint on the home page",
+      "standfirst": "",
+      "status": "Live",
+      "stage": "Published",
+      "date": "2026-10-09",
+      "theme": "Systems",
+      "intro": "",
+      "readingTime": "2 min read",
+      "featured": false,
+      "build": "Website",
+      "version": "v2.4.1",
+      "releaseType": "Patch",
+      "changeType": [
+        "Improved"
+      ],
+      "changelog": "Fonts load later; the page shows sooner.",
+      "draft": ""
+    }
+  ]
+}

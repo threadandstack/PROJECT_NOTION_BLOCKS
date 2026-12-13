@@ -48,3 +48,28 @@ export function stamp(entries: readonly PoolEntry[], now: Date): number {
   const minute = Math.floor(now.getTime() / 60000) * 60000
   return Math.max(minute, latest + 60000)
 }
+
+/**
+ * How light a photograph is, from the dominant colour Unsplash gives for it:
+ * 0 is black, 1 is white. Nothing when the colour can't be read.
+ */
+export function lightness(colour: string | undefined): number | undefined {
+  const match = /^#?([0-9a-f]{6})$/i.exec((colour ?? "").trim())
+  if (!match) return undefined
+  const [r, g, b] = [0, 2, 4].map((at) => parseInt(match[1].slice(at, at + 2), 16) / 255)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/**
+ * The darkest a photograph may be for each part of the day. A search for
+ * "morning light forest" brings back deep woods as readily as open fields, and
+ * a near-black photograph at eleven in the morning reads as the wrong time.
+ * Night takes anything. A photograph whose colour is unknown is let through.
+ */
+export const DARKEST: Record<string, number> = { dawn: 0.12, morning: 0.28, afternoon: 0.28, evening: 0.12, night: 0 }
+
+/** Whether a photograph suits a part of the day ("dawn", "Morning", and so on). */
+export function suits(colour: string | undefined, band: string): boolean {
+  const light = lightness(colour)
+  return light === undefined || light >= (DARKEST[band.toLowerCase()] ?? 0)
+}

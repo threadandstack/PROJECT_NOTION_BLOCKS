@@ -1,0 +1,67 @@
+{
+  "type": "worker",
+  "name": "Builds",
+  "schema": {
+    "title": {
+      "name": "Name",
+      "type": "title"
+    },
+    "standfirst": {
+      "name": "Description",
+      "type": "rich_text"
+    },
+    "status": {
+      "name": "Status",
+      "type": "status"
+    },
+    "stage": {
+      "name": "Content Stage",
+      "type": "select"
+    },
+    "date": {
+      "name": "Publication Date",
+      "type": "date"
+    },
+    "theme": {
+      "name": "Theme",
+      "type": "select"
+    },
+    "intro": {
+      "name": "Intro (max 50 chars)",
+      "type": "rich_text"
+    },
+    "readingTime": {
+      "name": "Reading time",
+      "type": "rich_text"
+    },
+    "featured": {
+      "name": "Featured",
+      "type": "checkbox"
+    },
+    "draft": {
+      "name": "Weave draft",
+      "type": "rich_text"
+    },
+    "build": {
+      "name": "Build",
+      "type": "select"
+    },
+    "version": {
+      "name": "Version",
+      "type": "rich_text"
+    },
+    "releaseType": {
+      "name": "Release Type",
+      "type": "select"
+    },
+    "changeType": {
+      "name": "Change Type",
+      "type": "multi_select"
+    },
+    "changelog": {
+      "name": "Changelog",
+      "type": "rich_text"
+    }
+  },
+  "rows": []
+}

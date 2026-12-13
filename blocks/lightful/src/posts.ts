@@ -70,6 +70,10 @@ export type Post<R extends PostRow = PostRow> = {
   bufferIds: string
   /** The page's Notion icon, when it is one of Notion's own. */
   icon?: PostIcon
+  /** The campaign it belongs to in Story Builder, or "" for none. */
+  campaign: string
+  /** Its place in that campaign, counted from 1. */
+  storyOrder?: number
   row: R
 }
 
@@ -96,6 +100,8 @@ export function toPosts<R extends PostRow>(rows: readonly R[]): Post<R>[] {
       mediaCount: media.length,
       handedOver: text(p.bufferIds).trim() !== "",
       bufferIds: text(p.bufferIds),
+      campaign: text(p.campaign),
+      storyOrder: typeof p.storyOrder === "number" && Number.isFinite(p.storyOrder) ? p.storyOrder : undefined,
       row,
     }
   })

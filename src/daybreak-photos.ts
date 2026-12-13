@@ -15,7 +15,7 @@ export type BandName = (typeof BANDS)[number]
 /** Search phrases per part of the day. One is used each day, in turn. */
 export const SEARCHES: Record<BandName, string[]> = {
   Dawn: ["misty sunrise landscape", "dawn fog over lake", "first light mountains mist", "sunrise forest fog"],
-  Morning: ["morning light forest", "green valley morning", "calm mountain lake", "meadow morning mist"],
+  Morning: ["bright morning hills", "green valley morning", "calm mountain lake", "sunlit meadow morning"],
   Afternoon: ["wild coastline nature", "rolling green hills", "alpine meadow mountains", "river valley landscape"],
   Evening: ["sunset landscape nature", "golden hour fields", "dusk over mountains", "evening light on the sea"],
   Night: ["night sky stars mountains", "milky way landscape", "moonlit landscape", "blue hour mountains lake"],
@@ -121,12 +121,28 @@ export function toRow(photo: UnsplashPhoto, band: BandName): PhotoRow {
   }
 }
 
+/**
+ * The darkest a photograph may be for each part of the day, by the lightness
+ * of its dominant colour (0 black, 1 white). The pages apply the same rule to
+ * the rows already in the database (`DARKEST` in each page's pool.ts; a test
+ * holds the two alike), so this only saves adding rows that would never show.
+ */
+export const DARKEST: Record<BandName, number> = { Dawn: 0.12, Morning: 0.28, Afternoon: 0.28, Evening: 0.12, Night: 0 }
+
+/** Whether a photograph is light enough for its part of the day. One with no colour is let through. */
+export function lightEnough(photo: UnsplashPhoto, band: BandName): boolean {
+  const match = /^#?([0-9a-f]{6})$/i.exec((photo.color ?? "").trim())
+  if (!match) return true
+  const [r, g, b] = [0, 2, 4].map((at) => parseInt(match[1].slice(at, at + 2), 16) / 255)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b >= DARKEST[band]
+}
+
 /** The first few usable photographs the sync hasn't had before. */
 export function pickNew(photos: UnsplashPhoto[], band: BandName, seen: ReadonlySet<string>): PhotoRow[] {
   const rows: PhotoRow[] = []
   for (const photo of photos) {
     if (rows.length >= PER_BAND) break
-    if (!usable(photo) || seen.has(photo.id ?? "") || rows.some((row) => row.id === photo.id)) continue
+    if (!usable(photo) || !lightEnough(photo, band) || seen.has(photo.id ?? "") || rows.some((row) => row.id === photo.id)) continue
     rows.push(toRow(photo, band))
   }
   return rows

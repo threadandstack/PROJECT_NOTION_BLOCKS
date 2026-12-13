@@ -1,0 +1,47 @@
+{
+  "type": "worker",
+  "name": "Blogs",
+  "schema": {
+    "title": {
+      "name": "Name",
+      "type": "title"
+    },
+    "standfirst": {
+      "name": "Description",
+      "type": "rich_text"
+    },
+    "status": {
+      "name": "Status",
+      "type": "status"
+    },
+    "stage": {
+      "name": "Content Stage",
+      "type": "select"
+    },
+    "date": {
+      "name": "Publication Date",
+      "type": "date"
+    },
+    "theme": {
+      "name": "Theme",
+      "type": "select"
+    },
+    "intro": {
+      "name": "Intro (max 50 chars)",
+      "type": "rich_text"
+    },
+    "readingTime": {
+      "name": "Reading time",
+      "type": "rich_text"
+    },
+    "featured": {
+      "name": "Featured",
+      "type": "checkbox"
+    },
+    "draft": {
+      "name": "Weave draft",
+      "type": "rich_text"
+    }
+  },
+  "rows": []
+}

@@ -1,0 +1,202 @@
+{
+  "type": "worker",
+  "name": "Events (sample)",
+  "schema": {
+    "title": {
+      "name": "Name",
+      "type": "title"
+    },
+    "standfirst": {
+      "name": "Summary",
+      "type": "rich_text"
+    },
+    "status": {
+      "name": "Status",
+      "type": "status",
+      "options": [
+        {
+          "id": "not-started",
+          "name": "Not started"
+        },
+        {
+          "id": "draft",
+          "name": "Draft"
+        },
+        {
+          "id": "in-progress",
+          "name": "In progress"
+        },
+        {
+          "id": "live",
+          "name": "Live"
+        },
+        {
+          "id": "live-double-width",
+          "name": "Live - Double Width"
+        }
+      ]
+    },
+    "date": {
+      "name": "Date",
+      "type": "date"
+    },
+    "format": {
+      "name": "Format",
+      "type": "select",
+      "options": [
+        {
+          "id": "talk",
+          "name": "Talk"
+        },
+        {
+          "id": "workshop",
+          "name": "Workshop"
+        },
+        {
+          "id": "meetup",
+          "name": "Meetup"
+        },
+        {
+          "id": "conference",
+          "name": "Conference"
+        },
+        {
+          "id": "panel",
+          "name": "Panel"
+        },
+        {
+          "id": "webinar",
+          "name": "Webinar"
+        }
+      ]
+    },
+    "role": {
+      "name": "Role",
+      "type": "select",
+      "options": [
+        {
+          "id": "hosted",
+          "name": "Hosted"
+        },
+        {
+          "id": "attended",
+          "name": "Attended"
+        },
+        {
+          "id": "spoke",
+          "name": "Spoke"
+        },
+        {
+          "id": "panel",
+          "name": "Panel"
+        }
+      ]
+    },
+    "topics": {
+      "name": "Topics",
+      "type": "multi_select",
+      "options": [
+        {
+          "id": "strategy",
+          "name": "Strategy"
+        },
+        {
+          "id": "systems",
+          "name": "Systems"
+        },
+        {
+          "id": "notion",
+          "name": "Notion"
+        },
+        {
+          "id": "ai",
+          "name": "AI"
+        },
+        {
+          "id": "brand",
+          "name": "Brand"
+        },
+        {
+          "id": "community",
+          "name": "Community"
+        }
+      ]
+    },
+    "location": {
+      "name": "Location",
+      "type": "rich_text"
+    },
+    "venue": {
+      "name": "Venue",
+      "type": "rich_text"
+    },
+    "organiser": {
+      "name": "Organiser",
+      "type": "rich_text"
+    },
+    "slug": {
+      "name": "Slug",
+      "type": "rich_text"
+    },
+    "eventUrl": {
+      "name": "Event URL",
+      "type": "url"
+    },
+    "recordingUrl": {
+      "name": "Recording URL",
+      "type": "url"
+    },
+    "slidesUrl": {
+      "name": "Slides URL",
+      "type": "url"
+    },
+    "featured": {
+      "name": "Featured",
+      "type": "checkbox"
+    },
+    "draft": {
+      "name": "Weave draft",
+      "type": "rich_text"
+    }
+  },
+  "rows": [
+    {
+      "id": "weave-event-1",
+      "title": "Systems for small teams",
+      "standfirst": "An evening of short talks on working with less.",
+      "status": "Draft",
+      "date": "2027-01-21",
+      "format": "Meetup",
+      "role": "Spoke",
+      "topics": [
+        "Systems",
+        "Notion"
+      ],
+      "location": "London, UK",
+      "venue": "The Old Library",
+      "organiser": "Example Meetups",
+      "slug": "systems-for-small-teams",
+      "eventUrl": "https://example.com/events/systems",
+      "featured": false,
+      "draft": "I gave a ten-minute talk on keeping a changelog.\n\n## What I took away\n\n- People want fewer tools\n- Nobody likes colour coding"
+    },
+    {
+      "id": "weave-event-2",
+      "title": "Autumn community day",
+      "standfirst": "",
+      "status": "Live",
+      "date": "2026-10-03",
+      "format": "Conference",
+      "role": "Attended",
+      "topics": [
+        "Community"
+      ],
+      "location": "Manchester, UK",
+      "venue": "",
+      "organiser": "",
+      "slug": "autumn-community-day",
+      "featured": false,
+      "draft": ""
+    }
+  ]
+}

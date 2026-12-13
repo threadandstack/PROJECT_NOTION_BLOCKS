@@ -10,6 +10,11 @@ export const POST_LIMIT = 80
 /** Results feed the analytics view, which sums every post; 999 is the most Notion gives a page. */
 export const RESULT_LIMIT = 999
 
+/** Snapshots asked for when a published post is opened: one post's own, so a few months of daily ones. */
+export const SNAPSHOT_LIMIT = 300
+/** Videos asked for. */
+export const VIDEO_LIMIT = 200
+
 /** The dashed levels on the analytics charts: what a normal month looks like, and what to aim for. */
 export const IMPRESSION_MARKS = [
   { value: 5000, label: "Normal month, 5k" },

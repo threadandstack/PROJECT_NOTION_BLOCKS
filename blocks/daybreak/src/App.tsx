@@ -36,7 +36,7 @@ import type { OpenRow } from "./TopMenus"
 import { Menus } from "./TopMenus"
 import type { Photo } from "./photos"
 import { photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
-import { settle, stamp } from "./pool"
+import { settle, stamp, suits } from "./pool"
 import type { Row, WriteResult } from "./rows"
 import { openLink, useRows, useSchemasByKey } from "./rows"
 import { PLACE, useWeather } from "./weather"
@@ -259,10 +259,13 @@ export function App() {
         .flatMap((row) => {
           const photo = poolPhoto(row.id, row.propertiesByKey)
           const chosen = row.propertiesByKey.chosen
+          // A photograph too dark for this part of the day is left out, on every Daybreak page alike.
+          const colour = row.propertiesByKey.colour
+          if (!suits(typeof colour === "string" ? colour : undefined, band)) return []
           return photo ? [{ photo, row, chosen: typeof chosen === "string" ? chosen : undefined }] : []
         })
         .sort((one, other) => one.photo.id - other.photo.id),
-    [poolQuery.rows]
+    [poolQuery.rows, band]
   )
   // If the database is slow or an image won't load, the bundled photographs step in.
   const [poolLate, setPoolLate] = useState(false)

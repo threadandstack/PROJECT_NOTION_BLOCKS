@@ -1,5 +1,6 @@
 import { useMemo } from "react"
 import { against, resultsFor, usualFor, withCommas } from "./analytics"
+import { GrowthLine } from "./Growth"
 import type { MetricName } from "./icons"
 import { MetricIcon, NetworkIcons, OutIcon } from "./icons"
 import { Rolling } from "./motion"
@@ -73,6 +74,9 @@ function ChannelResults({ result, results, now }: { result: Result; results: rea
       </div>
 
       {!result.hasImpressions && <p className="composer-hint">This network doesn't report impressions, so there is no rate either.</p>}
+
+      {/* How it got there: the dated snapshots the analytics worker keeps of this post. */}
+      {result.bufferId && <GrowthLine bufferId={result.bufferId} />}
 
       {usual.posts >= 3 && (usual.impressions !== undefined || usual.engagement !== undefined) && (
         <div className="meters">

@@ -482,3 +482,30 @@ test("a task marked done and then moved back returns to the page", async () => {
   // Just ticked: Notion still says In progress, but Done is on its way.
   assert.deepEqual(reopened(["a"], [row("a", "In progress")], new Map([["a", "Done"]])), [])
 })
+
+test("dawn is short: half an hour after sunrise the morning photograph takes over", () => {
+  const december = { sunrise: 7 * 60 + 53, sunset: 15 * 60 + 52 }
+  assert.equal(bandAt(8 * 60 + 22, december), "dawn")
+  assert.equal(bandAt(8 * 60 + 23, december), "morning")
+})
+
+test("a photograph too dark for the part of the day is left out, by the same rule on the pages and in the sync", async () => {
+  const pool = await import("../blocks/daybreak/src/pool.ts")
+  const sync = await import("../src/daybreak-photos.ts")
+  // A deep forest, as "morning light forest" used to bring back: out by day, fine at night.
+  assert.equal(pool.suits("#262626", "morning"), false)
+  assert.equal(pool.suits("#262626", "Afternoon"), false)
+  assert.equal(pool.suits("#262626", "night"), true)
+  assert.equal(pool.suits("#262626", "dawn"), true, "first light may be dim")
+  assert.equal(pool.suits("#0c0c0c", "dawn"), false, "but not black")
+  assert.equal(pool.suits("#a6c0d9", "morning"), true)
+  assert.equal(pool.suits("", "morning"), true, "an unknown colour is let through")
+  assert.equal(pool.suits(undefined, "morning"), true)
+  for (const band of sync.BANDS) assert.equal(sync.DARKEST[band], pool.DARKEST[band.toLowerCase()], band)
+  assert.equal(sync.lightEnough({ color: "#262626" }, "Morning"), false)
+  assert.equal(sync.lightEnough({ color: "#262626" }, "Night"), true)
+  assert.equal(sync.lightEnough({ color: null }, "Morning"), true)
+  const dark = Array.from({ length: 4 }, (_, index) => unsplash({ id: `d${index}`, color: "#262626" }))
+  assert.equal(sync.pickNew(dark, "Morning", new Set()).length, 0)
+  assert.equal(sync.pickNew(dark, "Night", new Set()).length, 4)
+})

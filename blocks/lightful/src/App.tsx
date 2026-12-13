@@ -2,30 +2,42 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { postFor } from "./analytics"
 import type { StatusKind } from "./Composer"
 import { Composer } from "./Composer"
-import { POST_LIMIT, RESULT_DAYS, RESULT_LIMIT } from "./config"
+import { POST_LIMIT, RESULT_DAYS, RESULT_LIMIT, VIDEO_LIMIT } from "./config"
 import { Dashboard } from "./Dashboard"
+import { Home } from "./Home"
 import { PlusIcon, ShiftIcon } from "./icons"
 import { Logo } from "./Logo"
 import { prefersStill } from "./motion"
 import type { Photo } from "./photos"
 import { BAND_NAMES, bandAt, dayOfYear, minutesOf, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
 import { useSun } from "./sun"
-import { settle, stamp } from "./pool"
+import { settle, stamp, suits } from "./pool"
 import type { Post, Result } from "./posts"
 import { compact, DRAFT_STATUSES, iconFor, NEW_STATUS, nextStep, planBoard, STATUS_IDEA, STATUS_PUBLISHED, summarise, toPosts, toResults } from "./posts"
 import { Published } from "./Published"
 import type { Row } from "./rows"
 import { addRow, openLink, useRows, useSchemasByKey } from "./rows"
 import { Board, PublishedList, ScratchPad } from "./Views"
+import type { Video } from "./videoPlan"
+import { nextVideoStep, toVideos, VIDEO_IDEA, VIDEO_STEPS } from "./videoPlan"
+import { Videos } from "./Videos"
+import type { StoryWrite } from "./story"
+import { StoryBuilder } from "./StoryBuilder"
 
 const NEWEST_FIRST = [{ key: "publishedAt", direction: "descending" as const }]
 
-/** What fills the page. The first three are places to go; the last two are reached from them. */
-type View = "board" | "scratch" | "analytics" | "write" | "result"
+/** What fills the page. The first five are places to go; the last two are reached from them. */
+type View = "home" | "board" | "scratch" | "story" | "videos" | "analytics" | "write" | "result"
+
+/** Where the page opens, and where it returns when a post is closed. */
+const HOME: View = "home"
 
 const PLACES: { view: View; label: string }[] = [
+  { view: "home", label: "Home" },
   { view: "scratch", label: "Scratchpad" },
   { view: "board", label: "Content board" },
+  { view: "story", label: "Story builder" },
+  { view: "videos", label: "Videos" },
   { view: "analytics", label: "Analytics" },
 ]
 
@@ -90,10 +102,13 @@ export function App() {
         .flatMap((row) => {
           const found = poolPhoto(row.id, row.propertiesByKey)
           const chosen = row.propertiesByKey.chosen
+          // A photograph too dark for this part of the day is left out, on every Daybreak page alike.
+          const colour = row.propertiesByKey.colour
+          if (!suits(typeof colour === "string" ? colour : undefined, band)) return []
           return found ? [{ photo: found, row, chosen: typeof chosen === "string" ? chosen : undefined }] : []
         })
         .sort((one, other) => one.photo.id - other.photo.id),
-    [poolQuery.rows]
+    [poolQuery.rows, band]
   )
   // If the database is slow or an image won't load, the page's own photographs step in.
   const [poolLate, setPoolLate] = useState(false)
@@ -148,7 +163,7 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
   const statusKind: StatusKind = (schemas.status as { type?: string } | undefined)?.type === "status" ? "status" : "select"
   const statusWrite = (name: string) => (statusKind === "status" ? { type: "status" as const, status: { name } } : { type: "select" as const, select: { name } })
 
-  const [view, setView] = useState<View>("board")
+  const [view, setView] = useState<View>(HOME)
   // The post on the writing surface: an id once it exists, "new" before it does.
   const [open, setOpen] = useState<string>("new")
   // Counts each change of post, so a new post keeps its surface when it gains an id.
@@ -250,6 +265,67 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
     show(idea.id)
   }
 
+  // Story Builder: a post's campaign and its number in it, saved on the post's own row.
+  const saveStory = async (post: Post<Row>, write: StoryWrite): Promise<boolean> => {
+    const saved = await post.row
+      .update({
+        properties: {
+          campaign: { type: "select", select: write.campaign ? { name: write.campaign } : null },
+          storyOrder: { type: "number", number: write.storyOrder ?? null },
+        },
+      })
+      .catch((thrown: unknown) => ({ status: "error", error: { message: thrown instanceof Error ? thrown.message : String(thrown) } }) as const)
+    if (saved.status === "error") {
+      setNotice(`Couldn't move that post. ${saved.error.message}`)
+      return false
+    }
+    return true
+  }
+
+  // Videos: planned here, written in their own Notion pages. A page with no videos database connected simply has none.
+  const videoRows = useRows("videos", { limit: VIDEO_LIMIT })
+  const videoSchemas = useSchemasByKey("videos")
+  const videos = useMemo(() => toVideos(videoRows.rows), [videoRows.rows])
+  const videoStatus = videoSchemas.status as { type?: string; options?: readonly { name?: string }[] } | undefined
+  const videoSteps = useMemo(() => {
+    const names = (videoStatus?.options ?? []).flatMap((option) => (option.name ? [option.name] : []))
+    return names.length ? names : VIDEO_STEPS.map((entry) => entry.status)
+  }, [videoStatus])
+  const videoWrite = (name: string) => (videoStatus?.type === "select" ? { type: "select" as const, select: { name } } : { type: "status" as const, status: { name } })
+  const [videoStepped, setVideoStepped] = useState<Record<string, string>>({})
+  const shownVideos = useMemo(
+    () => videos.map((video) => (videoStepped[video.id] && videoStepped[video.id] !== video.status ? { ...video, status: videoStepped[video.id] } : video)),
+    [videos, videoStepped]
+  )
+  const stepVideo = async (video: Video<Row>) => {
+    const next = nextVideoStep(video.status, videoSteps)
+    setVideoStepped((current) => ({ ...current, [video.id]: next.status }))
+    const moved = await video.row.update({ properties: { status: videoWrite(next.status) } })
+    if (moved.status === "error") {
+      setVideoStepped((current) => {
+        const { [video.id]: _undone, ...rest } = current
+        return rest
+      })
+      setNotice(`Couldn't change that. ${moved.error.message}`)
+    }
+  }
+  const addVideo = async (name: string): Promise<boolean> => {
+    const made = await addRow("videos", { title: { type: "title", title: [{ plainText: name }] }, status: videoWrite(VIDEO_IDEA) }).catch(
+      (thrown: unknown) => ({ status: "error", error: { message: thrown instanceof Error ? thrown.message : String(thrown) } }) as const
+    )
+    if (made.status === "error") {
+      setNotice(`Couldn't add the video. ${made.error.message}`)
+      return false
+    }
+    return true
+  }
+  const openVideo = async (video: Video<Row>) => {
+    const opened = await video.row.open()
+    if (opened.status === "error") setNotice(`Couldn't open that. ${opened.error.message}`)
+  }
+  const videosQuiet =
+    videoRows.error && videos.length === 0 ? "The videos aren't reachable. Connect the Videos database to this page in Notion." : videoRows.isLoading && videos.length === 0 ? "Fetching…" : null
+
   // Which place is lit: a post being written or read belongs to none of them, except one reached from the analytics.
   const lit: View | null = view === "write" ? (fromAnalytics ? "analytics" : null) : view === "result" ? "analytics" : view
 
@@ -258,9 +334,9 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
       {waitingForPool ? <div className="backdrop" aria-hidden="true" /> : <Backdrop photo={photo} onSettled={photoSettled} />}
 
       <header className="top">
-        <div className="mark">
+        <button type="button" className="mark" aria-label="Home" onClick={() => go(HOME)}>
           <Logo className="mark-logo" />
-        </div>
+        </button>
 
         <nav className="menus" aria-label="Views">
           <button type="button" className="menu-button is-new" onClick={() => show("new")}>
@@ -326,7 +402,7 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
                 setSession((count) => count + 1)
                 setOpen("new")
                 setFromAnalytics(false)
-                setView("board")
+                setView(HOME)
               })
             }
             onNotice={setNotice}
@@ -336,6 +412,21 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
 
       {view !== "write" && (
         <div className={leaving ? "dash-surface is-leaving" : "dash-surface"}>
+          {view === "home" && (
+            <Home
+              board={board}
+              results={results}
+              now={now}
+              quiet={quiet}
+              hasResults={results.length > 0}
+              onOpen={(post) => show(post.id)}
+              onPick={pick}
+              onGo={go}
+              onAdd={addIdea}
+            />
+          )}
+          {view === "story" && <StoryBuilder posts={posts} now={now} quiet={quiet} onOpen={(post) => show(post.id)} onSave={saveStory} />}
+          {view === "videos" && <Videos videos={shownVideos} steps={videoSteps} quiet={videosQuiet} onAdd={addVideo} onStep={(video) => void stepVideo(video)} onOpen={(video) => void openVideo(video)} />}
           {view === "board" && <Board board={board} now={now} quiet={quiet} onOpen={(post) => show(post.id)} />}
           {view === "scratch" && (
             <ScratchPad ideas={scratch} quiet={quiet} onAdd={addIdea} onOpen={(post) => show(post.id)} onDraft={(post) => void startDrafting(post)} onStep={(post) => void step(post)} />

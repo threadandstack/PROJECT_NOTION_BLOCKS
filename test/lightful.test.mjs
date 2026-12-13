@@ -508,3 +508,150 @@ test("no page relies on a form: Notion's sandbox blocks form submission", async 
   }
 })
 
+
+// ── Home, growth and videos ──────────────────────────────────────────────────
+
+test("the home line names what is in motion, most pressing first, and says so when nothing is", async () => {
+  const { homeLine } = await import("../blocks/lightful/src/glance.ts")
+  const board = (counts) => Object.fromEntries(["ideas", "drafts", "held", "queued", "failed", "published"].map((key) => [key, Array.from({ length: counts[key] ?? 0 }, (_, id) => ({ id }))]))
+  assert.equal(homeLine(board({ queued: 2, drafts: 3 })), "Two posts going out, three in draft.")
+  assert.equal(homeLine(board({ failed: 1, queued: 1 })), "One post needs a look, one going out.")
+  assert.equal(homeLine(board({ drafts: 1 })), "One post in draft.")
+  assert.equal(homeLine(board({ ideas: 4, held: 1 })), "Nothing in motion. Five ideas are waiting on the scratchpad.")
+  assert.equal(homeLine(board({ published: 9 })), "Nothing in motion. A clear desk.")
+})
+
+test("a figure is compared with the period before in plain words, and only when there was one", async () => {
+  const { changeText } = await import("../blocks/lightful/src/glance.ts")
+  assert.equal(changeText(124, 100), "up 24%")
+  assert.equal(changeText(92, 100), "down 8%")
+  assert.equal(changeText(101, 100), "level")
+  assert.equal(changeText(50, 0), "")
+})
+
+test("the weeks start on Monday, end with this week, and count only posts that went out", async () => {
+  const { byWeek, compare, comparedLine } = await import("../blocks/lightful/src/glance.ts")
+  const { toResults } = await import("../blocks/lightful/src/posts.ts")
+  const row = (id, publishedAt, impressions, status = "sent") => ({ id, propertiesByKey: { title: id, status, publishedAt, impressions, engagement: 2 } })
+  // Sunday 13 December 2026: the week in progress began on Monday the 7th.
+  const now = new Date(2026, 11, 13, 12)
+  const results = toResults([row("a", "2026-12-08T09:00:00", 100), row("b", "2026-12-13T09:00:00", 50), row("c", "2026-12-01T09:00:00", 30), row("d", "2026-12-09T09:00:00", 999, "draft"), row("e", "2026-10-20T09:00:00", 40)])
+  const weeks = byWeek(results, now, 4)
+  assert.deepEqual(weeks.map((week) => week.start), ["2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07"])
+  assert.deepEqual(weeks.map((week) => week.impressions), [0, 0, 30, 150])
+  assert.equal(weeks[3].posts, 2)
+  const compared = compare(results, now, 30)
+  // The same count as the figures at the top of the page, which include a draft with a date.
+  assert.equal(compared.now.posts, 4)
+  assert.equal(compared.before.posts, 1)
+  assert.equal(comparedLine({ now: { posts: 6, impressions: 1240, engagement: 3 }, before: { posts: 5, impressions: 1000, engagement: 3.05 } }), "Seen up 24%, engagement level, posts up 20% on the 30 days before.")
+  assert.equal(comparedLine({ now: { posts: 2, impressions: 10, engagement: 1 }, before: { posts: 0, impressions: 0, engagement: 0 } }), "Nothing went out in the 30 days before, so there is nothing to compare with yet.")
+})
+
+test("a post's growth is one point a day that never falls, and needs two days to be a line", async () => {
+  const { growthOf, growthNote, toSnapshots, shortDay } = await import("../blocks/lightful/src/snapshots.ts")
+  const snap = (capturedAt, impressions, reactions) => ({ id: capturedAt + impressions, propertiesByKey: { capturedAt, impressions, reactions } })
+  const growth = growthOf(toSnapshots([snap("2026-12-03", 300), snap("2026-12-01", 100), snap("2026-12-02", 240), snap("2026-12-02", 250), snap("2026-12-04", 290), snap("", 5)]))
+  assert.equal(growth.measure, "impressions")
+  assert.deepEqual(growth.points, [
+    { day: "2026-12-01", value: 100 },
+    { day: "2026-12-02", value: 250 },
+    { day: "2026-12-03", value: 300 },
+    { day: "2026-12-04", value: 300 },
+  ])
+  assert.equal(growthOf(toSnapshots([snap("2026-12-01", 100)])), undefined)
+  // A network with no impressions is drawn from its reactions.
+  assert.equal(growthOf(toSnapshots([snap("2026-12-01", undefined, 2), snap("2026-12-02", undefined, 5)])).measure, "reactions")
+  const day = (n) => `2026-12-${String(n).padStart(2, "0")}`
+  const spike = growthOf(toSnapshots([100, 900, 950, 960, 970, 980, 990, 1000].map((value, index) => snap(day(index + 1), value))))
+  assert.equal(growthNote(spike), "Most of it came on the first day.")
+  const climb = growthOf(toSnapshots([100, 200, 300, 400, 500, 600, 700, 800].map((value, index) => snap(day(index + 1), value))))
+  assert.equal(growthNote(climb), "Still climbing.")
+  assert.equal(shortDay("2026-12-03"), "3 Dec")
+})
+
+test("videos are sorted into ideas, in the making and done, and a circle walks only steps the database has", async () => {
+  const { toVideos, planVideos, nextVideoStep, bySeries, VIDEO_STEPS } = await import("../blocks/lightful/src/videoPlan.ts")
+  const row = (id, status, extra = {}) => ({ id, propertiesByKey: { title: id, status, ...extra } })
+  const plan = planVideos(
+    toVideos([
+      row("idea", "Idea Log"),
+      row("odd", "Something new"),
+      row("script", "In Progress - Script/Concept", { epic: "Engines" }),
+      row("late shoot", "In Progress - shoot", { shootDate: "2027-01-09" }),
+      row("early shoot", "In Progress - shoot", { shootDate: "2026-12-16", epic: "Engines" }),
+      row("done", "Completed"),
+      row("dropped", "Cancelled"),
+      row("paused", "On Hold"),
+    ])
+  )
+  assert.deepEqual(plan.ideas.map((video) => video.id), ["idea", "odd"])
+  assert.deepEqual(plan.making.map((video) => video.id), ["early shoot", "late shoot", "script"])
+  assert.deepEqual(plan.done.map((video) => video.id), ["done"])
+  assert.deepEqual(bySeries(plan.making).map((group) => group.epic), ["Engines", ""])
+  assert.equal(nextVideoStep("Idea Log").status, "Planned")
+  assert.equal(nextVideoStep("Completed").status, "Idea Log")
+  assert.equal(nextVideoStep("Idea Log", ["Idea Log", "In Progress - shoot", "Completed"]).status, "In Progress - shoot")
+  assert.equal(toVideos([row("", "Idea Log")])[0].title, "Untitled video")
+  assert.equal(VIDEO_STEPS.length, 6)
+})
+
+test("Lightful reads snapshots and never archives a video", () => {
+  const source = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8")
+  const section = source.slice(source.indexOf('worker.customBlock("content"'))
+  assert.match(section, /"page\.read", resource: "data_source:snapshots"/)
+  assert.doesNotMatch(section, /"page\.(update|insert|archive)", resource: "data_source:snapshots"/)
+  assert.match(section, /"page\.insert", resource: "data_source:videos"/)
+  assert.doesNotMatch(section, /"page\.archive", resource: "data_source:videos"/)
+})
+
+// ── Story builder ────────────────────────────────────────────────────────────
+
+test("campaigns are read in their numbered order, and an unplaced post falls in by date", async () => {
+  const { storiesOf, looseOf } = await import("../blocks/lightful/src/story.ts")
+  const post = (id, campaign, storyOrder, publishAt) => ({ id, campaign, storyOrder, publishAt })
+  const posts = [post("b", "Launch", 2), post("late", "Launch", undefined, "2026-12-20"), post("a", "Launch", 1), post("early", "Launch", undefined, "2026-12-15"), post("z", "autumn", 1), post("free", "")]
+  const stories = storiesOf(posts, ["New one", "Launch"])
+  assert.deepEqual(stories.map((story) => story.name), ["autumn", "Launch", "New one"])
+  assert.deepEqual(stories[1].posts.map((entry) => entry.id), ["a", "b", "early", "late"])
+  assert.deepEqual(stories[2].posts, [])
+  assert.deepEqual(looseOf(posts).map((entry) => entry.id), ["free"])
+})
+
+test("dropping a post saves only what changed, within a campaign and across to another", async () => {
+  const { arrange, takeOut, withWrites, storiesOf } = await import("../blocks/lightful/src/story.ts")
+  const post = (id, campaign, storyOrder) => ({ id, campaign, storyOrder })
+  const posts = [post("a", "Launch", 1), post("b", "Launch", 2), post("c", "Launch", 3), post("x", "Other", 1), post("free", "")]
+  // Where it already is: nothing to save.
+  assert.deepEqual(arrange(posts, "b", "Launch", 1), [])
+  // Last to first: all three are renumbered.
+  assert.deepEqual(arrange(posts, "c", "Launch", 0), [
+    { id: "c", campaign: "Launch", storyOrder: 1 },
+    { id: "a", campaign: "Launch", storyOrder: 2 },
+    { id: "b", campaign: "Launch", storyOrder: 3 },
+  ])
+  // Across: the post takes the new campaign's name, and only posts after it move down.
+  const across = arrange(posts, "x", "Launch", 1)
+  assert.deepEqual(across, [
+    { id: "x", campaign: "Launch", storyOrder: 2 },
+    { id: "b", campaign: "Launch", storyOrder: 3 },
+    { id: "c", campaign: "Launch", storyOrder: 4 },
+  ])
+  // A loose post dropped past the end lands last.
+  assert.deepEqual(arrange(posts, "free", "Launch", 99), [{ id: "free", campaign: "Launch", storyOrder: 4 }])
+  assert.deepEqual(arrange(posts, "nobody", "Launch", 0), [])
+  assert.deepEqual(takeOut(posts, "a"), [{ id: "a", campaign: "", storyOrder: undefined }])
+  assert.deepEqual(takeOut(posts, "free"), [])
+  // What the page shows while Notion catches up.
+  const shown = withWrites(posts, Object.fromEntries(across.map((write) => [write.id, write])))
+  assert.deepEqual(storiesOf(shown).find((story) => story.name === "Launch").posts.map((entry) => entry.id), ["a", "x", "b", "c"])
+  assert.equal(storiesOf(shown).some((story) => story.name === "Other"), false)
+})
+
+test("at most two campaigns are on screen, and a third replaces the one up longest", async () => {
+  const { toggleShown } = await import("../blocks/lightful/src/story.ts")
+  assert.deepEqual(toggleShown([], "A"), ["A"])
+  assert.deepEqual(toggleShown(["A"], "B"), ["A", "B"])
+  assert.deepEqual(toggleShown(["A", "B"], "C"), ["B", "C"])
+  assert.deepEqual(toggleShown(["A", "B"], "A"), ["B"])
+})

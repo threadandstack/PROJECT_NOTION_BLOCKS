@@ -1,0 +1,167 @@
+{
+  "type": "worker",
+  "name": "Videos",
+  "schema": {
+    "title": {
+      "name": "Project name",
+      "type": "title"
+    },
+    "status": {
+      "name": "Status",
+      "type": "status",
+      "options": [
+        {
+          "id": "Idea Log",
+          "name": "Idea Log"
+        },
+        {
+          "id": "Planned",
+          "name": "Planned"
+        },
+        {
+          "id": "In Progress - Script/Concept",
+          "name": "In Progress - Script/Concept"
+        },
+        {
+          "id": "In Progress - shoot",
+          "name": "In Progress - shoot"
+        },
+        {
+          "id": "In Progress - Editing",
+          "name": "In Progress - Editing"
+        },
+        {
+          "id": "Completed",
+          "name": "Completed"
+        },
+        {
+          "id": "Cancelled",
+          "name": "Cancelled"
+        },
+        {
+          "id": "On Hold",
+          "name": "On Hold"
+        }
+      ]
+    },
+    "epic": {
+      "name": "Epic",
+      "type": "select",
+      "options": [
+        {
+          "id": "Engines",
+          "name": "Engines"
+        },
+        {
+          "id": "Behind the scenes",
+          "name": "Behind the scenes"
+        }
+      ]
+    },
+    "description": {
+      "name": "Project description",
+      "type": "rich_text"
+    },
+    "shootDate": {
+      "name": "Shoot Date",
+      "type": "date"
+    },
+    "date": {
+      "name": "Date",
+      "type": "date"
+    },
+    "wave": {
+      "name": "Shoot Wave",
+      "type": "select",
+      "options": [
+        {
+          "id": "Wave 1",
+          "name": "Wave 1"
+        }
+      ]
+    }
+  },
+  "rows": [
+    {
+      "id": "content-cv-1",
+      "title": "The difference engine, explained",
+      "status": "In Progress - Editing",
+      "epic": "Engines",
+      "description": "How a machine of brass wheels does subtraction.",
+      "shootDate": {
+        "start": "2026-12-04"
+      },
+      "date": {
+        "start": "2026-12-18"
+      }
+    },
+    {
+      "id": "content-cv-2",
+      "title": "Punch cards in five minutes",
+      "status": "In Progress - shoot",
+      "epic": "Engines",
+      "description": "What a card holds and how the loom reads it.",
+      "shootDate": {
+        "start": "2026-12-16"
+      },
+      "date": {
+        "start": "2027-01-08"
+      }
+    },
+    {
+      "id": "content-cv-3",
+      "title": "Notes on Note G",
+      "status": "In Progress - Script/Concept",
+      "epic": "Engines",
+      "description": "Walking through the first published program.",
+      "shootDate": {
+        "start": "2027-01-12"
+      }
+    },
+    {
+      "id": "content-cv-4",
+      "title": "A tour of the workshop",
+      "status": "Planned",
+      "epic": "Behind the scenes",
+      "description": "Where the parts are made, and who makes them.",
+      "shootDate": {
+        "start": "2027-01-20"
+      }
+    },
+    {
+      "id": "content-cv-5",
+      "title": "Why we keep a changelog",
+      "status": "Completed",
+      "epic": "Behind the scenes",
+      "description": "The most useful page we have.",
+      "shootDate": {
+        "start": "2026-11-10"
+      },
+      "date": {
+        "start": "2026-11-21"
+      }
+    },
+    {
+      "id": "content-cv-6",
+      "title": "Bernoulli numbers without tears",
+      "status": "Idea Log"
+    },
+    {
+      "id": "content-cv-7",
+      "title": "What the engine cannot do",
+      "status": "Idea Log"
+    },
+    {
+      "id": "content-cv-8",
+      "title": "Letters to Babbage",
+      "status": "Idea Log",
+      "epic": "Engines"
+    },
+    {
+      "id": "content-cv-9",
+      "title": "The loom that started it",
+      "status": "On Hold",
+      "epic": "Engines"
+    }
+  ]
+}
