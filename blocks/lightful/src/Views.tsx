@@ -88,6 +88,9 @@ export function Board({ board, now, quiet, onOpen }: { board: BoardPlan<Post<Row
 
 // ── The scratch pad ──────────────────────────────────────────────────────────
 
+/** How many scratchpad rows show before "Show all": about what the eye takes in at once. */
+const SCRATCH_SHOWN = 7
+
 export function ScratchPad({
   ideas,
   quiet,
@@ -109,6 +112,9 @@ export function ScratchPad({
 }) {
   const [name, setName] = useState("")
   const [adding, setAdding] = useState(false)
+  // A short list first: the rest is one press away, and stays open once asked for.
+  const [every, setEvery] = useState(false)
+  const shown = every ? ideas : ideas.slice(0, SCRATCH_SHOWN)
   const add = async () => {
     const wanted = name.trim()
     if (!wanted || adding) return
@@ -147,7 +153,7 @@ export function ScratchPad({
         <p className="board-empty">{quiet ?? "Nothing waiting."}</p>
       ) : (
         <ul className="scratch-list">
-          {ideas.map((idea) => (
+          {shown.map((idea) => (
             <li key={idea.id} className="scratch-row" onClick={() => onOpen(idea)}>
               <button
                 type="button"
@@ -164,7 +170,6 @@ export function ScratchPad({
               <button type="button" className="scratch-idea">
                 {postName(idea)}
               </button>
-              <span className="scratch-status">{idea.status}</span>
               {idea.status === STATUS_IDEA && (
                 <button type="button" className="composer-link scratch-start" onClick={(event) => { event.stopPropagation(); onDraft(idea) }}>
                   Start drafting
@@ -173,6 +178,11 @@ export function ScratchPad({
             </li>
           ))}
         </ul>
+      )}
+      {ideas.length > SCRATCH_SHOWN && (
+        <button type="button" className="view-more" aria-expanded={every} onClick={() => setEvery(!every)}>
+          {every ? "Show fewer" : `Show all ${ideas.length}`}
+        </button>
       )}
     </div>
   )
