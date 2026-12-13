@@ -213,17 +213,66 @@ test("a slug is made from a title", () => {
 // ── Markdown, read ───────────────────────────────────────────────────────────
 
 test("blocks: headings, paragraphs, lists, quotes, rules and code", () => {
-  const read = blocks("# One\n\nA line\nthat wraps.\n\n- a\n- b\n\n1. first\n2. second\n\n> said\n> twice\n\n---\n\n```\nx = 1\n```\n#### Deep")
-  assert.deepEqual(read.map((block) => block.type), ["heading", "paragraph", "list", "list", "quote", "rule", "code", "heading"])
+  const read = blocks("# One\n\nA line\nand another.\n\n- a\n- b\n\n1. first\n2. second\n\n> said\n> twice\n\n---\n\n```\nx = 1\n```\n#### Deep")
+  assert.deepEqual(read.map((block) => block.type), ["heading", "paragraph", "paragraph", "list", "list", "quote", "rule", "code", "heading"])
   assert.equal(read[0].level, 1)
-  assert.deepEqual(read[1].children, [{ type: "text", text: "A line that wraps." }])
-  assert.equal(read[2].ordered, false)
-  assert.equal(read[2].items.length, 2)
-  assert.equal(read[3].ordered, true)
-  assert.deepEqual(read[4].children, [{ type: "text", text: "said twice" }])
-  assert.equal(read[6].text, "x = 1")
-  assert.equal(read[7].level, 3)
+  // As in Notion, one Enter starts a new paragraph.
+  assert.deepEqual(read[1].children, [{ type: "text", text: "A line" }])
+  assert.equal(read[3].ordered, false)
+  assert.equal(read[3].items.length, 2)
+  assert.equal(read[4].ordered, true)
+  assert.deepEqual(read[5].children, [{ type: "text", text: "said" }, { type: "break" }, { type: "text", text: "twice" }])
+  assert.equal(read[7].text, "x = 1")
+  assert.equal(read[8].level, 3)
   assert.deepEqual(blocks("   \n\n"), [])
+})
+
+test("Notion's blocks: callouts, columns, toggles, tables, to-dos and what only shows in Notion", () => {
+  const callout = blocks('<callout icon="💡" color="gray_bg">\n\t**Bold** start<br>next line\n\t- a point\n</callout>\nAfter')
+  assert.deepEqual(callout.map((block) => block.type), ["callout", "paragraph"])
+  assert.equal(callout[0].icon, "💡")
+  assert.deepEqual(callout[0].blocks.map((block) => block.type), ["paragraph", "list"])
+  // A custom emoji is an address, not a character, so it is left out.
+  assert.equal(blocks('<callout icon="notion://custom_emoji/a/b" color="blue_bg">\n\tText\n</callout>')[0].icon, "")
+
+  const columns = blocks('<columns>\n\t<column ratio="50">\n\t\tLeft\n\t\t<empty-block/>\n\t</column>\n\t<column ratio="50">\n\t\t<callout color="gray_bg">\n\t\t\tRight\n\t\t</callout>\n\t</column>\n</columns>')
+  assert.equal(columns[0].type, "columns")
+  assert.deepEqual(columns[0].columns.map((column) => column.map((block) => block.type)), [["paragraph"], ["callout"]])
+
+  const toggle = blocks("<details>\n<summary>**Open me**</summary>\n\tInside.\n\t- one\n</details>\n<details>\n<summary>Second</summary>\n\tMore.\n</details>")
+  assert.deepEqual(toggle.map((block) => block.type), ["toggle", "toggle"])
+  assert.deepEqual(toggle[0].blocks.map((block) => block.type), ["paragraph", "list"])
+
+  const table = blocks('<table header-row="true">\n<tr>\n<td>Right</td>\n<td>Time</td>\n</tr>\n<tr>\n<td>**Access**</td>\n<td>30 days</td>\n</tr>\n</table>')
+  assert.equal(table[0].header, true)
+  assert.equal(table[0].rows.length, 2)
+  assert.deepEqual(table[0].rows[1][1], [{ type: "text", text: "30 days" }])
+
+  const todos = blocks("- [ ] To do\n- [x] Done")
+  assert.equal(todos[0].kind, "todo")
+  assert.deepEqual(todos[0].items.map((item) => item.checked), [false, true])
+
+  assert.deepEqual(blocks("![The room](https://example.com/a.jpg?x=1)"), [{ type: "picture", caption: "The room" }])
+  assert.deepEqual(blocks('<database url="https://app.notion.com/p/abc" inline="true">Tools</database>'), [{ type: "elsewhere", what: "Database", name: "Tools" }])
+  assert.deepEqual(blocks("<table_of_contents/>\n<empty-block/>"), [])
+})
+
+test("children: a list within a list, and a toggle heading's contents", () => {
+  const nested = blocks("- outer\n\t- inner\n\t- inner two\n- next")
+  assert.equal(nested.length, 1)
+  assert.equal(nested[0].items.length, 2)
+  assert.equal(nested[0].items[0].blocks[0].items.length, 2)
+  const heading = blocks('### Part 1 {toggle="true"}\n\tBeneath it.')
+  assert.deepEqual(heading.map((block) => block.type), ["heading", "paragraph"])
+  assert.deepEqual(heading[0].children, [{ type: "text", text: "Part 1" }])
+})
+
+test("inline: line breaks, colours, mentions, strikes and escapes", () => {
+  assert.deepEqual(inline("one<br>two"), [{ type: "text", text: "one" }, { type: "break" }, { type: "text", text: "two" }])
+  assert.deepEqual(inline('<span color="red">**any**</span>'), [{ type: "colour", colour: "red", children: [{ type: "strong", children: [{ type: "text", text: "any" }] }] }])
+  assert.deepEqual(inline('See <mention-page url="https://app.notion.com/p/abc">Data Guarantee</mention-page>.'), [{ type: "text", text: "See " }, { type: "mention", text: "Data Guarantee" }, { type: "text", text: "." }])
+  assert.deepEqual(inline("~~gone~~"), [{ type: "strike", children: [{ type: "text", text: "gone" }] }])
+  assert.deepEqual(inline("**Version 1.0** \\| Last"), [{ type: "strong", children: [{ type: "text", text: "Version 1.0" }] }, { type: "text", text: " | Last" }])
 })
 
 test("a list straight after a paragraph is still a list", () => {

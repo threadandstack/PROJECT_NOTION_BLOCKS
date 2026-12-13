@@ -1,6 +1,6 @@
 {
   "type": "worker",
-  "name": "Builds (sample)",
+  "name": "Builds",
   "schema": {
     "title": {
       "name": "Name",

@@ -1,6 +1,6 @@
 {
   "type": "worker",
-  "name": "Events (sample)",
+  "name": "Events",
   "schema": {
     "title": {
       "name": "Name",

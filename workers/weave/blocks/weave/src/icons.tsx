@@ -59,3 +59,36 @@ export function KindIcon({ kind, size = 16 }: { kind: Kind; size?: number }) {
     </svg>
   )
 }
+
+const solid = { fill: "currentColor", fillRule: "evenodd", clipRule: "evenodd" } as const
+
+/** A framed picture: a photograph that shows in Notion. */
+export function PictureIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 20 20" width={size} height={size} aria-hidden="true" {...solid}>
+      <path d="M4 3.5h12A1.5 1.5 0 0 1 17.5 5v10a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 15V5A1.5 1.5 0 0 1 4 3.5Zm2.75 2.75a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM4.5 14.5h11l-3.6-5.1a.6.6 0 0 0-.98 0L8.6 12.6l-1.1-1.4a.6.6 0 0 0-.95 0L4.5 14.5Z" />
+    </svg>
+  )
+}
+
+/** A stack of rows: something kept in Notion, such as a database or a file. */
+export function StackIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 20 20" width={size} height={size} aria-hidden="true" {...solid}>
+      <path d="M4 3.5h12A1.5 1.5 0 0 1 17.5 5v1.5A1.5 1.5 0 0 1 16 8H4a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 4 3.5Zm0 6h12a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 15v-4A1.5 1.5 0 0 1 4 9.5Z" />
+    </svg>
+  )
+}
+
+/** A to-do box, ticked or not. */
+export function TickBox({ checked, size = 16 }: { checked: boolean; size?: number }) {
+  return (
+    <svg viewBox="0 0 20 20" width={size} height={size} aria-hidden="true" {...solid}>
+      {checked ? (
+        <path d="M5.5 3h9A2.5 2.5 0 0 1 17 5.5v9a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 3 14.5v-9A2.5 2.5 0 0 1 5.5 3Zm8.28 4.72a.75.75 0 0 0-1.06 0L9 11.44 7.28 9.72a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.06 0l4.25-4.25a.75.75 0 0 0 0-1.06Z" />
+      ) : (
+        <path d="M5.5 3h9A2.5 2.5 0 0 1 17 5.5v9a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 3 14.5v-9A2.5 2.5 0 0 1 5.5 3Zm0 1.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-9Z" />
+      )}
+    </svg>
+  )
+}

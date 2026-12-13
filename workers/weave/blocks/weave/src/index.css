@@ -746,6 +746,152 @@
   color: var(--ink-faint);
 }
 
+/*
+ * Notion's own blocks. None of them is a box: the writing already sits on
+ * glass, so a callout is a line down its side, a table is hairlines, and
+ * something that only shows in Notion is an icon and its name.
+ */
+.read-callout {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 0.9em;
+  padding: 2px 0 2px 16px;
+  border-left: 2px solid rgba(245, 237, 227, 0.4);
+}
+
+.read-callout-icon {
+  flex: none;
+  line-height: 1.62;
+}
+
+.read-callout-body {
+  min-width: 0;
+}
+
+.read-callout-body > :last-child,
+.read-column > :last-child,
+.read-toggle-body > :last-child,
+.read li > :last-child {
+  margin-bottom: 0;
+}
+
+.read-columns {
+  display: grid;
+  gap: 28px;
+  margin: 0 0 0.9em;
+}
+
+.read-column {
+  min-width: 0;
+}
+
+.read-toggle {
+  margin: 0 0 0.5em;
+}
+
+.read-toggle summary {
+  margin: 0 -8px;
+  padding: 3px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background var(--time-quick) ease;
+}
+
+.read-toggle summary:hover,
+.read-toggle summary:focus-visible {
+  outline: 0;
+  background: var(--glass-chip);
+}
+
+.read-toggle-body {
+  padding: 6px 0 4px 22px;
+}
+
+.read-table {
+  margin: 0 0 0.9em;
+  overflow-x: auto;
+}
+
+.read-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.read-table th,
+.read-table td {
+  padding: 8px 14px 8px 0;
+  border-bottom: 1px solid var(--glass-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.read-table th {
+  font-weight: 600;
+  border-bottom-color: rgba(245, 237, 227, 0.4);
+}
+
+/* A picture, a database, a file: kept in the page in Notion, named here. */
+.read-kept {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.read-kept svg {
+  flex: none;
+  color: var(--ink-faint);
+}
+
+.read-todos {
+  padding-left: 0;
+  list-style: none;
+}
+
+.read-todos li {
+  position: relative;
+  padding-left: 1.5em;
+}
+
+.read-tick {
+  position: absolute;
+  top: 0.32em;
+  left: 0;
+  display: grid;
+  color: var(--ink-soft);
+}
+
+.read-todos .is-done {
+  color: var(--ink-faint);
+}
+
+.read s {
+  color: var(--ink-faint);
+}
+
+/* Notion's colours, lightened so they read on dark glass. */
+.read-colour.is-red { color: #ff9c94; }
+.read-colour.is-orange { color: #ffb980; }
+.read-colour.is-yellow { color: #f2d680; }
+.read-colour.is-green { color: #9fd9a7; }
+.read-colour.is-blue { color: #9cc7f5; }
+.read-colour.is-purple { color: #c9b0f2; }
+.read-colour.is-pink { color: #f2a8d0; }
+.read-colour.is-brown { color: #d9b79c; }
+.read-colour.is-gray { color: var(--ink-soft); }
+
+@media (max-width: 700px) {
+  .read-columns {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0;
+  }
+}
+
 /* ── Details: beside the writing, on the photograph ───────────────────────── */
 
 .details {

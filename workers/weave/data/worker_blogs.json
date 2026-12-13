@@ -1,6 +1,6 @@
 {
   "type": "worker",
-  "name": "Blogs (sample)",
+  "name": "Blogs",
   "schema": {
     "title": {
       "name": "Name",
@@ -136,7 +136,7 @@
       "intro": "",
       "readingTime": "",
       "featured": false,
-      "draft": "The quiet case for fewer tools\n\nEvery tool you add is a place where the truth can go stale."
+      "draft": "Our brains seem to be having a bad day.<br>Pretty much all the time.\nRight now, yours is likely juggling half a dozen micro-decisions while you try to read this.\n<callout icon=\"💡\" color=\"gray_bg\">\n\t**We act like mental bandwidth is a renewable resource that refills instantly.** But every notification you ignore is still tax.\n</callout>\n![The room before the stream went live](https://example.com/room.jpg)\n## The battery we can’t see\n> \"The world is increasingly designed to depress us.\"<br>– Matt Haig, *Notes on a Nervous Planet*\n<columns>\n\t<column ratio=\"50\">\n\t\t<callout color=\"gray_bg\">\n\t\t\t**Your emails live in Gmail.**<br>Export <span color=\"red\">**any drafts**</span> and <span color=\"blue\">**snippets**</span>.\n\t\t</callout>\n\t</column>\n\t<column ratio=\"50\">\n\t\tNothing ever left your inbox. See the <mention-page url=\"https://app.notion.com/p/abc\">Data Guarantee</mention-page>.\n\t</column>\n</columns>\n### What to check\n- [ ] Provide the privacy notice\n- [x] Establish a lawful basis\n- Passwords\n\t- Minimum 12 characters\n\t- Unique per system\n<details>\n<summary>**Human oversight required**</summary>\n\tAll AI outputs are reviewed by a person before delivery.\n</details>\n<table header-row=\"true\">\n<tr>\n<td>Right</td>\n<td>Description</td>\n<td>Response time</td>\n</tr>\n<tr>\n<td>**Access**</td>\n<td>Copy of personal data we hold</td>\n<td>30 days</td>\n</tr>\n<tr>\n<td>**Erasure**</td>\n<td>\"Right to be forgotten\"</td>\n<td>30 days</td>\n</tr>\n</table>\n<database url=\"https://app.notion.com/p/abc\" inline=\"true\">Tools</database>\n---\n**Version 1.0** \\\\| Last updated January 2026"
     },
     {
       "id": "weave-blog-3",
