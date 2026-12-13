@@ -128,10 +128,53 @@
 }
 
 /*
- * A second shade for pale photographs only. `--pale` is 0 for a dark
- * photograph and 1 for a pale one (photos.ts), so a dark picture is left as it
- * is and a pale one is darkened until cream words read on it, even on white.
+ * A second shade, shown only where the photograph is bright behind the words.
+ * The page reads the photograph (shade.ts) and sets one share, 0 to 1, for
+ * each place words sit (pales.ts): the left, the right, the top and the foot.
+ * A dark picture is left as it is; a bright sky darkens the top and nothing
+ * else. The strongest figure in each place is also in pales.ts: change them
+ * together.
  */
+@property --pale-left {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+@property --pale-right {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+@property --pale-top {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+@property --pale-foot {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+@property --pale-all {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+.backdrop {
+  transition:
+    background-color var(--time-ambient) ease,
+    --pale-left var(--time-ambient) ease,
+    --pale-right var(--time-ambient) ease,
+    --pale-top var(--time-ambient) ease,
+    --pale-foot var(--time-ambient) ease,
+    --pale-all var(--time-ambient) ease;
+}
+
 .backdrop-shade::after {
   content: "";
   position: absolute;
@@ -140,22 +183,28 @@
     /*
      * The tasks' column is 520px wide at most and starts 36px in, so the shade
      * holds to 560px, not to a share of the width: on a narrow window the
-     * titles used to run past it. 0.58 here, with the first shade, keeps a
-     * title at 4.5 to 1 on a pure white photograph to the end of its line.
+     * titles used to run past it. 0.64 here, with the first shade, keeps a
+     * title and its due date at 4.5 to 1 on a pure white photograph to the
+     * end of the line.
      */
     linear-gradient(
       to right,
-      rgba(10, 14, 20, 0.58),
-      rgba(10, 14, 20, 0.58) 560px,
-      rgba(10, 14, 20, 0.3) calc(560px + 9%),
-      rgba(10, 14, 20, 0.1) calc(560px + 18%),
-      rgba(10, 14, 20, 0.24) max(66%, calc(560px + 22%)),
-      rgba(10, 14, 20, 0.4) max(78%, calc(560px + 26%)),
-      rgba(10, 14, 20, 0.4)
+      rgb(10 14 20 / calc(0.64 * var(--pale-left))),
+      rgb(10 14 20 / calc(0.64 * var(--pale-left))) 560px,
+      rgb(10 14 20 / calc(0.32 * var(--pale-left))) calc(560px + 9%),
+      rgb(10 14 20 / 0) calc(560px + 18%),
+      rgb(10 14 20 / calc(0.36 * var(--pale-right))) max(66%, calc(560px + 22%)),
+      rgb(10 14 20 / calc(0.6 * var(--pale-right))) max(78%, calc(560px + 26%)),
+      rgb(10 14 20 / calc(0.6 * var(--pale-right)))
     ),
-    linear-gradient(to bottom, rgba(10, 14, 20, 0.36), rgba(10, 14, 20, 0.3) 12%, rgba(10, 14, 20, 0) 30%, rgba(10, 14, 20, 0) 72%, rgba(10, 14, 20, 0.2));
-  opacity: var(--pale, 0.4);
-  transition: opacity var(--time-ambient) ease;
+    linear-gradient(
+      to bottom,
+      rgb(10 14 20 / calc(0.5 * var(--pale-top))),
+      rgb(10 14 20 / calc(0.42 * var(--pale-top))) 12%,
+      rgb(10 14 20 / 0) 30%,
+      rgb(10 14 20 / 0) 72%,
+      rgb(10 14 20 / calc(0.45 * var(--pale-foot)))
+    );
 }
 
 @keyframes photo-in {
@@ -1311,7 +1360,7 @@
   }
 
   .backdrop-shade::after {
-    background: rgba(10, 14, 20, 0.42);
+    background: rgb(10 14 20 / calc(0.5 * var(--pale-all)));
   }
 
   .top {

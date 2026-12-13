@@ -36,7 +36,9 @@ import { fieldWrite, taskFields, type Choice, type Field, type FieldValue } from
 import type { OpenRow } from "./TopMenus"
 import { Menus } from "./TopMenus"
 import type { Photo } from "./photos"
+import { evenPales, palesFor, paleVars } from "./pales"
 import { paleOf, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
+import { type Reading, readPicture } from "./shade"
 import { settle, stamp, suits } from "./pool"
 import type { Row, WriteResult } from "./rows"
 import { openLink, useRows, useSchemasByKey } from "./rows"
@@ -147,6 +149,21 @@ function readPanelOpen(): boolean {
  */
 function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boolean) => void }) {
   const [layers, setLayers] = useState<{ id: number; url: string }[]>([])
+  // The photograph read small, so the page can see how bright it is behind its words (shade.ts).
+  const [reading, setReading] = useState<{ id: number; picture: Reading }>()
+  const [windowShape, setWindowShape] = useState(() => window.innerWidth / Math.max(1, window.innerHeight))
+
+  useEffect(() => {
+    const measure = () => setWindowShape(window.innerWidth / Math.max(1, window.innerHeight))
+    window.addEventListener("resize", measure)
+    return () => window.removeEventListener("resize", measure)
+  }, [])
+
+  // Until the photograph has been read, or if it can't be, its one dominant colour stands in for it.
+  const pales = useMemo(
+    () => (reading?.id === photo.id ? palesFor(reading.picture, windowShape) : evenPales(photo.pale ?? paleOf(photo.tone))),
+    [reading, photo, windowShape]
+  )
   const settled = useRef(onSettled)
   settled.current = onSettled
 
@@ -161,6 +178,7 @@ function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boole
           if (!alive) return
           setLayers((current) => [...current.filter((layer) => layer.id !== photo.id).slice(-1), { id: photo.id, url: module.default }])
           settled.current(true)
+          void readPicture(module.default).then((picture) => alive && picture && setReading({ id: photo.id, picture }))
         }
         image.onerror = fail
         image.src = module.default
@@ -172,7 +190,7 @@ function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boole
   }, [photo])
 
   return (
-    <div className="backdrop" style={{ backgroundColor: photo.tone, "--pale": photo.pale ?? paleOf(photo.tone) } as CSSProperties} aria-hidden="true">
+    <div className="backdrop" style={{ backgroundColor: photo.tone, ...paleVars(pales) } as CSSProperties} aria-hidden="true">
       {layers.map((layer) => (
         <div key={layer.id} className="backdrop-photo" style={{ backgroundImage: `url(${layer.url})` }} />
       ))}

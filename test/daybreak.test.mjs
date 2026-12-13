@@ -509,3 +509,35 @@ test("a photograph too dark for the part of the day is left out, by the same rul
   assert.equal(sync.pickNew(dark, "Morning", new Set()).length, 0)
   assert.equal(sync.pickNew(dark, "Night", new Set()).length, 4)
 })
+
+test("the second shade is shown only where the photograph is bright behind Daybreak's words", async () => {
+  const { COLS, ROWS, contrastOn } = await import("../blocks/daybreak/src/shade.ts")
+  const { evenPales, palesOf, paleVars } = await import("../blocks/daybreak/src/pales.ts")
+  const flat = (value) => Array.from({ length: COLS * ROWS }, () => value)
+
+  // A dark photograph is left alone; a white one gets all of it, everywhere.
+  assert.deepEqual(palesOf(flat(0.01)), evenPales(0))
+  assert.ok(Object.values(palesOf(flat(1))).every((share) => share > 0.95))
+
+  // A bright sky darkens the top and leaves the tasks, the time and the foot as they are.
+  const sky = flat(0.01).map((value, at) => (at < COLS ? 0.9 : value))
+  const pales = palesOf(sky)
+  assert.ok(pales.top > 0.8)
+  assert.equal(pales.left, 0)
+  assert.equal(pales.right, 0)
+  assert.equal(pales.foot, 0)
+  assert.ok(pales.all > 0.8, "on a phone the one column runs under the sky too")
+
+  // Bright snow on the left only: the tasks' side is darkened, the time's side is not.
+  const snow = flat(0.01).map((value, at) => (at % COLS < 2 && at >= COLS && at < COLS * 3 ? 0.8 : value))
+  assert.ok(palesOf(snow).left > 0.7)
+  assert.equal(palesOf(snow).right, 0)
+  assert.equal(palesOf(snow).top, 0)
+  assert.equal(palesOf(snow).foot, 0)
+
+  // On pure white, the two shades together carry the softer ink to 4.5 to 1 beside the tasks.
+  const together = 1 - (1 - 0.1) * (1 - 0.64)
+  assert.ok(contrastOn(1, together, 0.84) >= 4.5)
+
+  assert.deepEqual(Object.keys(paleVars(pales)).sort(), ["--pale-all", "--pale-foot", "--pale-left", "--pale-right", "--pale-top"])
+})
