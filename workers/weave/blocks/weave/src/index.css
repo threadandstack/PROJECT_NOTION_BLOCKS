@@ -574,8 +574,7 @@
 }
 
 .writer-title,
-.writer-standfirst,
-.writer-body {
+.writer-standfirst {
   display: block;
   width: 100%;
   margin: 0;
@@ -591,7 +590,6 @@
 
 .writer-title::placeholder,
 .writer-standfirst::placeholder,
-.writer-body::placeholder,
 .detail-line::placeholder {
   color: var(--ink-faint);
   opacity: 1;
@@ -633,16 +631,91 @@
   font-variant-numeric: tabular-nums;
 }
 
-.writer-body,
 .read {
   min-height: 320px;
+  text-wrap: pretty;
   font-family: var(--font-serif);
   font-size: 20px;
   line-height: 1.62;
 }
 
-.writer-body {
+/*
+ * The writing is a clear text field over the same words drawn behind it, so
+ * the two must be set identically: same face, size, leading, wrapping and tab.
+ * Only colour may differ between a word and a mark, never weight or size, or
+ * the caret would drift from the letters.
+ */
+.editor {
+  position: relative;
+  min-height: 320px;
+}
+
+.editor-drawn,
+.editor-field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.62;
+  letter-spacing: 0;
   tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.editor-drawn {
+  position: absolute;
+  inset: 0;
+  color: var(--ink);
+  pointer-events: none;
+  user-select: none;
+}
+
+.editor-field {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 320px;
+  outline: 0;
+  background: none;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--ink);
+  resize: none;
+  overflow: hidden;
+}
+
+.editor-field::placeholder {
+  color: var(--ink-faint);
+  -webkit-text-fill-color: var(--ink-faint);
+  opacity: 1;
+}
+
+.editor-field::selection {
+  background: rgba(245, 237, 227, 0.24);
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* A mark is part of the writing but not of the reading: there, and quiet. */
+.editor-mark {
+  color: rgba(245, 237, 227, 0.34);
+}
+
+.editor-line {
+  transition: opacity 0.2s ease;
+}
+
+.editor.is-focused .editor-line.is-away {
+  opacity: 0.3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor-line {
+    transition: none;
+  }
 }
 
 .writer-warning {

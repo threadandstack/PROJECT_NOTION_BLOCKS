@@ -5,6 +5,7 @@ import { PULL_WEBHOOK, READING_SPEED, SET_WEBHOOK } from "./config"
 import { BackIcon, DetailsIcon, FieldIcon, KindIcon, OutIcon } from "./icons"
 import type { Field, FieldType, Piece, Value } from "./pieces"
 import { chunk, countWords, dayOnly, DRAFT_LIMIT, fits, KINDS, readingMinutes, readingText, slugOf } from "./pieces"
+import { Editor } from "./Editor"
 import { hasNotionBlocks } from "./markdown"
 import { Reading } from "./Reading"
 import type { Row, SourceProperty } from "./rows"
@@ -285,6 +286,8 @@ export function Writer({
   const [openDetail, setOpenDetail] = useState<string | null>(null)
   // The details stay out of the way until asked for: while writing, only the writing is on screen.
   const [showDetails, setShowDetails] = useState(false)
+  // Focus sets back every line but the one being written.
+  const [focus, setFocus] = useState(false)
   const [asking, setAsking] = useState<Carry | null>(null)
   const [carried, setCarried] = useState<string | null>(null)
 
@@ -426,6 +429,11 @@ export function Writer({
               Read
             </button>
           </span>
+          {!reading && (
+            <button type="button" className={focus ? "chip is-on" : "chip is-empty"} aria-pressed={focus} onClick={() => setFocus(!focus)}>
+              Focus
+            </button>
+          )}
           <span className="writer-count">
             {words.toLocaleString("en-GB")} {words === 1 ? "word" : "words"}
             {words > 0 && ` · ${computed}`}
@@ -435,7 +443,7 @@ export function Writer({
         {reading ? (
           <Reading markdown={writing} />
         ) : (
-          <Growing className="writer-body" value={writing} onChange={(value) => set("draft", value)} placeholder="Start writing" label="The writing" />
+          <Editor value={writing} onChange={(value) => set("draft", value)} placeholder="Start writing" label="The writing" focus={focus} />
         )}
 
         {tooLong && (

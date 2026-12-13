@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { readdirSync, readFileSync } from "node:fs"
 import { test } from "node:test"
 import { blocks, inline } from "../workers/weave/blocks/weave/src/markdown.ts"
+import { lineAt, lineParts } from "../workers/weave/blocks/weave/src/marks.ts"
 import {
   chunk,
   countWords,
@@ -349,4 +350,55 @@ test("both webhooks refuse before they change anything", () => {
   assert.match(section, /allow_deleting_content: false/)
   // Half a body is never brought in.
   assert.match(section, /body\.truncated \|\| !fits\(body\.markdown\)/)
+})
+
+// ── The writing surface: words forward, marks back ───────────────────────────
+
+const quiet = (line) => lineParts(line).filter((part) => part.quiet).map((part) => part.text)
+
+test("the parts of a line, joined, are the line exactly", () => {
+  const lines = [
+    "",
+    "Plain words, nothing else.",
+    "## A heading {toggle=\"true\"}",
+    "\t- [x] a **done** thing with `code` and ~~a cut~~",
+    "<callout icon=\"💡\" color=\"gray_bg\">",
+    "\tA [link](https://example.com/a_b) and ![a picture](https://example.com/p.png)",
+    "</callout>",
+    "a < b and b > c, 2 * 3 * 4",
+    "<empty-block/>",
+    "1. First<br>second",
+  ]
+  for (const line of lines) assert.equal(lineParts(line).map((part) => part.text).join(""), line)
+})
+
+test("a heading's hashes, a bullet and a to-do box are marks; the words are not", () => {
+  assert.deepEqual(quiet("## Where it began"), ["## "])
+  assert.deepEqual(quiet("- a point"), ["- "])
+  assert.deepEqual(quiet("\t- [ ] to do"), ["- [ ] "])
+  assert.deepEqual(quiet("12. twelfth"), ["12. "])
+  assert.deepEqual(quiet("> said"), ["> "])
+})
+
+test("Notion's tags and block settings are marks", () => {
+  assert.deepEqual(quiet("<callout icon=\"💡\" color=\"gray_bg\">"), ["<callout icon=\"💡\" color=\"gray_bg\">"])
+  assert.deepEqual(quiet("one<br>two"), ["<br>"])
+  assert.deepEqual(quiet("## Fold {toggle=\"true\"}"), ["## ", "{toggle=\"true\"}"])
+  assert.deepEqual(quiet("A <span color=\"red\">warm</span> word"), ["<span color=\"red\">", "</span>"])
+})
+
+test("a link's brackets and address are marks, its words are not", () => {
+  assert.deepEqual(quiet("See [the notes](https://example.com/x_y)."), ["[", "](https://example.com/x_y)"])
+  assert.deepEqual(quiet("![Dawn](https://example.com/dawn.png)"), ["![", "](https://example.com/dawn.png)"])
+})
+
+test("sums and comparisons in prose are left alone, apart from a lone star", () => {
+  assert.deepEqual(quiet("a < b and b > c"), [])
+  assert.deepEqual(quiet("snake_case_name stays whole"), [])
+})
+
+test("the caret's line is counted from the start of the writing", () => {
+  assert.equal(lineAt("one\ntwo\nthree", 0), 0)
+  assert.equal(lineAt("one\ntwo\nthree", 4), 1)
+  assert.equal(lineAt("one\ntwo\nthree", 99), 2)
 })
