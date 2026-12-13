@@ -465,6 +465,29 @@
   filter: drop-shadow(0 1px 10px rgba(0, 0, 0, 0.35));
 }
 
+/*
+ * On a laptop-width window the seven views fit one line only if each gives up
+ * a little padding; otherwise the last one drops to a line of its own.
+ */
+@media (max-width: 1240px) {
+  .top {
+    gap: 18px;
+  }
+
+  .content .menus {
+    gap: 0;
+  }
+
+  .content .menu-button {
+    padding-inline: 8px;
+  }
+
+  .content .menu-button.is-new {
+    margin-right: 4px;
+    padding-inline: 10px;
+  }
+}
+
 /* Starts a new post: always lit, so it reads as a thing to do, not a list to open. */
 .menu-button.is-new {
   flex: none;
