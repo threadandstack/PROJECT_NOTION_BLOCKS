@@ -48,6 +48,24 @@ is a plain heading; the name of a detail is an icon and plain words (the
   stands, how long, when). Every row starts with its kind's icon.
 - **No explaining sentences** where a label or a placeholder will do.
 
+## The writing itself
+
+- **A line of about 75 characters.** The writing is set at 21px in a column
+  704px wide (19px on a phone). The typography guidance gives 45 to 90
+  characters a line and the research says not past about 70 to 75; measure
+  before widening the column or shrinking the type.
+- **Words forward, marks back.** In Write, a heading's hashes, a link's
+  address, the stars round bold words and Notion's block tags are drawn in a
+  quiet colour. They are never hidden, resized or made bold: the words drawn
+  behind the field must sit exactly under the field's own, so only colour may
+  differ (`src/Editor.tsx`, `src/marks.ts`).
+- **Focus** sets back every line but the one being written, and pauses while
+  text is selected. It dims; it does not hide.
+- **The shade over the photograph is never lighter than 61%** where words
+  rest on it. That is what the off-white text needs to reach 4.5 to 1 on a
+  pure white picture. Check the sum of the two shade layers before lightening
+  either.
+
 ## Glass
 
 Glass is dark, part see-through, and blurs what is behind it. There are three
