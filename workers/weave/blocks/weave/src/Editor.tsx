@@ -54,9 +54,11 @@ export function Editor({
     element.style.height = `${element.scrollHeight}px`
   }, [value])
 
+  // While a stretch of text is selected nothing is set back: selecting across dimmed lines is disorienting.
   const follow = () => {
     const element = field.current
-    if (element) setLine(lineAt(element.value, element.selectionStart))
+    if (!element) return
+    setLine(element.selectionStart === element.selectionEnd ? lineAt(element.value, element.selectionStart) : -1)
   }
 
   const lines = value.split("\n")
