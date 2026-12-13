@@ -12,7 +12,7 @@ import type { Row } from "./rows"
 
 /** A shelf shows this many pieces until asked for the rest, so the screen is never a wall of titles. */
 const SHELVES: { key: keyof Shelves<unknown>; label: string; first: number; empty?: string }[] = [
-  { key: "writing", label: "Being written", first: 8, empty: "Nothing in progress." },
+  { key: "writing", label: "Being written", first: 8, empty: "Nothing in progress. New piece, above, starts one." },
   { key: "ideas", label: "Ideas", first: 5 },
   { key: "out", label: "Published", first: 5 },
   { key: "archived", label: "Archived", first: 0 },
@@ -54,7 +54,7 @@ export function Library({
               {all.length > 0 && <span className="shelf-count">{all.length}</span>}
             </h2>
             {all.length === 0 ? (
-              <p className="quiet">{quiet ?? shelf.empty}</p>
+              <p className={quiet === "Fetching…" ? "quiet is-waiting" : "quiet"}>{quiet ?? shelf.empty}</p>
             ) : (
               <ul className="shelf-rows">
                 {pieces.map((piece) => {

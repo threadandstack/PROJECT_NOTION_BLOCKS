@@ -165,7 +165,7 @@ export function App() {
   const queries = [blogRows, buildRows, eventRows]
   const unreachable = queries.some((query) => query.error) && pieces.length === 0
   const loading = queries.some((query) => query.isLoading) && pieces.length === 0
-  const quiet = unreachable ? "The pieces aren't reachable just now." : loading ? "Fetching…" : null
+  const quiet = unreachable ? "The pieces can't be reached. Reload the page; if Notion asks, approve access again." : loading ? "Fetching…" : null
 
   // Which kind the library shows, and the piece on the writing surface.
   const [only, setOnly] = useState<Kind | undefined>()

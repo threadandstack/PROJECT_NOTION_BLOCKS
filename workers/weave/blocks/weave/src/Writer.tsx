@@ -370,7 +370,7 @@ export function Writer({
   if (!piece || !info) {
     return (
       <div className="writer">
-        <p className="quiet">Opening…</p>
+        <p className="quiet is-waiting">Opening…</p>
       </div>
     )
   }
