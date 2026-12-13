@@ -61,6 +61,8 @@
 .daybreak {
   position: relative;
   display: grid;
+  /* One column that may shrink: left to itself it grows to its widest line and pushes the page off a phone. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   height: clamp(640px, 100vh, 1400px);
   overflow: hidden;
@@ -1226,6 +1228,15 @@
 }
 
 @media (max-width: 760px) {
+  /* One column of words runs the full width, so the photograph is darkened evenly, not at the sides. */
+  .backdrop-shade {
+    background: linear-gradient(to bottom, rgba(10, 14, 20, 0.5), rgba(10, 14, 20, 0.34) 30%, rgba(10, 14, 20, 0.36) 66%, rgba(10, 14, 20, 0.6));
+  }
+
+  .backdrop-shade::after {
+    background: rgba(10, 14, 20, 0.42);
+  }
+
   .top {
     flex-wrap: wrap;
     gap: 12px;
@@ -1285,9 +1296,16 @@
   /* Too narrow for two columns: the time goes above the tasks. */
   .middle {
     grid-template-columns: minmax(0, 1fr);
-    align-content: center;
+    /* Centred while it fits; when the list is longer than the screen it starts at the top and scrolls. */
+    align-content: safe center;
     gap: 28px;
     padding: 12px 20px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .middle::-webkit-scrollbar {
+    display: none;
   }
 
   .time {
@@ -1361,5 +1379,40 @@
 
   .notice {
     bottom: calc(172px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/*
+ * A finger needs more room than a pointer: anything pressed is at least 44px
+ * tall on a touch screen, and a field is 16px so the phone does not zoom in on it.
+ */
+@media (pointer: coarse) {
+  .menu-button {
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+
+  .task-title {
+    padding-block: 10px;
+  }
+
+  .task-step {
+    position: relative;
+  }
+
+  /* The circle stays its size; the area that takes the press grows around it. */
+  .task-step::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+
+  .menu-row {
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .field-date-input {
+    font-size: 16px;
   }
 }
