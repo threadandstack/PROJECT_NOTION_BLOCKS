@@ -34,6 +34,7 @@ export function Reader({
   fields,
   onStep,
   onField,
+  onRename,
   onClose,
   onNotice,
 }: {
@@ -45,6 +46,8 @@ export function Reader({
   fields: readonly Field[]
   onStep: (step: Step) => void
   onField: SaveField
+  /** Save a new name. Given only for what the page may rename (a task). */
+  onRename?: (title: string) => Promise<{ status: "success" } | { status: "error"; error: { message: string } }>
   onClose: () => void
   onNotice: (message: string) => void
 }) {
@@ -52,6 +55,8 @@ export function Reader({
 
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
+      // Escape while renaming puts the old name back; it doesn't close the reader.
+      if (event.target instanceof HTMLElement && event.target.isContentEditable) return
       if (event.key === "Escape") onClose()
     }
     document.addEventListener("keydown", escape)
@@ -74,7 +79,41 @@ export function Reader({
           <KindIcon name={kindOf(item.kind)} />
           {item.kind}
         </p>
-        <h2 className="reader-title">{item.title}</h2>
+        {onRename ? (
+          // The name is edited where it is read: press it, type, Enter or click away to save, Escape to put it back.
+          <h2
+            className="reader-title is-editable"
+            contentEditable="plaintext-only"
+            suppressContentEditableWarning
+            spellCheck={false}
+            role="textbox"
+            aria-label="Name"
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault()
+                event.currentTarget.blur()
+              } else if (event.key === "Escape") {
+                event.currentTarget.textContent = item.title
+                event.currentTarget.blur()
+              }
+            }}
+            onBlur={(event) => {
+              const node = event.currentTarget
+              const wanted = (node.textContent ?? "").replace(/\s+/g, " ").trim()
+              if (!wanted || wanted === item.title) {
+                node.textContent = item.title
+                return
+              }
+              void onRename(wanted).then((result) => {
+                if (result.status === "error") node.textContent = item.title
+              })
+            }}
+          >
+            {item.title}
+          </h2>
+        ) : (
+          <h2 className="reader-title">{item.title}</h2>
+        )}
 
         {item.isTask && step && steps.length > 0 && <StepPill step={step} steps={steps} onStep={onStep} />}
 

@@ -728,6 +728,15 @@ export function App() {
           fields={readingFields}
           onStep={(step) => reading.task && setStep(reading.task, step)}
           onField={saveField}
+          onRename={
+            reading.task
+              ? async (title) => {
+                  const result = await reading.task!.row.update({ properties: { title: { type: "title", title: [{ plainText: title }] } } as Parameters<Row["update"]>[0]["properties"] })
+                  if (result.status === "error") say(`Couldn't rename that. ${result.error.message}`)
+                  return result
+                }
+              : undefined
+          }
           onClose={closeReader}
           onNotice={say}
         />
