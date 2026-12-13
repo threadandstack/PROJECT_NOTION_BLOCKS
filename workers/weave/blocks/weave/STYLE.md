@@ -171,3 +171,29 @@ If a thing can be pressed, hovering it shows so, and always in the same way: a
 soft wash with rounded ends behind the whole row or pill, never an underline.
 The whole row is the target, not only its words. Keyboard focus gets the same
 wash. A thing that cannot be pressed does not change under the pointer.
+
+## Rules from the design review (13 December 2026)
+
+The bar Brendan set: arguably one of the best designs ever created. These came
+out of four rounds of research, critique and fixing on that day. The sources
+are in the Design Resources database in Notion.
+
+- **Design for the worst photograph.** Judge words against a pure white
+  picture. All text, down to dates, counts and placeholders, reaches 4.5 to 1
+  there. Compute it; do not trust the eye.
+- **Two shades.** The first (never lighter than 61%) is for every photograph.
+  The second fades in by `--pale` for pale photographs only.
+- **Only the writing while writing.** Details open on request and carry their
+  own way out on a phone.
+- **Words forward, marks back.** In Write, Markdown and Notion marks are drawn
+  quiet; only colour may differ from the text, never size or weight, or the
+  caret drifts. Those marks are deliberately below 4.5 to 1.
+- **Notion's blocks are drawn, never shown as tags** in Read.
+- **Headings are an icon and plain words.** No small capitals above things.
+- **Nothing under 12px.** Fields are 16px on a touch screen.
+- **Hover only where there is a pointer** (`@media (hover: hover)`).
+- **A focus ring is never cut off** by a row that scrolls sideways.
+- **Text wraps evenly:** `balance` on headings, `pretty` on sentences.
+
+Not yet done: a picture's long address still fills lines in Write; an untitled
+piece shows two large empty placeholders; no typewriter scrolling.
