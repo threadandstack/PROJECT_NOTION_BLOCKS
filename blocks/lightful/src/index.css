@@ -212,9 +212,11 @@
   cursor: pointer;
 }
 
-.reader-close:hover {
-  background: rgba(245, 237, 227, 0.12);
-  color: var(--ink);
+@media (hover: hover) {
+  .reader-close:hover {
+    background: rgba(245, 237, 227, 0.12);
+    color: var(--ink);
+  }
 }
 
 /* A pill shows a value and is pressed to change it. */
@@ -238,8 +240,10 @@
   transition: background var(--time-quick) ease, border-color var(--time-quick) ease, color var(--time-quick) ease;
 }
 
-.chip:hover {
-  background: var(--glass-chip-hover);
+@media (hover: hover) {
+  .chip:hover {
+    background: var(--glass-chip-hover);
+  }
 }
 
 .chip:active {
@@ -257,9 +261,11 @@
   color: var(--ink-faint);
 }
 
-.chip.is-empty:hover {
-  background: var(--glass-chip);
-  color: var(--ink-soft);
+@media (hover: hover) {
+  .chip.is-empty:hover {
+    background: var(--glass-chip);
+    color: var(--ink-soft);
+  }
 }
 
 .reader-action {
@@ -275,8 +281,10 @@
   transition: background 0.15s ease;
 }
 
-.reader-action:hover {
-  background: rgba(245, 237, 227, 0.12);
+@media (hover: hover) {
+  .reader-action:hover {
+    background: rgba(245, 237, 227, 0.12);
+  }
 }
 
 .reader-action.is-primary {
@@ -285,8 +293,10 @@
   color: #1c2533;
 }
 
-.reader-action.is-primary:hover {
-  background: #fff8ef;
+@media (hover: hover) {
+  .reader-action.is-primary:hover {
+    background: #fff8ef;
+  }
 }
 
 .notice {
@@ -340,11 +350,18 @@
   opacity: 0.55;
 }
 
-.menu-button:hover,
 .menu-button.is-open {
   border-color: var(--glass-line);
   background: var(--glass);
   color: var(--ink);
+}
+
+@media (hover: hover) {
+  .menu-button:hover {
+    border-color: var(--glass-line);
+    background: var(--glass);
+    color: var(--ink);
+  }
 }
 
 .menu-button:focus-visible,
@@ -402,8 +419,10 @@
   cursor: pointer;
 }
 
-.menu-row:hover {
-  background: rgba(245, 237, 227, 0.1);
+@media (hover: hover) {
+  .menu-row:hover {
+    background: rgba(245, 237, 227, 0.1);
+  }
 }
 
 .menu-row-title {
@@ -534,10 +553,16 @@
   transition: background var(--time-quick) ease, border-color var(--time-quick) ease;
 }
 
-.figures:hover,
 .figures.is-open {
   border-color: var(--glass-line);
   background: var(--glass);
+}
+
+@media (hover: hover) {
+  .figures:hover {
+    border-color: var(--glass-line);
+    background: var(--glass);
+  }
 }
 
 .figures-row {
@@ -608,8 +633,10 @@
   cursor: pointer;
 }
 
-.credit-link:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .credit-link:hover {
+    color: var(--ink);
+  }
 }
 
 /* ── The writing surface: the page itself ─────────────────────────────────── */
@@ -751,9 +778,11 @@
   color: var(--ink-soft);
 }
 
-.composer .chip:hover,
-.composer .reader-action:not(.is-primary):hover:not(:disabled) {
-  background: rgba(17, 23, 33, 0.68);
+@media (hover: hover) {
+  .composer .chip:hover,
+  .composer .reader-action:not(.is-primary):hover:not(:disabled) {
+    background: rgba(17, 23, 33, 0.68);
+  }
 }
 
 /* A channel that is switched on. */
@@ -791,9 +820,11 @@
   cursor: pointer;
 }
 
-.composer-clear:hover,
-.composer-link:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .composer-clear:hover,
+  .composer-link:hover {
+    color: var(--ink);
+  }
 }
 
 .composer-hint {
@@ -1348,8 +1379,10 @@
   text-shadow: none;
 }
 
-.dash .chip:hover {
-  background: rgba(17, 23, 33, 0.68);
+@media (hover: hover) {
+  .dash .chip:hover {
+    background: rgba(17, 23, 33, 0.68);
+  }
 }
 
 .dash-quiet {
@@ -1880,8 +1913,10 @@
   text-shadow: none;
 }
 
-.view-action:hover {
-  background: rgba(17, 23, 33, 0.68);
+@media (hover: hover) {
+  .view-action:hover {
+    background: rgba(17, 23, 33, 0.68);
+  }
 }
 
 .board {
@@ -1954,8 +1989,10 @@
   transition: background var(--time-quick) ease;
 }
 
-.board-card:hover {
-  background: rgba(17, 23, 33, 0.42);
+@media (hover: hover) {
+  .board-card:hover {
+    background: rgba(17, 23, 33, 0.42);
+  }
 }
 
 .board-card-title {
@@ -2066,9 +2103,14 @@
   transition: opacity var(--time-quick) ease;
 }
 
-.scratch-row:hover .scratch-start,
 .scratch-start:focus-visible {
   opacity: 1;
+}
+
+@media (hover: hover) {
+  .scratch-row:hover .scratch-start {
+    opacity: 1;
+  }
 }
 
 @media (pointer: coarse) {
@@ -2153,8 +2195,10 @@
   text-shadow: none;
 }
 
-.published-back:hover {
-  background: rgba(17, 23, 33, 0.68);
+@media (hover: hover) {
+  .published-back:hover {
+    background: rgba(17, 23, 33, 0.68);
+  }
 }
 
 .published-when {
@@ -2612,9 +2656,14 @@
   transition: background var(--time-quick) ease;
 }
 
-.scratch-row:hover,
 .scratch-row:focus-within {
   background: rgba(17, 23, 33, 0.42);
+}
+
+@media (hover: hover) {
+  .scratch-row:hover {
+    background: rgba(17, 23, 33, 0.42);
+  }
 }
 
 .posts-table tr.is-pick {
@@ -2625,14 +2674,24 @@
   transition: background var(--time-quick) ease;
 }
 
-.posts-table tr.is-pick:hover > *,
 .posts-table tr.is-pick:focus-within > * {
   background: rgba(17, 23, 33, 0.42);
 }
 
-.dash .posts-table tr.is-pick:hover > *,
+@media (hover: hover) {
+  .posts-table tr.is-pick:hover > * {
+    background: rgba(17, 23, 33, 0.42);
+  }
+}
+
 .dash .posts-table tr.is-pick:focus-within > * {
   background: rgba(245, 237, 227, 0.07);
+}
+
+@media (hover: hover) {
+  .dash .posts-table tr.is-pick:hover > * {
+    background: rgba(245, 237, 227, 0.07);
+  }
 }
 
 .posts-table tr.is-pick > :first-child {
@@ -2649,8 +2708,10 @@
   transition: background var(--time-quick) ease;
 }
 
-.bar-row:hover {
-  background: rgba(245, 237, 227, 0.07);
+@media (hover: hover) {
+  .bar-row:hover {
+    background: rgba(245, 237, 227, 0.07);
+  }
 }
 
 /* Steps to another photograph of the same time of day, as on Daybreak. Quiet until hovered. */
@@ -2670,11 +2731,13 @@
   transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease, transform 0.4s ease;
 }
 
-.shift:hover {
-  border-color: var(--glass-line);
-  background: var(--glass);
-  color: var(--ink);
-  transform: rotate(180deg);
+@media (hover: hover) {
+  .shift:hover {
+    border-color: var(--glass-line);
+    background: var(--glass);
+    color: var(--ink);
+    transform: rotate(180deg);
+  }
 }
 
 .shift.is-busy {
@@ -2728,8 +2791,10 @@
   transition: transform 0.15s ease;
 }
 
-.scratch-step:hover {
-  transform: scale(1.14);
+@media (hover: hover) {
+  .scratch-step:hover {
+    transform: scale(1.14);
+  }
 }
 
 .circle-icon {
@@ -2772,8 +2837,10 @@ button.mark {
   transition: opacity var(--time-quick) ease;
 }
 
-button.mark:hover {
-  opacity: 1;
+@media (hover: hover) {
+  button.mark:hover {
+    opacity: 1;
+  }
 }
 
 .home-head .view-title {
@@ -2824,10 +2891,16 @@ button.mark:hover {
   transition: background var(--time-quick) ease, color var(--time-quick) ease;
 }
 
-.home-more:hover,
 .home-more:focus-visible {
   background: rgba(17, 23, 33, 0.42);
   color: var(--ink);
+}
+
+@media (hover: hover) {
+  .home-more:hover {
+    background: rgba(17, 23, 33, 0.42);
+    color: var(--ink);
+  }
 }
 
 .home-card {
@@ -2959,9 +3032,14 @@ button.mark:hover {
   transition: opacity var(--time-quick) ease;
 }
 
-.video-row:hover .video-out,
 .video-row:focus-within .video-out {
   opacity: 1;
+}
+
+@media (hover: hover) {
+  .video-row:hover .video-out {
+    opacity: 1;
+  }
 }
 
 @media (pointer: coarse) {
@@ -3024,10 +3102,16 @@ button.mark:hover {
   transition: background var(--time-quick) ease, color var(--time-quick) ease, border-color var(--time-quick) ease;
 }
 
-.story-pick:hover,
 .story-pick:focus-visible {
   background: rgba(17, 23, 33, 0.42);
   color: var(--ink);
+}
+
+@media (hover: hover) {
+  .story-pick:hover {
+    background: rgba(17, 23, 33, 0.42);
+    color: var(--ink);
+  }
 }
 
 .story-pick.is-on {
@@ -3089,9 +3173,14 @@ button.mark:hover {
   border-top: 1px solid rgba(245, 237, 227, 0.1);
 }
 
-.story-card:hover,
 .story-card:focus-within {
   background: rgba(17, 23, 33, 0.42);
+}
+
+@media (hover: hover) {
+  .story-card:hover {
+    background: rgba(17, 23, 33, 0.42);
+  }
 }
 
 .story-card:active {
@@ -3172,11 +3261,18 @@ button.mark:hover {
   transition: max-height var(--time-quick) ease, opacity var(--time-quick) ease, margin var(--time-quick) ease;
 }
 
-.story-card:hover .story-moves,
 .story-card:focus-within .story-moves {
   max-height: 60px;
   margin-top: 8px;
   opacity: 1;
+}
+
+@media (hover: hover) {
+  .story-card:hover .story-moves {
+    max-height: 60px;
+    margin-top: 8px;
+    opacity: 1;
+  }
 }
 
 .story-move {
@@ -3192,10 +3288,16 @@ button.mark:hover {
   transition: background var(--time-quick) ease, color var(--time-quick) ease;
 }
 
-.story-move:hover:not(:disabled),
 .story-move:focus-visible {
   background: var(--glass-chip-hover);
   color: var(--ink);
+}
+
+@media (hover: hover) {
+  .story-move:hover:not(:disabled) {
+    background: var(--glass-chip-hover);
+    color: var(--ink);
+  }
 }
 
 .story-move:disabled {
@@ -3258,4 +3360,36 @@ button.mark:hover {
   .scratch-row .scratch-start {
     display: none;
   }
+}
+
+/*
+ * Small things. Titles break into even lines and paragraphs never leave one
+ * word alone on the last line. A tap is answered at once, with no grey flash
+ * and no wait for a second tap. A link shows a focus ring from the keyboard
+ * as buttons and fields do.
+ */
+.daybreak.content {
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+
+.daybreak.content button,
+.daybreak.content a {
+  touch-action: manipulation;
+}
+
+.view-title,
+.dash-title,
+.composer-title,
+.board-heading {
+  text-wrap: balance;
+}
+
+.daybreak.content p {
+  text-wrap: pretty;
+}
+
+.daybreak a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
