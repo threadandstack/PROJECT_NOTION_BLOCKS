@@ -2948,11 +2948,13 @@ button.mark {
   font-size: 15px;
 }
 
+/* One serif sentence leads the page, at its head. This one supports the chart under it, so it is set as a note. */
 .home-moved {
-  margin: 14px 0 0;
-  font-family: var(--font-serif);
-  font-size: 22px;
-  line-height: 1.3;
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  text-wrap: pretty;
 }
 
 /* ── One line on the photograph: a post's growth, and the weeks on Home ───── */
