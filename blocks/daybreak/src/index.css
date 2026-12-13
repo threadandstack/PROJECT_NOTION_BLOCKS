@@ -1544,6 +1544,20 @@
   }
 }
 
+/*
+ * Words that only say "wait" hold back for most of a second: a list that
+ * arrives quickly never flashes them, and one that is slow is explained.
+ */
+.is-waiting {
+  animation: wait-in var(--time-open) ease 0.8s both;
+}
+
+@keyframes wait-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* A press is felt: what is pressed gives a little. */
 .menu-button:active,
 .chip:active,

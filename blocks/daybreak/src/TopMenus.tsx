@@ -17,8 +17,8 @@ function MenuList({ menu, onNotice, onOpen }: { menu: Menu; onNotice: (message: 
   const { rows, isLoading, error } = useRows(menu.source, { filter, sorts: menu.sorts, limit: MENU_LIMIT * 2 })
   const shown = rows.filter((row) => (menu.keep ? menu.keep(row.propertiesByKey) : true)).slice(0, MENU_LIMIT)
 
-  if (error && rows.length === 0) return <p className="menu-quiet">This list isn't reachable just now.</p>
-  if (shown.length === 0) return <p className="menu-quiet">{isLoading ? "Fetching…" : menu.empty}</p>
+  if (error && rows.length === 0) return <p className="menu-quiet">This list can't be reached. Reload the page to try again.</p>
+  if (shown.length === 0) return <p className={isLoading ? "menu-quiet is-waiting" : "menu-quiet"}>{isLoading ? "Fetching…" : menu.empty}</p>
 
   return (
     <ul className="menu-rows">

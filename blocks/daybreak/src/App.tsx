@@ -621,7 +621,7 @@ export function App() {
             </div>
           )}
           {error && rows.length === 0 ? (
-            <p className="focus-quiet">Your tasks aren't reachable just now.</p>
+            <p className="focus-quiet">Your tasks can't be reached. Reload the page; if Notion asks, approve access again.</p>
           ) : (
             <>
               {centre.length > 0 && (
@@ -671,7 +671,7 @@ export function App() {
                 {listed.length > 0 ? (
                   <ul className="tasks">{listed.map(line)}</ul>
                 ) : (
-                  <p className="panel-empty">{isLoading ? "Fetching your week…" : "Nothing else this week."}</p>
+                  <p className={isLoading ? "panel-empty is-waiting" : "panel-empty"}>{isLoading ? "Fetching your week…" : "Nothing else this week."}</p>
                 )}
                 {day.inbox > 0 && (
                   <p className="panel-foot">
