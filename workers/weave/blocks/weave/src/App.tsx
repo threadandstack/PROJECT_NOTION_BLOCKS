@@ -1,11 +1,11 @@
 import type { NotionPagePropertyWrites } from "@notionhq/custom-blocks/pages"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { PIECE_LIMIT } from "./config"
 import { KindIcon, PlusIcon, ShiftIcon } from "./icons"
 import { Library } from "./Library"
 import { Logo } from "./Logo"
 import type { Photo } from "./photos"
-import { BAND_NAMES, bandAt, dayOfYear, minutesOf, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
+import { BAND_NAMES, bandAt, dayOfYear, minutesOf, paleOf, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
 import type { Kind, Piece } from "./pieces"
 import { KIND_ORDER, KINDS, NEW_EVENT_STATUS, NEW_STAGE, planLibrary, toPieces } from "./pieces"
 import { settle, stamp, suits } from "./pool"
@@ -55,7 +55,7 @@ function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boole
     }
   }, [photo])
   return (
-    <div className="backdrop" style={{ backgroundColor: photo.tone }} aria-hidden="true">
+    <div className="backdrop" style={{ backgroundColor: photo.tone, "--pale": photo.pale ?? paleOf(photo.tone) } as CSSProperties} aria-hidden="true">
       {url && <div key={url} className="backdrop-photo" style={{ backgroundImage: `url(${url})` }} />}
       <div className="backdrop-shade" />
     </div>

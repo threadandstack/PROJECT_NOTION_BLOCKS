@@ -10,7 +10,7 @@
   --font-serif: "Crimson Pro Variable", Georgia, "Times New Roman", serif;
   --ink: #f5ede3;
   --ink-soft: rgba(245, 237, 227, 0.78);
-  --ink-faint: rgba(245, 237, 227, 0.56);
+  --ink-faint: rgba(245, 237, 227, 0.68);
   --ember: #ff9d73;
   --shadow: 0 1px 18px rgba(0, 0, 0, 0.45);
 
@@ -123,6 +123,21 @@
   background:
     linear-gradient(to bottom, rgba(10, 14, 20, 0.5), rgba(10, 14, 20, 0.3) 30%, rgba(10, 14, 20, 0.36) 70%, rgba(10, 14, 20, 0.6)),
     rgba(10, 14, 20, 0.44);
+}
+
+/*
+ * A second shade for pale photographs only. `--pale` is 0 for a dark
+ * photograph and 1 for a pale one (photos.ts). The first shade carries the
+ * main text on white; this one brings the small grey text (dates, counts,
+ * placeholders) to 4.5 to 1 there as well, and leaves a dark picture alone.
+ */
+.weave .backdrop-shade::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 14, 20, 0.36);
+  opacity: var(--pale, 0.4);
+  transition: opacity var(--time-ambient) ease;
 }
 
 /* ── Glass parts shared with Daybreak ─────────────────────────────────────── */
@@ -1144,7 +1159,7 @@
 .credit span {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--ink-faint);
 }
