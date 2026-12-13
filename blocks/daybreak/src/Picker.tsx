@@ -36,7 +36,7 @@ const UNDO_FOR = 9000
 const marked = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>("[data-pick]")].filter((node) => node.offsetParent !== null)
 const idOf = (node: Element | null): string | undefined => node?.closest<HTMLElement>("[data-pick]")?.dataset.pick
 const within = (target: EventTarget | null, selector: string): boolean => target instanceof Element && target.closest(selector) !== null
-const typing = (target: EventTarget | null): boolean => within(target, "input, textarea, select, [contenteditable='true'], [contenteditable='']")
+const typing = (target: EventTarget | null): boolean => within(target, "input, textarea, select, [contenteditable]:not([contenteditable='false'])")
 
 export function Picker({ onNotice }: { onNotice?: (words: string) => void }) {
   const [chosen, setChosen] = useState<string[]>([])
