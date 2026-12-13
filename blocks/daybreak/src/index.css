@@ -1582,3 +1582,13 @@
 .reader {
   overscroll-behavior: contain;
 }
+
+/* A chosen task or menu row (Picker.tsx): the wash reaches a little past the words, without moving them. */
+.task[data-picked] {
+  margin-inline: -8px;
+  padding-inline: 8px;
+}
+
+.menu-rows > li[data-picked] {
+  border-radius: 8px;
+}

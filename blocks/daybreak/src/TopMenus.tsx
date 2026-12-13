@@ -4,7 +4,11 @@ import { ChevronIcon, KindIcon, kindOf } from "./icons"
 import type { Menu } from "./menus"
 import { MENU_LIMIT, menus } from "./menus"
 import type { Row } from "./rows"
+import { pickable } from "./Picker"
 import { openLink, useRows } from "./rows"
+
+/** What one row of each menu is called, for "2 documents selected". */
+const NOUNS: Record<string, string> = { projects: "project", documents: "document", meetings: "meeting", sessions: "session", links: "link", tasks: "task" }
 
 /** A row was chosen from a menu: the page shows it in its reader. */
 export type OpenRow = (menu: Menu, row: Row, title: string) => void
@@ -33,7 +37,7 @@ function MenuList({ menu, onNotice, onOpen }: { menu: Menu; onNotice: (message: 
           if (result.status === "error") onNotice(`Couldn't open that. ${result.error.message}`)
         }
         return (
-          <li key={row.id}>
+          <li key={row.id} {...pickable(row, NOUNS[menu.source] ?? "item")}>
             <button type="button" className="menu-row" onClick={() => void go()} title={url || undefined}>
               <KindIcon name={kindOf(menu.source)} size={15} />
               <span className="menu-row-title">{title}</span>
@@ -58,6 +62,8 @@ export function Menus({ year, onNotice, onOpen }: { year: number; onNotice: (mes
   useEffect(() => {
     if (!open) return
     const outside = (event: PointerEvent) => {
+      // The selection's own menu and bar sit outside the row of menus but belong to what is open in it.
+      if (event.target instanceof Element && event.target.closest(".pick-ui")) return
       if (nav.current && event.target instanceof Node && !nav.current.contains(event.target)) setOpen(null)
     }
     const escape = (event: KeyboardEvent) => {

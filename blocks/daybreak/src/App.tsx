@@ -38,6 +38,7 @@ import { Menus } from "./TopMenus"
 import type { Photo } from "./photos"
 import { evenPales, palesFor, paleVars } from "./pales"
 import { paleOf, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
+import { pickable, Picker } from "./Picker"
 import { type Reading, readPicture } from "./shade"
 import { settle, stamp, suits } from "./pool"
 import type { Row, WriteResult } from "./rows"
@@ -220,7 +221,7 @@ function TaskLine({
 }) {
   const note = dateNote(task, today)
   return (
-    <li className={closing ? "task is-closing" : "task"}>
+    <li className={closing ? "task is-closing" : "task"} {...pickable(task.row, "task")}>
       <button
         type="button"
         className="task-step"
@@ -731,6 +732,8 @@ export function App() {
           onNotice={say}
         />
       )}
+
+      <Picker onNotice={say} />
 
       {notice && (
         <div className="notice" role="alert">
