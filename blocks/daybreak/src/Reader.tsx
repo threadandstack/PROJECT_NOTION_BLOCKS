@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { isoDay, nextStep, type Step } from "./day"
-import { CloseIcon, StatusIcon } from "./icons"
+import { CloseIcon, KindIcon, kindOf, StatusIcon } from "./icons"
 import type { Fact } from "./facts"
 import { dateText, type ChoiceField, type DateField, type Field, type FieldValue } from "./fields"
 import type { WriteResult } from "./rows"
@@ -70,7 +70,10 @@ export function Reader({
         <button type="button" className="reader-close" onClick={onClose} aria-label="Close">
           <CloseIcon />
         </button>
-        <p className="label">{item.kind}</p>
+        <p className="heading">
+          <KindIcon name={kindOf(item.kind)} />
+          {item.kind}
+        </p>
         <h2 className="reader-title">{item.title}</h2>
 
         {item.isTask && step && steps.length > 0 && <StepPill step={step} steps={steps} onStep={onStep} />}

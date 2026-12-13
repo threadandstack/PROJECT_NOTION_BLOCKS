@@ -303,10 +303,8 @@
 
 .date {
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: 16px;
+  font-weight: 500;
   color: var(--ink-soft);
 }
 
@@ -334,16 +332,23 @@
   min-width: 0;
 }
 
-.label {
+/* A section's name: an icon and plain words, in sentence case. Never small capitals. */
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   margin: 0 0 8px;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--ink-faint);
+  line-height: 1.3;
+  color: var(--ink-soft);
 }
 
-.tasks + .label {
+.kind-icon {
+  flex: none;
+}
+
+.tasks + .heading {
   margin-top: 18px;
 }
 

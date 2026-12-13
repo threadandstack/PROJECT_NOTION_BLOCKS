@@ -26,7 +26,7 @@ import {
   taskLimit,
   toTasks,
 } from "./day"
-import { ChevronIcon, ShiftIcon, SkyIcon, StatusIcon } from "./icons"
+import { ChevronIcon, KindIcon, ShiftIcon, SkyIcon, StatusIcon } from "./icons"
 import { Logo } from "./Logo"
 import type { ReaderItem } from "./Reader"
 import { Reader } from "./Reader"
@@ -588,7 +588,10 @@ export function App() {
         <div className="focus" aria-live="polite">
           {agenda.shown.length > 0 && (
             <div className="agenda">
-              <p className="label">{agenda.label === "Tomorrow" ? "Tomorrow" : "Calendar"}</p>
+              <h2 className="heading">
+                <KindIcon name="calendar" />
+                {agenda.label === "Tomorrow" ? "Tomorrow" : "Calendar"}
+              </h2>
               <ul className="events">
                 {agenda.shown.map((event) => (
                   <EventLine key={event.id} event={event} now={now} onOpen={openEvent} />
@@ -603,7 +606,10 @@ export function App() {
             <>
               {centre.length > 0 && (
                 <>
-                  <p className="label">Today</p>
+                  <h2 className="heading">
+                    <KindIcon name="today" />
+                    Today
+                  </h2>
                   <ul className="tasks">{centre.map(line)}</ul>
                   {overflow.length > 0 && (
                     <button type="button" className="more" onClick={() => !panelOpen && togglePanel()}>
@@ -615,7 +621,10 @@ export function App() {
               {summary && <p className="focus-quiet">{summary}</p>}
               {weekShown.length > 0 && (
                 <>
-                  <p className="label">This week</p>
+                  <h2 className="heading">
+                    <KindIcon name="week" />
+                    This week
+                  </h2>
                   <ul className="tasks">{weekShown.map(line)}</ul>
                 </>
               )}

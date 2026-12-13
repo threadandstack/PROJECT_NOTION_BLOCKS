@@ -122,3 +122,48 @@ export function ShiftIcon() {
     </svg>
   )
 }
+
+export type KindName = "task" | "project" | "document" | "meeting" | "session" | "link" | "calendar" | "today" | "week"
+
+const KIND_PATHS: Record<Exclude<KindName, "link">, string> = {
+  task: "M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15Zm3.93 5.63-4.5 4.6a.75.75 0 0 1-1.07 0l-2.27-2.3a.75.75 0 1 1 1.07-1.05l1.73 1.76 3.97-4.06a.75.75 0 1 1 1.07 1.05Z",
+  project: "M2.5 5.75C2.5 4.78 3.28 4 4.25 4h3.1c.46 0 .9.18 1.23.5l.9.87c.1.09.21.13.34.13h5.93c.97 0 1.75.78 1.75 1.75v7c0 .97-.78 1.75-1.75 1.75H4.25a1.75 1.75 0 0 1-1.75-1.75v-8.5Z",
+  document: "M5.75 2.5C4.78 2.5 4 3.28 4 4.25v11.5c0 .97.78 1.75 1.75 1.75h8.5c.97 0 1.75-.78 1.75-1.75V7.6c0-.46-.18-.9-.51-1.24l-3.35-3.35a1.75 1.75 0 0 0-1.24-.51H5.75Zm1.5 7.25a.75.75 0 0 0 0 1.5h5.5a.75.75 0 0 0 0-1.5h-5.5Zm0 3a.75.75 0 0 0 0 1.5h3.5a.75.75 0 0 0 0-1.5h-3.5Z",
+  meeting: "M4.25 3.5c-.97 0-1.75.78-1.75 1.75v7c0 .97.78 1.75 1.75 1.75H6v2.2c0 .5.6.76.97.42L9.9 14h5.85c.97 0 1.75-.78 1.75-1.75v-7c0-.97-.78-1.75-1.75-1.75H4.25Z",
+  session: "M7.5 3C6.67 3 6 3.67 6 4.5V6H4.25C3.28 6 2.5 6.78 2.5 7.75v7c0 .97.78 1.75 1.75 1.75h11.5c.97 0 1.75-.78 1.75-1.75v-7C17.5 6.78 16.720 6 15.75 6H14V4.5c0-.83-.67-1.500-1.500-1.500h-5Zm5 3V4.5h-5V6h5Z",
+  calendar: "M6.5 2.5c.41 0 .75.34.75.75V4h5.5v-.75a.75.75 0 0 1 1.5 0V4h.5c.97 0 1.75.78 1.75 1.75v9.5c0 .97-.78 1.75-1.75 1.75h-9.5a1.75 1.75 0 0 1-1.75-1.750v-9.500C3.500 4.780 4.280 4 5.250 4h.5v-.75c0-.41.34-.75.75-.75ZM5 8.5v6.75c0 .14.11.25.25.25h9.5c.14 0 .25-.11.25-.25V8.5H5Z",
+  today: "M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM10 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12Zm0 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z",
+  week: "M5.25 4C4.28 4 3.5 4.78 3.5 5.75v9.5c0 .97.78 1.75 1.75 1.75h9.5c.97 0 1.75-.78 1.75-1.75v-9.5C16.5 4.78 15.720 4 14.750 4h-9.500Zm1 4.750a.75.75 0 0 0 0 1.5h7.5a.75.75 0 0 0 0-1.5h-7.5Zm0 3a.75.75 0 0 0 0 1.500h4.500a.75.75 0 0 0 0-1.500h-4.500Z",
+}
+
+/**
+ * What kind of thing a heading or a row is about: one solid shape each, on a
+ * 20-unit grid, in the colour of the words beside it. Decorative: the words
+ * say the same thing. The link is two lines, because a filled chain is a blob.
+ */
+export function KindIcon({ name, size = 16 }: { name: KindName; size?: number }) {
+  if (name === "link") {
+    return (
+      <svg className="kind-icon" viewBox="0 0 20 20" width={size} height={size} aria-hidden="true" {...stroke} strokeWidth={1.9}>
+        <path d="M8.6 11.4a3 3 0 0 0 4.24 0l2.3-2.3a3 3 0 0 0-4.240-4.240l-.800.800M11.400 8.600a3 3 0 0 0-4.240 0l-2.300 2.300a3 3 0 0 0 4.240 4.240l.800-.800" />
+      </svg>
+    )
+  }
+  return (
+    <svg className="kind-icon" viewBox="0 0 20 20" width={size} height={size} aria-hidden="true">
+      <path d={KIND_PATHS[name]} fill="currentColor" fillRule="evenodd" clipRule="evenodd" />
+    </svg>
+  )
+}
+
+/** The icon for a kind as the reader names it ("Task", "Setup session") or as a menu's source names it ("tasks", "sessions"). */
+export function kindOf(word: string): KindName {
+  const key = word.toLowerCase()
+  if (key.startsWith("project")) return "project"
+  if (key.startsWith("document")) return "document"
+  if (key.startsWith("meeting")) return "meeting"
+  if (key.includes("session")) return "session"
+  if (key.startsWith("link")) return "link"
+  if (key.startsWith("event") || key.startsWith("calendar")) return "calendar"
+  return "task"
+}
