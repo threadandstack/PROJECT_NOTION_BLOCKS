@@ -229,7 +229,14 @@
   background: rgba(245, 237, 227, 0.1);
 }
 
+.menu-row .kind-icon {
+  align-self: center;
+  margin-right: -4px;
+  color: var(--ink-faint);
+}
+
 .menu-row-title {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

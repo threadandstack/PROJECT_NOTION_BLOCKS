@@ -1,6 +1,6 @@
 import type { DataSourceQueryOptions } from "@notionhq/custom-blocks/data-sources"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { ChevronIcon } from "./icons"
+import { ChevronIcon, KindIcon, kindOf } from "./icons"
 import type { Menu } from "./menus"
 import { MENU_LIMIT, menus } from "./menus"
 import type { Row } from "./rows"
@@ -35,6 +35,7 @@ function MenuList({ menu, onNotice, onOpen }: { menu: Menu; onNotice: (message: 
         return (
           <li key={row.id}>
             <button type="button" className="menu-row" onClick={() => void go()} title={url || undefined}>
+              <KindIcon name={kindOf(menu.source)} size={15} />
               <span className="menu-row-title">{title}</span>
               {note && <span className="menu-row-note">{note}</span>}
             </button>
