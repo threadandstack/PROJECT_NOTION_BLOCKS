@@ -92,3 +92,36 @@ export function TickBox({ checked, size = 16 }: { checked: boolean; size?: numbe
     </svg>
   )
 }
+
+const FIELD_SHAPES = {
+  // A ring with a dot in it: where something stands.
+  status: "M10 2.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15Zm0 1.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm0 3a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z",
+  // A tag: one of a few choices.
+  select: "M3 4.5A1.5 1.5 0 0 1 4.5 3h5.38a1.5 1.5 0 0 1 1.06.44l5.62 5.62a1.5 1.5 0 0 1 0 2.12l-5.38 5.38a1.5 1.5 0 0 1-2.12 0L3.44 10.94A1.5 1.5 0 0 1 3 9.88V4.5Zm3.5 1a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z",
+  // A calendar page.
+  date: "M6.5 2.5a.75.75 0 0 1 .75.75V4h5.5v-.75a.75.75 0 0 1 1.5 0V4H15a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 15 17H5a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 5 4h.75v-.75a.75.75 0 0 1 .75-.75ZM5 8.5v7h10v-7H5Z",
+  // A star: yes or no.
+  check: "m10 2.5 2.3 4.7 5.2.75-3.75 3.65.9 5.15L10 14.3l-4.65 2.45.9-5.15L2.5 7.95l5.2-.75L10 2.5Z",
+  // An arrow leaving a box: an address.
+  url: "M5 3.5h5A.75.75 0 0 1 10 5H5v10h10v-5a.75.75 0 0 1 1.5 0v5a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 15V5A1.5 1.5 0 0 1 5 3.5Zm7.25 0h3.5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0V6.06l-4.47 4.47a.75.75 0 0 1-1.06-1.06L13.94 5h-1.69a.75.75 0 0 1 0-1.5Z",
+  // Lines of words.
+  text: "M4.25 5a.75.75 0 0 0 0 1.5h11.5a.75.75 0 0 0 0-1.5H4.25Zm0 4.25a.75.75 0 0 0 0 1.5h11.5a.75.75 0 0 0 0-1.5H4.25Zm0 4.25a.75.75 0 0 0 0 1.5h7a.75.75 0 0 0 0-1.5h-7Z",
+} as const
+
+/** What kind of detail this is, at a glance: a status, a choice, a date, a yes or no, an address, or words. */
+export function FieldIcon({ type, size = 15 }: { type: "status" | "select" | "multi" | "date" | "check" | "url" | "text"; size?: number }) {
+  return (
+    <svg viewBox="0 0 20 20" width={size} height={size} aria-hidden="true" {...solid}>
+      <path d={FIELD_SHAPES[type === "multi" ? "select" : type]} />
+    </svg>
+  )
+}
+
+/** Two sliders: the piece's details. */
+export function DetailsIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 20 20" width={size} height={size} aria-hidden="true" {...solid}>
+      <path d="M4.25 5.25a.75.75 0 0 0 0 1.5h5.1a2 2 0 0 0 3.8 0h2.6a.75.75 0 0 0 0-1.5h-2.6a2 2 0 0 0-3.8 0h-5.1Zm0 8a.75.75 0 0 0 0 1.5h2.1a2 2 0 0 0 3.8 0h5.6a.75.75 0 0 0 0-1.5h-5.6a2 2 0 0 0-3.8 0h-2.1Z" />
+    </svg>
+  )
+}

@@ -144,7 +144,15 @@ export function pieceName(piece: { title: string; draft: string }): string {
   if (piece.title.trim()) return piece.title.trim()
   const first = piece.draft
     .split("\n")
-    .map((line) => line.replace(/^[#>\-*\d.\s]+/, "").trim())
+    .map((line) =>
+      line
+        .replace(/<[^>]*>/g, " ")
+        .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+        .replace(/^[#>\-*\d.\s]+/, "")
+        .replace(/[*_`~]+/g, "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    )
     .find(Boolean)
   if (!first) return "Untitled"
   return first.length > 64 ? `${first.slice(0, 61).trimEnd()}…` : first

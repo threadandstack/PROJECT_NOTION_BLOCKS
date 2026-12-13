@@ -2,7 +2,7 @@ import type { NotionPagePropertyWrite, NotionPagePropertyWrites } from "@notionh
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { ask } from "./body"
 import { PULL_WEBHOOK, READING_SPEED, SET_WEBHOOK } from "./config"
-import { BackIcon, KindIcon, OutIcon } from "./icons"
+import { BackIcon, DetailsIcon, FieldIcon, KindIcon, OutIcon } from "./icons"
 import type { Field, FieldType, Piece, Value } from "./pieces"
 import { chunk, countWords, dayOnly, DRAFT_LIMIT, fits, KINDS, readingMinutes, readingText, slugOf } from "./pieces"
 import { hasNotionBlocks } from "./markdown"
@@ -224,7 +224,10 @@ function Detail({
   return (
     <div className="detail">
       <span className="label">
-        {field.label}
+        <span className="label-name">
+          <FieldIcon type={field.type} />
+          {field.label}
+        </span>
         {field.limit !== undefined && words.length > 0 && (
           <span className="detail-count">
             {words.length}/{field.limit}
@@ -280,6 +283,8 @@ export function Writer({
   // A piece brought in from Notion holds Notion's own blocks, which read as tags until drawn: open it to read.
   const [reading, setReading] = useState(() => !fresh && hasNotionBlocks(piece?.draft ?? ""))
   const [openDetail, setOpenDetail] = useState<string | null>(null)
+  // The details stay out of the way until asked for: while writing, only the writing is on screen.
+  const [showDetails, setShowDetails] = useState(false)
   const [asking, setAsking] = useState<Carry | null>(null)
   const [carried, setCarried] = useState<string | null>(null)
 
@@ -385,7 +390,7 @@ export function Writer({
   const canCarry = Boolean(SET_WEBHOOK || PULL_WEBHOOK)
 
   return (
-    <div className="writer">
+    <div className={showDetails ? "writer" : "writer is-alone"}>
       <div className="writer-page">
         <header className="writer-head">
           <button type="button" className="link" onClick={onClose}>
@@ -398,6 +403,9 @@ export function Writer({
           <span className={state === "failed" ? "writer-state is-failed" : "writer-state"} role="status">
             {dirty && state === "saved" ? "Saving…" : SAVING_WORDS[state]}
           </span>
+          <button type="button" className={showDetails ? "link is-on" : "link"} aria-expanded={showDetails} onClick={() => setShowDetails(!showDetails)}>
+            <DetailsIcon /> Details
+          </button>
         </header>
 
         <Growing className="writer-title" value={title} onChange={(value) => set("title", value.replace(/\n/g, " "))} placeholder="Untitled" label="Title" autoFocus={fresh} />
@@ -405,7 +413,7 @@ export function Writer({
           className="writer-standfirst"
           value={typeof sheet.standfirst === "string" ? sheet.standfirst : ""}
           onChange={(value) => set("standfirst", value)}
-          placeholder={`${info.standfirst}: a sentence or two under the title`}
+          placeholder="A sentence or two under the title"
           label={info.standfirst}
         />
 
@@ -422,17 +430,12 @@ export function Writer({
             {words.toLocaleString("en-GB")} {words === 1 ? "word" : "words"}
             {words > 0 && ` · ${computed}`}
           </span>
-          {hasReadingTime && words > 0 && sheet.readingTime !== computed && (
-            <button type="button" className="link" onClick={() => set("readingTime", computed)}>
-              Set the reading time to {computed}
-            </button>
-          )}
         </div>
 
         {reading ? (
           <Reading markdown={writing} />
         ) : (
-          <Growing className="writer-body" value={writing} onChange={(value) => set("draft", value)} placeholder="Write. Markdown is welcome: # for a heading, - for a list, > for a quote." label="The writing" />
+          <Growing className="writer-body" value={writing} onChange={(value) => set("draft", value)} placeholder="Start writing" label="The writing" />
         )}
 
         {tooLong && (
@@ -469,9 +472,7 @@ export function Writer({
                 )}
               </span>
             )
-          ) : (
-            <p className="hint">The writing is kept in this piece's Weave draft column. Putting it into the page's body isn't switched on for this page yet.</p>
-          )}
+          ) : null}
           {carried && !asking && (
             <p className="hint" role="status">
               {carried}
@@ -483,6 +484,7 @@ export function Writer({
         </footer>
       </div>
 
+      {showDetails && (
       <aside className="details" aria-label="Details">
         {info.fields.map((field) => (
           <Detail
@@ -495,12 +497,18 @@ export function Writer({
             onChange={(value) => set(field.key, value)}
           />
         ))}
+        {hasReadingTime && words > 0 && sheet.readingTime !== computed && (
+          <button type="button" className="link" onClick={() => set("readingTime", computed)}>
+            Set the reading time to {computed}
+          </button>
+        )}
         {hasSlug && title.trim() && sheet.slug !== slugOf(title) && (
           <button type="button" className="link" onClick={() => set("slug", slugOf(title))}>
             Make the slug from the title
           </button>
         )}
       </aside>
+      )}
     </div>
   )
 }

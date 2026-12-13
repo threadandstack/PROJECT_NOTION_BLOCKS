@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { KindIcon } from "./icons"
 import type { Kind, Library as Shelves, Piece } from "./pieces"
 import { countWords, dayText, KINDS, pieceName, whereText } from "./pieces"
@@ -9,11 +10,12 @@ import type { Row } from "./rows"
  * and a piece is one row of it, pressed anywhere to open.
  */
 
-const SHELVES: { key: keyof Shelves<unknown>; label: string; empty?: string }[] = [
-  { key: "writing", label: "Being written", empty: "Nothing in progress." },
-  { key: "ideas", label: "Ideas" },
-  { key: "out", label: "Out" },
-  { key: "archived", label: "Archived" },
+/** A shelf shows this many pieces until asked for the rest, so the screen is never a wall of titles. */
+const SHELVES: { key: keyof Shelves<unknown>; label: string; first: number; empty?: string }[] = [
+  { key: "writing", label: "Being written", first: 8, empty: "Nothing in progress." },
+  { key: "ideas", label: "Ideas", first: 5 },
+  { key: "out", label: "Published", first: 5 },
+  { key: "archived", label: "Archived", first: 0 },
 ]
 
 const withCommas = (value: number) => value.toLocaleString("en-GB")
@@ -33,6 +35,7 @@ export function Library({
   quiet: string | null
   onOpen: (piece: Piece<Row>) => void
 }) {
+  const [open, setOpen] = useState<Record<string, boolean>>({})
   return (
     <div className="view">
       <header className="view-head">
@@ -40,15 +43,17 @@ export function Library({
       </header>
 
       {SHELVES.map((shelf) => {
-        const pieces = shelves[shelf.key]
-        if (pieces.length === 0 && !shelf.empty) return null
+        const all = shelves[shelf.key]
+        if (all.length === 0 && !shelf.empty) return null
+        const folded = !open[shelf.key] && all.length > shelf.first
+        const pieces = folded ? all.slice(0, shelf.first) : all
         return (
           <section key={shelf.key} className="shelf" aria-label={shelf.label}>
             <h2 className="shelf-heading">
               {shelf.label}
-              {pieces.length > 0 && <span className="shelf-count">{pieces.length}</span>}
+              {all.length > 0 && <span className="shelf-count">{all.length}</span>}
             </h2>
-            {pieces.length === 0 ? (
+            {all.length === 0 ? (
               <p className="quiet">{quiet ?? shelf.empty}</p>
             ) : (
               <ul className="shelf-rows">
@@ -62,16 +67,18 @@ export function Library({
                         </span>
                         <span className="piece-name">
                           <span className="piece-title">{pieceName(piece)}</span>
-                          {piece.standfirst && <span className="piece-standfirst">{piece.standfirst}</span>}
+                          <span className="piece-facts">{[whereText(piece), words > 0 ? `${withCommas(words)} ${words === 1 ? "word" : "words"}` : "", dayText(piece.date, now)].filter(Boolean).join(" · ")}</span>
                         </span>
-                        <span className="piece-where">{whereText(piece)}</span>
-                        <span className="piece-words">{words > 0 ? `${withCommas(words)} ${words === 1 ? "word" : "words"}` : "–"}</span>
-                        <span className="piece-date">{dayText(piece.date, now) || "–"}</span>
                       </button>
                     </li>
                   )
                 })}
               </ul>
+            )}
+            {(folded || (open[shelf.key] && all.length > shelf.first)) && (
+              <button type="button" className="link shelf-more" aria-expanded={!folded} onClick={() => setOpen((current) => ({ ...current, [shelf.key]: folded }))}>
+                {folded ? (shelf.first === 0 ? `Show ${all.length}` : `Show all ${all.length}`) : "Show fewer"}
+              </button>
             )}
           </section>
         )

@@ -32,8 +32,21 @@ Ember is the only colour. It means "this needs you today" and nothing else.
 
 Type: Crimson Pro (`--font-serif`) for the piece itself (its title, its
 standfirst, its writing) and for titles in the library. Inter (`--font-sans`)
-for everything else. Small capitals with wide spacing (the `.label` class) for
-the names of shelves and details: BEING WRITTEN, STAGE, THEME.
+for everything else.
+
+No small capitals and no wide-spaced labels above things. The name of a shelf
+is a plain heading; the name of a detail is an icon and plain words (the
+`.label` class). Nothing on the page is smaller than 13px.
+
+## Less on the page
+
+- **While writing, only the writing.** A piece's details stay out of sight
+  until the Details button is pressed.
+- **A shelf shows a few pieces** and offers the rest. Archived pieces are
+  folded away entirely.
+- **A row is two lines:** the title, then one quiet line of facts (where it
+  stands, how long, when). Every row starts with its kind's icon.
+- **No explaining sentences** where a label or a placeholder will do.
 
 ## Glass
 
