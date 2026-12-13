@@ -385,15 +385,17 @@ worker.customBlock("daybreak", {
   output: "dist",
   version: 1,
   grants: [
-    // Read the tasks, and mark one as done. Never creates or archives.
+    // Read the tasks, and mark one as done. Never creates.
     { action: "page.read", resource: "data_source:tasks" },
     { action: "page.update", resource: "data_source:tasks" },
-    // The menus along the top only read, and only when one is opened.
+    // The menus along the top read only when one is opened.
     { action: "page.read", resource: "data_source:projects" },
     { action: "page.read", resource: "data_source:documents" },
     { action: "page.read", resource: "data_source:meetings" },
     { action: "page.read", resource: "data_source:sessions" },
     { action: "page.read", resource: "data_source:links" },
+    // Deleting a task or a menu's row from the page: Notion's archive, which the page can undo.
+    { action: "page.archive", resource: ["data_source:tasks", "data_source:projects", "data_source:documents", "data_source:meetings", "data_source:sessions", "data_source:links"] },
     // The day's calendar, read from the Daybreak calendar database.
     { action: "page.read", resource: "data_source:events" },
     // The photographs: the pool is read from Notion, and each image comes straight from Unsplash.
