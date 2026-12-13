@@ -110,12 +110,14 @@
 /*
  * This page is for reading and writing, so the photograph is held further
  * back than on Daybreak: darker all over, and evenly, since the words run
- * down the middle.
+ * down the middle. The two layers together are never lighter than 61%, which
+ * is what the off-white text needs to reach 4.5 to 1 on a pure white picture.
+ * Check that sum before lightening either.
  */
 .weave .backdrop-shade {
   background:
     linear-gradient(to bottom, rgba(10, 14, 20, 0.5), rgba(10, 14, 20, 0.3) 30%, rgba(10, 14, 20, 0.36) 70%, rgba(10, 14, 20, 0.6)),
-    rgba(10, 14, 20, 0.3);
+    rgba(10, 14, 20, 0.44);
 }
 
 /* ── Glass parts shared with Daybreak ─────────────────────────────────────── */
