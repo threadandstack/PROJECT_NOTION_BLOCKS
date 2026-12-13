@@ -58,6 +58,7 @@
   --time-move: 0.24s;
   --time-enter: 0.3s;
   --time-photo: 1.2s;
+  --time-turn: 0.9s;
   font-family: var(--font-sans);
   color: var(--ink);
 }
@@ -2764,7 +2765,8 @@
 }
 
 .shift.is-busy svg {
-  animation: shift-turn 0.9s linear infinite;
+  /* Waiting, not interface: a steady turn that lasts as long as the wait, named so it is not a stray number. */
+  animation: shift-turn var(--time-turn) linear infinite;
 }
 
 @keyframes shift-turn {
