@@ -1320,8 +1320,9 @@
     order: 3;
     flex-basis: 100%;
     flex-wrap: nowrap;
-    margin: 0 -20px;
-    padding: 0 20px;
+    /* Room above and below, so a button's focus ring is not cut off by the scrolling row. */
+    margin: -4px -20px;
+    padding: 4px 20px;
     overflow-x: auto;
     scrollbar-width: none;
   }
