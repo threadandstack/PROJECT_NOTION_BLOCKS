@@ -23,6 +23,9 @@ export type Row = {
   update(args: { properties: NotionPagePropertyWrites }): Promise<WriteResult>
   /** Open the task over the page, as Notion does from a database. */
   open(): Promise<WriteResult>
+  /** Take the row out of its database: Notion's archive, which `restore` undoes. */
+  remove(): Promise<WriteResult>
+  restore(): Promise<WriteResult>
 }
 
 function joinText(items: readonly Record<string, unknown>[] | null): string {
@@ -79,6 +82,8 @@ function toRow(page: NotionPage<Extract<PageTarget, { pageId: string }>>, proper
     propertiesByKey,
     update: (args) => withTimeout(page.updateByKey(args), "saving the task"),
     open: () => withTimeout(openPage(page, { mode: "center_peek" }), "opening the task"),
+    remove: () => withTimeout(page.archive(), "deleting"),
+    restore: () => withTimeout(page.unarchive(), "putting it back"),
   }
 }
 
