@@ -57,6 +57,8 @@
 .daybreak {
   position: relative;
   display: grid;
+  /* One column that may shrink: left to itself it grows to its widest line and pushes the page off a phone. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   height: clamp(640px, 100vh, 1400px);
   overflow: hidden;
@@ -1297,6 +1299,7 @@
 
 .dash-surface {
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(245, 237, 227, 0.25) transparent;
@@ -2505,6 +2508,12 @@
     display: none;
   }
 
+  /* A view keeps its name on one line; the row slides. */
+  .menu-button {
+    flex: none;
+    white-space: nowrap;
+  }
+
   .menu {
     flex: none;
     position: static;
@@ -2527,6 +2536,7 @@
 
   /* One column that scrolls as a whole: write first, then look. */
   .surface {
+    overflow-x: hidden;
     overflow-y: auto;
   }
 
@@ -3219,5 +3229,33 @@ button.mark:hover {
   .story-moves,
   .story-move {
     transition: none;
+  }
+}
+
+/*
+ * A finger needs more room than a pointer: what is pressed is at least 44px
+ * tall on a touch screen, and a field is 16px so the phone does not zoom in on it.
+ */
+@media (pointer: coarse) {
+  .menu-button,
+  .home-more,
+  .view-action,
+  .scratch-start,
+  .story-move,
+  .composer-tab {
+    min-height: 44px;
+  }
+
+  .daybreak.content input:not([type="checkbox"]):not([type="radio"]),
+  .daybreak.content textarea,
+  .daybreak.content select {
+    font-size: 16px;
+  }
+}
+
+/* On a phone the idea needs the width: the row itself opens it, so the separate start button goes. */
+@media (max-width: 600px) {
+  .scratch-row .scratch-start {
+    display: none;
   }
 }
