@@ -1,4 +1,5 @@
 import { getViewer } from "@notionhq/custom-blocks/users"
+import type { CSSProperties } from "react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { CalEvent } from "./calendar"
 import { eventNote, eventTime, isNow, planAgenda, toEvents } from "./calendar"
@@ -35,7 +36,7 @@ import { fieldWrite, taskFields, type Choice, type Field, type FieldValue } from
 import type { OpenRow } from "./TopMenus"
 import { Menus } from "./TopMenus"
 import type { Photo } from "./photos"
-import { photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
+import { paleOf, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
 import { settle, stamp, suits } from "./pool"
 import type { Row, WriteResult } from "./rows"
 import { openLink, useRows, useSchemasByKey } from "./rows"
@@ -171,7 +172,7 @@ function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boole
   }, [photo])
 
   return (
-    <div className="backdrop" style={{ backgroundColor: photo.tone }} aria-hidden="true">
+    <div className="backdrop" style={{ backgroundColor: photo.tone, "--pale": photo.pale ?? paleOf(photo.tone) } as CSSProperties} aria-hidden="true">
       {layers.map((layer) => (
         <div key={layer.id} className="backdrop-photo" style={{ backgroundImage: `url(${layer.url})` }} />
       ))}

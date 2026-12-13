@@ -21,6 +21,8 @@ export type Photo = {
   load: () => Promise<{ default: string }>
   /** Set on photographs from the Unsplash pool: the photographer's profile, linked from the credit. */
   profile?: string
+  /** Set on pool photographs: how pale it is, 0 to 1. Bundled ones are judged from `tone`. */
+  pale?: number
 }
 
 const photo = (id: number, author: string, place: string, tone: string, ink: string, load: Photo["load"]): Photo => ({
@@ -109,6 +111,22 @@ export function inkFor(colour: string): string {
   return `hsl(${Math.round(base.h * 360)} ${Math.round(saturation * 100)}% 88%)`
 }
 
+/**
+ * How pale a photograph is, from its dominant colour: 0 for a dark one, 1 for a
+ * pale one. The page darkens a pale photograph more behind its words, and
+ * leaves a dark one alone. An unknown colour counts as middling.
+ */
+export function paleOf(colour: string): number {
+  const match = /^#?([0-9a-f]{6})$/i.exec(colour.trim())
+  if (!match) return 0.4
+  const [r, g, b] = [0, 2, 4].map((at) => {
+    const channel = parseInt(match[1].slice(at, at + 2), 16) / 255
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  })
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  return Math.min(1, Math.max(0, (luminance - 0.08) / 0.22))
+}
+
 /** A darkened version of the dominant colour, shown while the photograph loads. */
 export function toneFor(colour: string): string {
   const base = hsl(colour)
@@ -137,6 +155,7 @@ export function poolPhoto(id: string, values: PoolValues): Photo | undefined {
     place: typeof values.title === "string" && values.title ? values.title : "Untitled photograph",
     tone: toneFor(colour),
     ink: inkFor(colour),
+    pale: paleOf(colour),
     load: () => Promise.resolve({ default: url }),
     profile: typeof values.profile === "string" ? values.profile : "",
   }
