@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { NetworkIcons, PlusIcon } from "./icons"
+import { NetworkIcons, PlusIcon, SectionIcon } from "./icons"
 import type { Post } from "./posts"
 import { postName, STATUS_PUBLISHED, whenText } from "./posts"
 import type { Row } from "./rows"
@@ -155,7 +155,10 @@ export function StoryBuilder({
         <div className="story-columns" style={{ gridTemplateColumns: `repeat(${Math.max(1, showing.length)}, minmax(0, 1.2fr)) minmax(0, 1fr)` }}>
           {showing.length === 0 && (
             <section className="story-column" aria-label="No campaign showing">
-              <h2 className="board-heading">Campaigns</h2>
+              <h2 className="board-heading">
+                <SectionIcon name="campaign" />
+                Campaigns
+              </h2>
               <p className="board-empty">{stories.length ? "Press a campaign above to see its story." : "No campaigns yet. Name one above, then bring posts across."}</p>
             </section>
           )}
@@ -181,6 +184,7 @@ export function StoryBuilder({
               }}
             >
               <h2 className="board-heading">
+                <SectionIcon name="campaign" />
                 {story.name}
                 {story.posts.length > 0 && <span className="board-count">{story.posts.length}</span>}
               </h2>
@@ -257,6 +261,7 @@ export function StoryBuilder({
             }}
           >
             <h2 className="board-heading">
+              <SectionIcon name="draft" />
               Not in a campaign
               {loose.length > 0 && <span className="board-count">{loose.length}</span>}
             </h2>

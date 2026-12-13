@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { withCommas } from "./analytics"
 import { RESULT_DAYS } from "./config"
 import { byWeek, compare, comparedLine, homeLine, latest } from "./glance"
-import { NetworkIcons, PlusIcon } from "./icons"
+import type { SectionName } from "./icons"
+import { GoIcon, NetworkIcons, PlusIcon, SectionIcon } from "./icons"
 import type { Board, Post, Result } from "./posts"
 import { NETWORKS, networkOf, postName, whenText } from "./posts"
 import { shortDay } from "./snapshots"
@@ -103,15 +104,16 @@ function Weeks({ results, now }: { results: readonly Result[]; now: Date }) {
 }
 
 /** A heading that leads somewhere: the section's name, and the full view a press away. */
-function Lead({ label, count, more, onMore }: { label: string; count?: number; more: string; onMore: () => void }) {
+function Lead({ icon, label, count, more, onMore }: { icon: SectionName; label: string; count?: number; more: string; onMore: () => void }) {
   return (
     <h2 className="board-heading home-heading">
-      <span>
+      <span className="home-heading-name">
+        <SectionIcon name={icon} />
         {label}
-        {count !== undefined && count > 0 && <span className="board-count"> {count}</span>}
+        {count !== undefined && count > 0 && <span className="board-count">{count}</span>}
       </span>
-      <button type="button" className="home-more" onClick={onMore}>
-        {more}
+      <button type="button" className="home-more" onClick={onMore} aria-label={`Open ${more}`} title={more}>
+        <GoIcon />
       </button>
     </h2>
   )
@@ -159,7 +161,6 @@ export function Home({
   const day = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`
   const compared = useMemo(() => compare(results, now, RESULT_DAYS), [results, day])
   const recent = useMemo(() => latest(results), [results])
-  const date = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })
 
   const [name, setName] = useState("")
   const [adding, setAdding] = useState(false)
@@ -183,7 +184,6 @@ export function Home({
   return (
     <div className="view home">
       <header className="home-head">
-        <p className="label home-date">{date}</p>
         <h1 className="view-title">{quiet ?? homeLine(board)}</h1>
       </header>
 
@@ -192,13 +192,13 @@ export function Home({
         <div className="home-column">
           {board.failed.length > 0 && (
             <section aria-label="Needs a look">
-              <Lead label="Needs a look" count={board.failed.length} more="Content board" onMore={() => onGo("board")} />
+              <Lead icon="look" label="Needs a look" count={board.failed.length} more="the content board" onMore={() => onGo("board")} />
               <Cards posts={board.failed} note={(post) => post.note || "Didn't send"} onOpen={onOpen} />
             </section>
           )}
 
           <section aria-label="Going out">
-            <Lead label="Going out" count={board.queued.length} more="Content board" onMore={() => onGo("board")} />
+            <Lead icon="out" label="Going out" count={board.queued.length} more="the content board" onMore={() => onGo("board")} />
             {going.length === 0 ? (
               <p className="board-empty">Nothing queued.</p>
             ) : (
@@ -207,12 +207,12 @@ export function Home({
           </section>
 
           <section aria-label="In draft">
-            <Lead label="In draft" count={board.drafts.length} more="Content board" onMore={() => onGo("board")} />
+            <Lead icon="draft" label="In draft" count={board.drafts.length} more="the content board" onMore={() => onGo("board")} />
             {drafts.length === 0 ? <p className="board-empty">Nothing in draft.</p> : <Cards posts={drafts} note={(post) => channelNote(post) || "No channel yet"} onOpen={onOpen} />}
           </section>
 
           <section aria-label="Ideas">
-            <Lead label="Ideas" count={waiting} more="Scratchpad" onMore={() => onGo("scratch")} />
+            <Lead icon="ideas" label="Ideas" count={waiting} more="the scratchpad" onMore={() => onGo("scratch")} />
             {/* Not a form element: Notion's sandbox blocks form submission, so Enter is caught on the field itself. */}
             <div className="scratch-add home-add">
               <PlusIcon />
@@ -244,7 +244,7 @@ export function Home({
         {/* How it is going. */}
         <div className="home-column">
           <section aria-label={`The last ${RESULT_DAYS} days`}>
-            <Lead label={`Last ${RESULT_DAYS} days`} more="Analytics" onMore={() => onGo("analytics")} />
+            <Lead icon="trend" label={`Last ${RESULT_DAYS} days`} more="analytics" onMore={() => onGo("analytics")} />
             {!hasResults ? (
               <p className="board-empty">No results yet. They appear here once published posts have figures.</p>
             ) : (
@@ -258,7 +258,7 @@ export function Home({
 
           {recent.length > 0 && (
             <section aria-label="Just published">
-              <Lead label="Just published" more="Analytics" onMore={() => onGo("analytics")} />
+              <Lead icon="done" label="Just published" more="analytics" onMore={() => onGo("analytics")} />
               <ul className="board-cards">
                 {recent.map((result) => (
                   <li key={result.id}>

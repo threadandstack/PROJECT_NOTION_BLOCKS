@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { resultsFor, withCommas } from "./analytics"
-import type { MetricName } from "./icons"
-import { CircleIcon, MetricIcon, NetworkIcons, PlusIcon } from "./icons"
+import type { MetricName, SectionName } from "./icons"
+import { CircleIcon, MetricIcon, NetworkIcons, PlusIcon, SectionIcon } from "./icons"
 import type { Board as BoardPlan, Post, Result } from "./posts"
 import { circleFor, NETWORKS, networkOf, nextStep, postName, ringOf, STATUS_IDEA, whenText } from "./posts"
 import type { Row } from "./rows"
@@ -25,24 +25,26 @@ function snippet(post: Post): string {
 
 // ── The board ────────────────────────────────────────────────────────────────
 
-type Column = { key: string; label: string; posts: readonly Post<Row>[]; empty: string; note: (post: Post<Row>) => string; marks?: boolean }
+type Column = { key: string; icon: SectionName; label: string; posts: readonly Post<Row>[]; empty: string; note: (post: Post<Row>) => string; marks?: boolean }
 
 export function Board({ board, now, quiet, onOpen }: { board: BoardPlan<Post<Row>>; now: Date; quiet: string | null; onOpen: (post: Post<Row>) => void }) {
   const columns: Column[] = [
-    { key: "drafts", label: "Drafting", posts: board.drafts, empty: "Nothing in draft.", note: (post) => channelNote(post) || "No channel yet" },
-    { key: "held", label: "On hold", posts: board.held, empty: "Nothing on hold.", note: (post) => channelNote(post) || "No channel yet" },
+    { key: "drafts", icon: "draft", label: "Drafting", posts: board.drafts, empty: "Nothing in draft.", note: (post) => channelNote(post) || "No channel yet" },
+    { key: "held", icon: "hold", label: "On hold", posts: board.held, empty: "Nothing on hold.", note: (post) => channelNote(post) || "No channel yet" },
     {
       key: "queued",
+      icon: "out",
       label: "Going out",
       posts: board.queued,
       empty: "Nothing queued.",
       note: (post) => [whenText(post.publishAt, now) || post.status, channelNote(post)].filter(Boolean).join(" · "),
     },
     ...(board.failed.length
-      ? [{ key: "failed", label: "Needs a look", posts: board.failed, empty: "", note: (post: Post<Row>) => post.note || "Didn't send" }]
+      ? [{ key: "failed", icon: "look" as const, label: "Needs a look", posts: board.failed, empty: "", note: (post: Post<Row>) => post.note || "Didn't send" }]
       : []),
     {
       key: "published",
+      icon: "done",
       label: "Just published",
       posts: board.published.slice(0, 5),
       empty: "Nothing published yet.",
@@ -59,6 +61,7 @@ export function Board({ board, now, quiet, onOpen }: { board: BoardPlan<Post<Row
         {columns.map((column) => (
           <section key={column.key} className="board-column" aria-label={column.label}>
             <h2 className="board-heading">
+              <SectionIcon name={column.icon} />
               {column.label}
               {column.posts.length > 0 && <span className="board-count">{column.posts.length}</span>}
             </h2>

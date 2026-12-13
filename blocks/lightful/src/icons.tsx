@@ -58,6 +58,48 @@ const METRICS = {
 
 export type MetricName = keyof typeof METRICS
 
+/**
+ * One solid icon for each kind of section a view is divided into, so a
+ * heading can be found by its shape before it is read. Same grid and weight
+ * as the metrics, and three of them are the metrics' own shapes.
+ */
+const SECTIONS = {
+  // A warning triangle.
+  look: "M8.7 3.25c.58-1 2.02-1 2.6 0l6.5 11.25c.58 1-.14 2.25-1.3 2.25h-13c-1.16 0-1.88-1.25-1.3-2.25L8.7 3.25ZM10 7a.75.75 0 0 0-.75.75v3.5a.75.75 0 0 0 1.5 0v-3.5A.75.75 0 0 0 10 7Zm0 6.25a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Z",
+  // A light bulb.
+  ideas: "M10 2.5a5.5 5.5 0 0 0-3.3 9.9c.34.26.55.63.55 1.03v.32c0 .41.34.75.75.75h4c.41 0 .75-.34.75-.75v-.32c0-.4.21-.77.55-1.03A5.5 5.5 0 0 0 10 2.5ZM8.25 16a.75.75 0 0 0 0 1.5h3.5a.75.75 0 0 0 0-1.5h-3.5Z",
+  // A ticked disc.
+  done: "M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15Zm3.93 5.63-4.5 4.6a.75.75 0 0 1-1.07 0l-2.27-2.3a.75.75 0 1 1 1.07-1.05l1.73 1.76 3.97-4.06a.75.75 0 1 1 1.07 1.05Z",
+  // A flag.
+  campaign: "M4.75 2.5a.75.75 0 0 0-.75.75v13.5a.75.75 0 0 0 1.5 0V12h9.3c.62 0 .98-.7.62-1.2L13.5 8l1.92-2.8c.36-.5 0-1.2-.62-1.2H5.5v-.75a.75.75 0 0 0-.75-.75Z",
+  // A play button.
+  making: "M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM8.7 6.9a.6.6 0 0 0-.9.52v5.16c0 .46.5.75.9.52l4.4-2.58a.6.6 0 0 0 0-1.04L8.7 6.9Z",
+  // A pause button.
+  hold: "M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM7.75 7a.75.75 0 0 0-.75.75v4.5a.75.75 0 0 0 1.5 0v-4.5A.75.75 0 0 0 7.75 7Zm4.5 0a.75.75 0 0 0-.75.75v4.5a.75.75 0 0 0 1.5 0v-4.5a.75.75 0 0 0-.75-.75Z",
+  out: METRICS.shares,
+  draft: METRICS.posts,
+  trend: METRICS.engagement,
+} as const
+
+export type SectionName = keyof typeof SECTIONS
+
+export function SectionIcon({ name, size = 15 }: { name: SectionName; size?: number }) {
+  return (
+    <svg className="section-icon" viewBox="0 0 20 20" width={size} height={size} aria-hidden="true">
+      <path d={SECTIONS[name]} fill="currentColor" fillRule="evenodd" clipRule="evenodd" />
+    </svg>
+  )
+}
+
+/** A small arrow that leads on to a fuller view. */
+export function GoIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" {...stroke} strokeWidth={1.75}>
+      <path d="M3 8h10M9 4l4 4-4 4" />
+    </svg>
+  )
+}
+
 export function MetricIcon({ name, size = 16 }: { name: MetricName; size?: number }) {
   return (
     <svg viewBox="0 0 20 20" width={size} height={size} aria-hidden="true" fill="currentColor" fillRule="evenodd" clipRule="evenodd">

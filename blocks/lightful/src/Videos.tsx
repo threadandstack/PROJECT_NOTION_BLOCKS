@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { CircleIcon, OutIcon, PlusIcon } from "./icons"
+import { CircleIcon, OutIcon, PlusIcon, SectionIcon } from "./icons"
 import { shortDay } from "./snapshots"
 import type { Row } from "./rows"
 import type { Video } from "./videoPlan"
@@ -114,6 +114,7 @@ export function Videos({
         <>
           <section className="video-group" aria-label="In the making">
             <h2 className="board-heading">
+              <SectionIcon name="making" />
               In the making
               {plan.making.length > 0 && <span className="board-count">{plan.making.length}</span>}
             </h2>
@@ -131,6 +132,7 @@ export function Videos({
 
           <section className="video-group" aria-label="Ideas">
             <h2 className="board-heading">
+              <SectionIcon name="ideas" />
               Ideas
               {plan.ideas.length > 0 && <span className="board-count">{plan.ideas.length}</span>}
             </h2>
@@ -140,6 +142,7 @@ export function Videos({
           {plan.done.length > 0 && (
             <section className="video-group" aria-label="Done">
               <h2 className="board-heading">
+                <SectionIcon name="done" />
                 Done
                 <span className="board-count">{plan.done.length}</span>
               </h2>
