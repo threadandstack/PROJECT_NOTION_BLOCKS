@@ -28,8 +28,23 @@ it reads on any picture.
 
 Ember is the only colour. It means "this needs you today" and nothing else.
 
+**The words must pass on white.** Every view of this page is written on, so
+the shade over the photograph is never lighter than 70% anywhere
+(`.content .backdrop-shade`). Measured against a pure white photograph at
+that floor: `--ink` 6.3 to 1, `--ink-soft` 5.5, `--ink-faint` 4.7. The
+standard asks 4.5 for text. Two things follow:
+
+- Do not lighten the shade to show more of a photograph, and do not set text
+  fainter than `--ink-faint`. Change either and work the ratio out again.
+- Do not rely on the photograph being judged dark or pale. A dark photograph
+  with snow or a bright sky is dark as a whole and white where the words are.
+
+Ember on that floor is 3.6 to 1: enough for an icon, an edge or a large
+figure, not for small text. A small note in ember needs a darker ground (a
+pane) under it.
+
 Type: Crimson Pro (`--font-serif`) for the clock, the greeting and a window's
-title. Inter (`--font-sans`) for everything else. A section's name is an icon and
+title, and for one sentence a view at most: Home's is the line at its head. Inter (`--font-sans`) for everything else. A section's name is an icon and
 plain words in sentence case (`.board-heading` with a `SectionIcon`): Going
 out, In draft, Ideas. No small capitals and no wide-spaced labels anywhere:
 they are harder to read and add a second voice to the page.
@@ -107,6 +122,9 @@ value you can't is plain text.
   date picker.
 - **Empty.** A pill with nothing chosen has a dashed edge and faint text
   (`.is-empty`): "Add a date", "None".
+- **Adding is not choosing.** A control that adds a field (First comment,
+  Picture, Time in the composer) is plain words with a plus, never a pill, so
+  it cannot be read as a channel that is switched off.
 - **Hover and press** lighten the glass: `--glass-chip-hover`,
   `--glass-chip-press`.
 - No dropdown menus, no form fields with borders, no checkboxes.
@@ -122,6 +140,7 @@ time or curve in a rule, and never `transition: all`: name the properties.
 | `--time-move` | 0.24s | Something changing place or size |
 | `--time-enter` | 0.3s | A view, a list or a chart arriving. Nothing in the interface is longer |
 | `--time-photo` | 1.2s | The photograph only: it is scenery, not interface |
+| `--time-turn` | 0.9s | One turn of the waiting arrows, for as long as the wait lasts |
 | `--ease-out` | fast, then settling | Everything |
 
 - **A list arrives as one thing.** Rows may trail each other by a few
@@ -146,7 +165,12 @@ time or curve in a rule, and never `transition: all`: name the properties.
 - Menus stay on one line and slide sideways; the row fades at its right edge
   so it reads as going on. From 901 to 1080px the views take a line of their
   own, so they never wrap to a second.
-- Anything pressable is at least 44px tall.
+- Anything pressable is at least 44px tall on a touch screen, and at least
+  24px with a pointer. That includes the buttons that move a post in Story
+  builder, which are the way to reorder without dragging.
+- Story builder's campaigns sit side by side and slide, one to a screen with
+  the edge of the next showing. Things compared side by side on a desk are
+  not stacked on a phone.
 - The photo credit shrinks to the photographer's name beside the
   next-photograph arrows.
 
