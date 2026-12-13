@@ -24,16 +24,16 @@ function snippet(post: Post): string {
 
 type Column = { key: string; icon: SectionName; label: string; posts: readonly Post<Row>[]; empty: string; note: (post: Post<Row>) => string }
 
-export function Board({ board, now, quiet, onOpen }: { board: BoardPlan<Post<Row>>; now: Date; quiet: string | null; onOpen: (post: Post<Row>) => void }) {
+export function Board({ board, now, quiet, onOpen, onNew }: { board: BoardPlan<Post<Row>>; now: Date; quiet: string | null; onOpen: (post: Post<Row>) => void; onNew: () => void }) {
   const columns: Column[] = [
-    { key: "drafts", icon: "draft", label: "Drafting", posts: board.drafts, empty: "Nothing in draft.", note: (post) => (post.channels.length > 0 ? "" : "No channel yet") },
-    { key: "held", icon: "hold", label: "On hold", posts: board.held, empty: "Nothing on hold.", note: (post) => (post.channels.length > 0 ? "" : "No channel yet") },
+    { key: "drafts", icon: "draft", label: "Drafting", posts: board.drafts, empty: "Posts you are writing show here.", note: (post) => (post.channels.length > 0 ? "" : "No channel yet") },
+    { key: "held", icon: "hold", label: "On hold", posts: board.held, empty: "Posts you pause show here.", note: (post) => (post.channels.length > 0 ? "" : "No channel yet") },
     {
       key: "queued",
       icon: "out",
       label: "Going out",
       posts: board.queued,
-      empty: "Nothing queued.",
+      empty: "Posts you schedule show here.",
       note: (post) => whenText(post.publishAt, now) || post.status,
     },
     ...(board.failed.length
@@ -44,7 +44,7 @@ export function Board({ board, now, quiet, onOpen }: { board: BoardPlan<Post<Row
       icon: "done",
       label: "Just published",
       posts: board.published.slice(0, 5),
-      empty: "Nothing published yet.",
+      empty: "Posts that have gone out show here.",
       note: (post) => whenText(post.sentAt, now),
     },
   ]
@@ -62,7 +62,14 @@ export function Board({ board, now, quiet, onOpen }: { board: BoardPlan<Post<Row
               {column.posts.length > 0 && <span className="board-count">{column.posts.length}</span>}
             </h2>
             {column.posts.length === 0 ? (
-              <p className="board-empty">{quiet === null ? column.empty : place === 0 ? quiet : SILENT}</p>
+              <p className="board-empty">
+                {quiet === null ? column.empty : place === 0 ? quiet : SILENT}
+                {quiet === null && column.key === "drafts" && (
+                  <button type="button" className="empty-step" onClick={onNew}>
+                    <PlusIcon /> Start one
+                  </button>
+                )}
+              </p>
             ) : (
               <ul className="board-cards">
                 {column.posts.map((post) => (
@@ -151,7 +158,7 @@ export function ScratchPad({
       </div>
 
       {ideas.length === 0 ? (
-        <p className="board-empty">{quiet ?? "Nothing waiting."}</p>
+        <p className="board-empty">{quiet ?? "Ideas you add wait here."}</p>
       ) : (
         <ul className="scratch-list">
           {shown.map((idea) => (
@@ -241,7 +248,7 @@ export function PublishedList({
         <h2 className="view-title">Published from here</h2>
       </header>
       {rows.length === 0 ? (
-        <p className="board-empty">{quiet ?? "Nothing published yet."}</p>
+        <p className="board-empty">{quiet ?? "Posts that have gone out are listed here with their figures."}</p>
       ) : (
         <div className="top-scroll">
           <table className="posts-table list-table">

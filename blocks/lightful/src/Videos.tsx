@@ -136,7 +136,7 @@ export function Videos({
               Ideas
               {plan.ideas.length > 0 && <span className="board-count">{plan.ideas.length}</span>}
             </h2>
-            {plan.ideas.length === 0 ? <p className="board-empty">No ideas waiting.</p> : <VideoRows videos={plan.ideas} steps={steps} onStep={onStep} onOpen={onOpen} />}
+            {plan.ideas.length === 0 ? <p className="board-empty">Video ideas you add wait here.</p> : <VideoRows videos={plan.ideas} steps={steps} onStep={onStep} onOpen={onOpen} />}
           </section>
 
           {plan.done.length > 0 && (

@@ -144,6 +144,7 @@ export function Home({
   onOpen,
   onPick,
   onGo,
+  onNew,
   onAdd,
 }: {
   board: Board<Post<Row>>
@@ -158,6 +159,8 @@ export function Home({
   /** A published post chosen from the short list. */
   onPick: (result: Result) => void
   onGo: (view: "board" | "scratch" | "analytics") => void
+  /** Start writing a new post. */
+  onNew: () => void
   /** Make an idea from a name. Resolves true once Notion has taken it. */
   onAdd: (name: string) => Promise<boolean>
 }) {
@@ -203,7 +206,7 @@ export function Home({
           <section aria-label="Going out">
             <Lead icon="out" label="Going out" count={board.queued.length} more="the content board" onMore={() => onGo("board")} />
             {going.length === 0 ? (
-              <p className="board-empty">{quiet === null ? "Nothing queued." : SILENT}</p>
+              <p className="board-empty">{quiet === null ? "Posts you schedule show here." : SILENT}</p>
             ) : (
               <Cards posts={going} note={(post) => whenText(post.publishAt, now) || post.status} onOpen={onOpen} />
             )}
@@ -211,7 +214,18 @@ export function Home({
 
           <section aria-label="In draft">
             <Lead icon="draft" label="In draft" count={board.drafts.length} more="the content board" onMore={() => onGo("board")} />
-            {drafts.length === 0 ? <p className="board-empty">{quiet === null ? "Nothing in draft." : SILENT}</p> : <Cards posts={drafts} note={(post) => (post.channels.length > 0 ? "" : "No channel yet")} onOpen={onOpen} />}
+            {drafts.length === 0 ? (
+              quiet === null ? (
+                <p className="board-empty">
+                  Posts you are writing show here.
+                  <button type="button" className="empty-step" onClick={onNew}>
+                    <PlusIcon /> Start one
+                  </button>
+                </p>
+              ) : (
+                <p className="board-empty">{SILENT}</p>
+              )
+            ) : <Cards posts={drafts} note={(post) => (post.channels.length > 0 ? "" : "No channel yet")} onOpen={onOpen} />}
           </section>
 
           <section aria-label="Ideas">
@@ -249,7 +263,7 @@ export function Home({
           <section aria-label={`The last ${RESULT_DAYS} days`}>
             <Lead icon="trend" label={`Last ${RESULT_DAYS} days`} more="analytics" onMore={() => onGo("analytics")} />
             {!hasResults ? (
-              <p className="board-empty">{figuresQuiet ?? "No results yet."}</p>
+              <p className="board-empty">{figuresQuiet ?? "Figures show here once a post has gone out."}</p>
             ) : (
               <>
                 {/* The figures themselves are at the top of the page; here is how they moved. */}

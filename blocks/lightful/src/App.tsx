@@ -476,12 +476,13 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
               onOpen={(post) => show(post.id)}
               onPick={pick}
               onGo={go}
+              onNew={() => show("new")}
               onAdd={addIdea}
             />
           )}
           {view === "story" && <StoryBuilder posts={posts} now={now} quiet={quiet} onOpen={(post) => show(post.id)} onSave={saveStory} />}
           {view === "videos" && <Videos videos={shownVideos} steps={videoSteps} quiet={videosQuiet} onAdd={addVideo} onStep={(video) => void stepVideo(video)} onOpen={(video) => void openVideo(video)} />}
-          {view === "board" && <Board board={board} now={now} quiet={quiet} onOpen={(post) => show(post.id)} />}
+          {view === "board" && <Board board={board} now={now} quiet={quiet} onOpen={(post) => show(post.id)} onNew={() => show("new")} />}
           {view === "scratch" && (
             <ScratchPad ideas={scratch} quiet={quiet} onAdd={addIdea} onOpen={(post) => show(post.id)} onDraft={(post) => void startDrafting(post)} onStep={(post) => void step(post)} />
           )}

@@ -266,7 +266,7 @@ export function StoryBuilder({
               {loose.length > 0 && <span className="board-count">{loose.length}</span>}
             </h2>
             {loose.length === 0 ? (
-              <p className="board-empty">Every post that hasn't gone out is in a campaign.</p>
+              <p className="board-empty">{posts.length === 0 ? "Posts that haven't gone out show here, ready to bring into a campaign." : "Every post that hasn't gone out is in a campaign."}</p>
             ) : (
               <ul className="story-cards">
                 {loose.map((post) => (

@@ -2035,6 +2035,39 @@
   color: var(--ink-faint);
 }
 
+/* The one next step an empty list offers, set in its sentence: words, not another box. */
+.empty-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  margin-left: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: rgba(245, 237, 227, 0.45);
+  text-underline-offset: 3px;
+  text-shadow: inherit;
+  cursor: pointer;
+  transition: text-decoration-color var(--time-quick) var(--ease-out);
+}
+
+.empty-step:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (hover: hover) {
+  .empty-step:hover {
+    text-decoration-color: var(--ink);
+  }
+}
+
 .board-cards {
   margin: 0;
   padding: 0;
