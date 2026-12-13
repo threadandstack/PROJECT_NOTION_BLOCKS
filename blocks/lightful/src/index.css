@@ -37,6 +37,8 @@
   --veil: rgba(10, 14, 20, 0.2);
   --radius-pane: 22px;
   --radius-sheet: 16px;
+  /* A row or card that lights up under the pointer. Inside a sheet with 6px of padding it is concentric: 16 - 6. */
+  --radius-row: 10px;
   --radius-chip: 999px;
   --lift-pane: 0 24px 70px rgba(0, 0, 0, 0.38);
   --lift-sheet: 0 12px 40px rgba(0, 0, 0, 0.32);
@@ -420,7 +422,7 @@
   width: 100%;
   padding: 8px 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-row);
   background: none;
   font: inherit;
   font-size: 14px;
@@ -1599,7 +1601,7 @@
   max-width: 260px;
   padding: 9px 12px;
   border: 1px solid var(--glass-line);
-  border-radius: 10px;
+  border-radius: var(--radius-row);
   background: #0f141c;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   transform: translateX(-50%);
@@ -1989,7 +1991,7 @@
   margin: 0 -10px;
   padding: 13px 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-row);
   background: none;
   font: inherit;
   color: var(--ink);
@@ -2661,7 +2663,7 @@
   width: calc(100% + 20px);
   margin: 0 -10px;
   padding: 0 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-row);
   cursor: pointer;
   transition: background var(--time-quick) var(--ease-out);
 }
@@ -3174,7 +3176,7 @@ button.mark {
   width: calc(100% + 20px);
   margin: 0 -10px;
   padding: 12px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-row);
   cursor: grab;
   transition: background var(--time-quick) var(--ease-out), opacity var(--time-quick) var(--ease-out);
 }
@@ -3617,5 +3619,84 @@ h2.chart-title svg {
   .daybreak.content .chip:active,
   .daybreak.content .reader-action:active {
     transform: none;
+  }
+}
+
+/*
+ * Left from wave two.
+ *
+ * The seven views: between a phone and a laptop there is not room for the
+ * logo, the views and the figures on one line, so the last view or two used
+ * to drop to a second line. In that band the views take a line of their own,
+ * as they do on a phone, and stay on it.
+ */
+@media (min-width: 901px) and (max-width: 1080px) {
+  .daybreak.content .top {
+    flex-wrap: wrap;
+    row-gap: 14px;
+  }
+
+  .daybreak.content .menus {
+    order: 3;
+    flex-basis: 100%;
+    flex-wrap: nowrap;
+  }
+
+  .daybreak.content .menu-button {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+/* On a phone the row of views slides; its right edge fades so it reads as going on. */
+@media (max-width: 900px) {
+  .daybreak.content .menus {
+    padding-right: 44px;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
+  }
+}
+
+/*
+ * Corners. A shape inside another never has the rounder corner, and where
+ * the two edges meet they share one radius. A campaign's column lights up
+ * as a drop target: it now reaches as far as its cards do and has their corner.
+ */
+.story-column {
+  margin-inline: -10px;
+  padding-inline: 10px;
+  border-radius: var(--radius-row);
+}
+
+/*
+ * A published post on a phone: the way back sits on a line of its own above
+ * the title, so the title has the full width; and "Published" is not said
+ * twice, since the line beneath says when it went out.
+ */
+@media (max-width: 600px) {
+  .published-head .composer-heading {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .published-head .published-back {
+    order: -2;
+  }
+
+  /* Ends the first line after the way back, so the mark and the title start the next together. */
+  .published-head .composer-heading::before {
+    content: "";
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .published-head .published-title {
+    flex: 1 1 calc(100% - 40px);
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .published-head .composer-state {
+    display: none;
   }
 }
