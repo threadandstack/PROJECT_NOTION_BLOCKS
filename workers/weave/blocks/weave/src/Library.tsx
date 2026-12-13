@@ -3,6 +3,7 @@ import { KindIcon } from "./icons"
 import type { Kind, Library as Shelves, Piece } from "./pieces"
 import { countWords, dayText, KINDS, pieceName, whereText } from "./pieces"
 import type { Row } from "./rows"
+import { pickable } from "./Picker"
 
 /**
  * The opening screen: everything being written, across the three databases.
@@ -11,6 +12,9 @@ import type { Row } from "./rows"
  */
 
 /** A shelf shows this many pieces until asked for the rest, so the screen is never a wall of titles. */
+/** The shelves whose pieces can be chosen and deleted from the page. */
+const REMOVABLE: readonly string[] = ["writing", "ideas"]
+
 const SHELVES: { key: keyof Shelves<unknown>; label: string; first: number; empty?: string }[] = [
   { key: "writing", label: "Being written", first: 8, empty: "Nothing in progress. New piece, above, starts one." },
   { key: "ideas", label: "Ideas", first: 5 },
@@ -60,7 +64,8 @@ export function Library({
                 {pieces.map((piece) => {
                   const words = countWords(piece.draft)
                   return (
-                    <li key={`${piece.kind}:${piece.id}`}>
+                    // A piece that is out in the world is not deleted from here: that is done in Notion, on purpose.
+                    <li key={`${piece.kind}:${piece.id}`} {...(REMOVABLE.includes(shelf.key) ? pickable(piece.row, "piece") : {})}>
                       <button type="button" className="piece" onClick={() => onOpen(piece)}>
                         <span className="piece-kind" title={KINDS[piece.kind].label}>
                           <KindIcon kind={piece.kind} />

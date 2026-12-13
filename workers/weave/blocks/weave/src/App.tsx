@@ -6,6 +6,7 @@ import { Library } from "./Library"
 import { Logo } from "./Logo"
 import { paleOfReading } from "./pale"
 import type { Photo } from "./photos"
+import { Picker } from "./Picker"
 import { BAND_NAMES, bandAt, dayOfYear, minutesOf, paleOf, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
 import { type Reading, readPicture } from "./shade"
 import type { Kind, Piece } from "./pieces"
@@ -292,6 +293,8 @@ export function App() {
           )}
         </p>
       </footer>
+
+      <Picker onNotice={setNotice} />
 
       {notice && (
         <div className="notice" role="status">

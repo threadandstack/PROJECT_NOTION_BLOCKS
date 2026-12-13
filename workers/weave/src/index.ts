@@ -52,7 +52,7 @@ worker.customBlock("weave", {
   output: "dist",
   version: 1,
   grants: [
-    // Read the pieces, write them, and make new ones. Never archives.
+    // Read the pieces, write them, and make new ones.
     { action: "page.read", resource: "data_source:blogs" },
     { action: "page.update", resource: "data_source:blogs" },
     { action: "page.insert", resource: "data_source:blogs" },
@@ -62,6 +62,8 @@ worker.customBlock("weave", {
     { action: "page.read", resource: "data_source:events" },
     { action: "page.update", resource: "data_source:events" },
     { action: "page.insert", resource: "data_source:events" },
+    // Deleting an idea or a piece still being written, from the library: Notion's archive, which the page can undo.
+    { action: "page.archive", resource: ["data_source:blogs", "data_source:builds", "data_source:events"] },
     // Sunrise and sunset, so the photograph changes when Daybreak's does. Must match SUN_URL in blocks/weave/src/sun.ts.
     { action: "network.fetch", resource: "https://api.open-meteo.com" },
     // The photograph behind the page: the same pool as Daybreak, and the same choice of it.
