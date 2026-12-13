@@ -574,7 +574,8 @@ export function App() {
               <span className="weather-temp">{weather.temperature}°</span>
             </div>
             <div className="weather-words">
-              {skyWord(weather.sky)} · {PLACE.name}
+              {/* The place is in the label for screen readers; on the page it would only repeat what he knows. */}
+              {skyWord(weather.sky)}
             </div>
             <div className="weather-detail">
               {outlookLine ? `${outlookLine} · ` : ""}
