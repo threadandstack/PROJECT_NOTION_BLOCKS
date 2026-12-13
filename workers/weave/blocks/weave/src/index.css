@@ -126,11 +126,25 @@
 }
 
 /*
- * A second shade for pale photographs only. `--pale` is 0 for a dark
- * photograph and 1 for a pale one (photos.ts). The first shade carries the
- * main text on white; this one brings the small grey text (dates, counts,
- * placeholders) to 4.5 to 1 there as well, and leaves a dark picture alone.
+ * A second shade, shown only as far as the photograph is bright behind the
+ * words. The page reads the photograph (shade.ts) and sets `--pale`, 0 to 1
+ * (pale.ts). The first shade carries the main text on white; this one brings
+ * the small grey text (dates, counts, placeholders) to 4.5 to 1 there as
+ * well, and leaves a dark picture alone. Its 0.36 is also in pale.ts: change
+ * them together.
  */
+@property --pale {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+.weave .backdrop {
+  transition:
+    background-color var(--time-ambient) ease,
+    --pale var(--time-ambient) ease;
+}
+
 .weave .backdrop-shade::after {
   content: "";
   position: absolute;

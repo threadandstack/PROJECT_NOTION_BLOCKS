@@ -4,8 +4,10 @@ import { PIECE_LIMIT } from "./config"
 import { KindIcon, PlusIcon, ShiftIcon } from "./icons"
 import { Library } from "./Library"
 import { Logo } from "./Logo"
+import { paleOfReading } from "./pale"
 import type { Photo } from "./photos"
 import { BAND_NAMES, bandAt, dayOfYear, minutesOf, paleOf, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
+import { type Reading, readPicture } from "./shade"
 import type { Kind, Piece } from "./pieces"
 import { KIND_ORDER, KINDS, NEW_EVENT_STATUS, NEW_STAGE, planLibrary, toPieces } from "./pieces"
 import { settle, stamp, suits } from "./pool"
@@ -32,6 +34,15 @@ const POOL_WAIT = 4000
 /** The photograph, full bleed. It is fetched before it is shown, so one that won't load is never half drawn. */
 function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boolean) => void }) {
   const [url, setUrl] = useState<string | null>(null)
+  // The photograph read small, so the page can see how bright it is behind its words (shade.ts).
+  const [reading, setReading] = useState<{ id: number; picture: Reading }>()
+  const [windowShape, setWindowShape] = useState(() => window.innerWidth / Math.max(1, window.innerHeight))
+
+  useEffect(() => {
+    const measure = () => setWindowShape(window.innerWidth / Math.max(1, window.innerHeight))
+    window.addEventListener("resize", measure)
+    return () => window.removeEventListener("resize", measure)
+  }, [])
   const settled = useRef(onSettled)
   settled.current = onSettled
   useEffect(() => {
@@ -45,6 +56,7 @@ function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boole
           if (!alive) return
           setUrl(module.default)
           settled.current(true)
+          void readPicture(module.default).then((picture) => alive && picture && setReading({ id: photo.id, picture }))
         }
         image.onerror = fail
         image.src = module.default
@@ -54,8 +66,10 @@ function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boole
       alive = false
     }
   }, [photo])
+  // Until the photograph has been read, or if it can't be, its one dominant colour stands in for it.
+  const pale = reading?.id === photo.id ? paleOfReading(reading.picture, windowShape) : (photo.pale ?? paleOf(photo.tone))
   return (
-    <div className="backdrop" style={{ backgroundColor: photo.tone, "--pale": photo.pale ?? paleOf(photo.tone) } as CSSProperties} aria-hidden="true">
+    <div className="backdrop" style={{ backgroundColor: photo.tone, "--pale": pale } as CSSProperties} aria-hidden="true">
       {url && <div key={url} className="backdrop-photo" style={{ backgroundImage: `url(${url})` }} />}
       <div className="backdrop-shade" />
     </div>

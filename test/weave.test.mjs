@@ -402,3 +402,18 @@ test("the caret's line is counted from the start of the writing", () => {
   assert.equal(lineAt("one\ntwo\nthree", 4), 1)
   assert.equal(lineAt("one\ntwo\nthree", 99), 2)
 })
+
+test("the second shade is shown only as far as the photograph is bright behind the writing", async () => {
+  const { COLS, ROWS, contrastOn } = await import("../workers/weave/blocks/weave/src/shade.ts")
+  const { paleOfLight } = await import("../workers/weave/blocks/weave/src/pale.ts")
+  const flat = (value) => Array.from({ length: COLS * ROWS }, () => value)
+  assert.equal(paleOfLight(flat(0.01)), 0)
+  assert.ok(paleOfLight(flat(1)) > 0.95)
+  // A mid-grey photograph needs none of it: the first shade is enough for the faintest ink.
+  assert.equal(paleOfLight(flat(0.2)), 0)
+  // One bright part anywhere under the words is enough to call for it.
+  const patch = flat(0.01).map((value, at) => (at === COLS + 2 ? 0.9 : value))
+  assert.ok(paleOfLight(patch) > 0.7)
+  // On pure white the two shades together carry the faintest ink to 4.5 to 1.
+  assert.ok(contrastOn(1, 1 - (1 - 0.61) * (1 - 0.36), 0.68) >= 4.5)
+})
