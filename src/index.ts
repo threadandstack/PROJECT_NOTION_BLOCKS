@@ -545,15 +545,17 @@ worker.customBlock("content", {
   output: "dist",
   version: 1,
   grants: [
-    // Read the posts, write them, and make new ones. Never archives.
+    // Read the posts, write them, and make new ones.
     { action: "page.read", resource: "data_source:posts" },
     { action: "page.update", resource: "data_source:posts" },
     { action: "page.insert", resource: "data_source:posts" },
+    // Deleting a post or a video from the page: Notion's archive, which the page can undo.
+    { action: "page.archive", resource: ["data_source:posts", "data_source:videos"] },
     // How posts did: read only.
     { action: "page.read", resource: "data_source:results" },
     // How each post grew, day by day: read only.
     { action: "page.read", resource: "data_source:snapshots" },
-    // Videos being planned: read, move on a step, and add an idea. Never archives.
+    // Videos being planned: read, move on a step, and add an idea.
     { action: "page.read", resource: "data_source:videos" },
     { action: "page.update", resource: "data_source:videos" },
     { action: "page.insert", resource: "data_source:videos" },

@@ -259,8 +259,9 @@ test("every key the page reads or writes is declared for it", async () => {
     assert.match(section, new RegExp(`\\b${key}: \\{`), key)
   }
   for (const source of ["posts", "results"]) assert.match(section, new RegExp(`data_source:${source}"`), source)
-  // It may make and change posts, never archive them.
-  assert.ok(!section.includes("page.archive"))
+  // It may archive a post or a video (delete, which the page can undo), and nothing else.
+  const archives = section.match(/"page\.archive", resource: (\[[^\]]*\]|"[^"]*")/g) ?? []
+  assert.deepEqual(archives, ['"page.archive", resource: ["data_source:posts", "data_source:videos"]'])
 })
 
 // ── The analytics view ───────────────────────────────────────────────────────
@@ -596,13 +597,13 @@ test("videos are sorted into ideas, in the making and done, and a circle walks o
   assert.equal(VIDEO_STEPS.length, 6)
 })
 
-test("Lightful reads snapshots and never archives a video", () => {
+test("Lightful only reads snapshots, and may add and archive a video", () => {
   const source = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8")
   const section = source.slice(source.indexOf('worker.customBlock("content"'))
   assert.match(section, /"page\.read", resource: "data_source:snapshots"/)
   assert.doesNotMatch(section, /"page\.(update|insert|archive)", resource: "data_source:snapshots"/)
   assert.match(section, /"page\.insert", resource: "data_source:videos"/)
-  assert.doesNotMatch(section, /"page\.archive", resource: "data_source:videos"/)
+  assert.match(section, /"page\.archive", resource: \[[^\]]*"data_source:videos"/)
 })
 
 // ── Story builder ────────────────────────────────────────────────────────────
@@ -750,4 +751,26 @@ test("Home shows the videos furthest along, or says how many ideas are waiting",
   const day = (iso) => iso.slice(8)
   assert.equal(videoNote(home.shown[0], day), "Edit · 20")
   assert.equal(videoNote(home.shown[1], day), "Shoot · Shoot 18")
+})
+
+test("a card can be dropped into Drafting and On hold, and the other columns say why not", async () => {
+  const { boardDrop, boardMoves, isLoose, settled, withStatuses } = await import("../blocks/lightful/src/posts.ts")
+  assert.deepEqual(boardDrop("drafts"), { status: "Drafting" })
+  assert.deepEqual(boardDrop("held"), { status: "On Hold" })
+  for (const column of ["queued", "published", "failed"]) assert.ok("refuse" in boardDrop(column), column)
+
+  // A post handed to the scheduler, or sent, stays put: changing its row would not stop it going out.
+  assert.equal(isLoose({ status: "Drafting", handedOver: false }), true)
+  assert.equal(isLoose({ status: "Scheduled", handedOver: true }), false)
+  assert.equal(isLoose({ status: "Published", handedOver: true }), false)
+  assert.equal(isLoose({ status: "Failed", handedOver: false }), true)
+  assert.deepEqual(boardMoves({ status: "Scheduled", handedOver: true }), [])
+  assert.deepEqual(boardMoves({ status: "Drafting", handedOver: false }).map((move) => move.label), ["To on hold"])
+  assert.deepEqual(boardMoves({ status: "On Hold", handedOver: false }).map((move) => move.label), ["To drafting"])
+  assert.deepEqual(boardMoves({ status: "Failed", handedOver: false }).map((move) => move.column), ["drafts", "held"])
+
+  // A move shows at once, and is let go of when Notion's own status has caught up.
+  const posts = [{ id: "a", status: "Drafting" }, { id: "b", status: "On Hold" }]
+  assert.deepEqual(withStatuses(posts, { a: "On Hold" }).map((post) => post.status), ["On Hold", "On Hold"])
+  assert.deepEqual(settled(posts, { a: "On Hold", b: "On Hold" }), ["b"])
 })
