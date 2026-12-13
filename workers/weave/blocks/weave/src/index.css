@@ -506,12 +506,12 @@
  */
 /* With the details put away, the writing has the page to itself. */
 .writer.is-alone {
-  grid-template-columns: minmax(0, 760px);
+  grid-template-columns: minmax(0, 704px);
 }
 
 .writer {
   display: grid;
-  grid-template-columns: minmax(0, 720px) 248px;
+  grid-template-columns: minmax(0, 704px) 248px;
   justify-content: center;
   align-items: start;
   gap: 36px;
@@ -635,7 +635,7 @@
   min-height: 320px;
   text-wrap: pretty;
   font-family: var(--font-serif);
-  font-size: 20px;
+  font-size: 21px;
   line-height: 1.62;
 }
 
@@ -656,7 +656,7 @@
   padding: 0;
   border: 0;
   font-family: var(--font-serif);
-  font-size: 20px;
+  font-size: 21px;
   line-height: 1.62;
   letter-spacing: 0;
   tab-size: 2;
@@ -775,6 +775,7 @@
 .read-h1,
 .read-h2,
 .read-h3 {
+  text-wrap: balance;
   margin: 1.3em 0 0.4em;
   font-weight: 600;
   line-height: 1.2;
@@ -790,7 +791,7 @@
 }
 
 .read-h3 {
-  font-size: 21px;
+  font-size: 22px;
 }
 
 .read ul,
