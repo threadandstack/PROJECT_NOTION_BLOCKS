@@ -42,6 +42,18 @@ they are harder to read and add a second voice to the page.
 - **Short lists.** Home shows three of anything and leads on to the full view
   with an arrow. A card's words are one line.
 - **Nothing under 12px,** and notes under a row are 13px.
+- **A long list is capped, with "Show all".** The Scratchpad shows seven rows
+  and Analytics five posts; the rest is one press away and never further.
+- **Said once.** A period, a status or a unit is stated once a view, not on
+  every figure and panel. Analytics says "Last 12 months" beside its title
+  and every number on the view is for that period.
+- **What every use needs stays in view; the rest opens on request.** In the
+  composer that is the words and the channels. A first comment, a picture and
+  a time each open from one labelled control, one level deep, and a field that
+  already holds something is always shown.
+- **A figure can be its own switch.** Analytics has three figures and one
+  chart: pressing a figure shows its year. The chosen one is marked by a line
+  under it (position), never by colour alone. Charts use length and position.
 
 ## Glass
 
@@ -101,9 +113,23 @@ value you can't is plain text.
 
 ## Motion
 
-Things glide and settle (`--ease-glide`, `--time-glide`). Small state changes
-are quick (`--time-quick`).
+One set of variables, used by every transition and animation. Never a raw
+time or curve in a rule, and never `transition: all`: name the properties.
 
+| Variable | Value | For |
+|---|---|---|
+| `--time-quick` | 0.15s | A press, a hover, a colour change |
+| `--time-move` | 0.24s | Something changing place or size |
+| `--time-enter` | 0.3s | A view, a list or a chart arriving. Nothing in the interface is longer |
+| `--time-photo` | 1.2s | The photograph only: it is scenery, not interface |
+| `--ease-out` | fast, then settling | Everything |
+
+- **A list arrives as one thing.** Rows may trail each other by a few
+  hundredths of a second, but the last has started within 0.11s.
+- **A press is felt:** chips and buttons shrink to 0.97 while held.
+- **Reduced motion** is one rule at the foot of the stylesheet that stills
+  every animation and transition, so a new one cannot forget it. Movement
+  made in code checks `prefersStill()`.
 - **A pill changing its word:** the old word slides out to the right as the new
   one comes in from the left, together, like one strip moving through the pill.
   The pill keeps the width of its longest word so it never jumps.
@@ -117,7 +143,9 @@ are quick (`--time-quick`).
 - Notion's own floating bar (menu, Ask AI, new page) owns the bottom of the
   screen. The foot of the page stays above it.
 - One column: the time, then the tasks.
-- Menus stay on one line and slide sideways.
+- Menus stay on one line and slide sideways; the row fades at its right edge
+  so it reads as going on. From 901 to 1080px the views take a line of their
+  own, so they never wrap to a second.
 - Anything pressable is at least 44px tall.
 - The photo credit shrinks to the photographer's name beside the
   next-photograph arrows.
@@ -137,3 +165,11 @@ If a thing can be pressed, hovering it shows so, and always in the same way: a
 soft wash with rounded ends behind the whole row or card, never an underline.
 The whole row is the target, not only its words. Keyboard focus gets the same
 wash. A thing that cannot be pressed does not change under the pointer.
+
+## Corners
+
+A shape inside another never has the rounder corner. Where there is padding
+between them the inner radius is the outer one less the padding (a menu sheet
+is 16px with 6px of padding, so its rows are 10px, `--radius-row`). Where
+two edges meet they share one radius. The network previews keep the corners
+of the networks they imitate.
