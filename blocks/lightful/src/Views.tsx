@@ -5,6 +5,7 @@ import { CircleIcon, MetricIcon, NetworkIcons, PlusIcon, SectionIcon } from "./i
 import type { Board as BoardPlan, Post, Result } from "./posts"
 import { circleFor, nextStep, postName, ringOf, STATUS_IDEA, whenText } from "./posts"
 import type { Row } from "./rows"
+import { SILENT } from "./states"
 
 /**
  * The three ways of looking over the posts: the board (what is being written
@@ -53,7 +54,7 @@ export function Board({ board, now, quiet, onOpen }: { board: BoardPlan<Post<Row
         <h1 className="view-title">Content board</h1>
       </header>
       <div className="board" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>
-        {columns.map((column) => (
+        {columns.map((column, place) => (
           <section key={column.key} className="board-column" aria-label={column.label}>
             <h2 className="board-heading">
               <SectionIcon name={column.icon} />
@@ -61,7 +62,7 @@ export function Board({ board, now, quiet, onOpen }: { board: BoardPlan<Post<Row
               {column.posts.length > 0 && <span className="board-count">{column.posts.length}</span>}
             </h2>
             {column.posts.length === 0 ? (
-              <p className="board-empty">{quiet ?? column.empty}</p>
+              <p className="board-empty">{quiet === null ? column.empty : place === 0 ? quiet : SILENT}</p>
             ) : (
               <ul className="board-cards">
                 {column.posts.map((post) => (

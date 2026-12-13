@@ -256,14 +256,15 @@ export function Dashboard({
   results,
   now,
   partial,
-  loading,
+  quiet,
   onPick,
 }: {
   results: readonly Result[]
   now: Date
   /** True when Notion has more rows than the page was given. */
   partial: boolean
-  loading: boolean
+  /** Said in place of the figures while they are on their way, or can't be read (states.ts). */
+  quiet: string | null
   /** A post was chosen from the list: show it with its own results. */
   onPick: (result: Result) => void
 }) {
@@ -290,7 +291,7 @@ export function Dashboard({
       </header>
 
       {results.length === 0 ? (
-        <p className="dash-quiet">{loading ? "Fetching the figures…" : "No results yet. They appear here once published posts have figures."}</p>
+        <p className="dash-quiet">{quiet ?? "No results yet. They appear here once published posts have figures."}</p>
       ) : (
         <>
           <section className="tiles" role="group" aria-label="Choose the figure the chart shows">

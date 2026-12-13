@@ -711,3 +711,18 @@ test("the first shade in the stylesheet is the one backdrop.ts counts on", async
   })
   assert.match(css, /rgb\(10 14 20 \/ calc\(0\.5 \* var\(--pale-4\)\)\)/)
 })
+
+test("a view says nothing for the first second of fetching, then one line; a failed read says what to do", async () => {
+  const { quietFor, SILENT, LOADING_GRACE } = await import("../blocks/lightful/src/states.ts")
+  const words = { fetching: "Fetching…", failed: "Can't be read." }
+  assert.equal(LOADING_GRACE, 1000)
+  assert.equal(quietFor({ loading: true, late: false, failed: false, have: false }, words), SILENT)
+  assert.equal(SILENT.trim(), "", "the silent line must show nothing")
+  assert.ok(SILENT.length > 0, "and still hold its height")
+  assert.equal(quietFor({ loading: true, late: true, failed: false, have: false }, words), "Fetching…")
+  assert.equal(quietFor({ loading: false, late: false, failed: true, have: false }, words), "Can't be read.")
+  // Rows on screen are never replaced by a line, whatever else is going on.
+  assert.equal(quietFor({ loading: true, late: true, failed: true, have: true }, words), null)
+  // The read came back empty: the view's own empty state takes over.
+  assert.equal(quietFor({ loading: false, late: false, failed: false, have: false }, words), null)
+})

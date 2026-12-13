@@ -7,6 +7,7 @@ import { GoIcon, NetworkIcons, PlusIcon, SectionIcon } from "./icons"
 import type { Board, Post, Result } from "./posts"
 import { postName, whenText } from "./posts"
 import { shortDay } from "./snapshots"
+import { SILENT } from "./states"
 import type { Row } from "./rows"
 
 /**
@@ -138,6 +139,7 @@ export function Home({
   results,
   now,
   quiet,
+  figuresQuiet,
   hasResults,
   onOpen,
   onPick,
@@ -149,6 +151,8 @@ export function Home({
   now: Date
   /** Said in place of the lists while the posts are on their way, or can't be reached. */
   quiet: string | null
+  /** The same for the figures, which come from another database. */
+  figuresQuiet: string | null
   hasResults: boolean
   onOpen: (post: Post<Row>) => void
   /** A published post chosen from the short list. */
@@ -199,7 +203,7 @@ export function Home({
           <section aria-label="Going out">
             <Lead icon="out" label="Going out" count={board.queued.length} more="the content board" onMore={() => onGo("board")} />
             {going.length === 0 ? (
-              <p className="board-empty">Nothing queued.</p>
+              <p className="board-empty">{quiet === null ? "Nothing queued." : SILENT}</p>
             ) : (
               <Cards posts={going} note={(post) => whenText(post.publishAt, now) || post.status} onOpen={onOpen} />
             )}
@@ -207,7 +211,7 @@ export function Home({
 
           <section aria-label="In draft">
             <Lead icon="draft" label="In draft" count={board.drafts.length} more="the content board" onMore={() => onGo("board")} />
-            {drafts.length === 0 ? <p className="board-empty">Nothing in draft.</p> : <Cards posts={drafts} note={(post) => (post.channels.length > 0 ? "" : "No channel yet")} onOpen={onOpen} />}
+            {drafts.length === 0 ? <p className="board-empty">{quiet === null ? "Nothing in draft." : SILENT}</p> : <Cards posts={drafts} note={(post) => (post.channels.length > 0 ? "" : "No channel yet")} onOpen={onOpen} />}
           </section>
 
           <section aria-label="Ideas">
@@ -245,7 +249,7 @@ export function Home({
           <section aria-label={`The last ${RESULT_DAYS} days`}>
             <Lead icon="trend" label={`Last ${RESULT_DAYS} days`} more="analytics" onMore={() => onGo("analytics")} />
             {!hasResults ? (
-              <p className="board-empty">No results yet.</p>
+              <p className="board-empty">{figuresQuiet ?? "No results yet."}</p>
             ) : (
               <>
                 {/* The figures themselves are at the top of the page; here is how they moved. */}

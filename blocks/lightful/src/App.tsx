@@ -12,6 +12,7 @@ import { Logo } from "./Logo"
 import { prefersStill } from "./motion"
 import type { Photo } from "./photos"
 import { BAND_NAMES, bandAt, dayOfYear, minutesOf, paleOf, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
+import { LOADING_GRACE, quietFor } from "./states"
 import { useSun } from "./sun"
 import type { Reading } from "./shade"
 import { lightOf, readPicture } from "./shade"
@@ -53,6 +54,20 @@ function useNow(): Date {
     return () => clearInterval(timer)
   }, [])
   return now
+}
+
+/** True once a wait has lasted long enough to be worth mentioning (states.ts). */
+function useLate(waiting: boolean): boolean {
+  const [late, setLate] = useState(false)
+  useEffect(() => {
+    if (!waiting) {
+      setLate(false)
+      return
+    }
+    const timer = setTimeout(() => setLate(true), LOADING_GRACE)
+    return () => clearTimeout(timer)
+  }, [waiting])
+  return late
 }
 
 /** The window's width over its height, kept up as it is resized. */
@@ -242,7 +257,16 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
     return () => clearTimeout(timer)
   }, [notice])
 
-  const quiet = postRows.error && posts.length === 0 ? "The posts aren't reachable just now." : postRows.isLoading && posts.length === 0 ? "Fetching…" : null
+  const postsLate = useLate(postRows.isLoading)
+  const quiet = quietFor(
+    { loading: postRows.isLoading, late: postsLate, failed: Boolean(postRows.error), have: posts.length > 0 },
+    { fetching: "Fetching your posts…", failed: "Your posts can't be read. Reload this page, or approve its access again in Notion." }
+  )
+  const figuresLate = useLate(resultRows.isLoading)
+  const figuresQuiet = quietFor(
+    { loading: resultRows.isLoading, late: figuresLate, failed: Boolean(resultRows.error), have: results.length > 0 },
+    { fetching: "Fetching the figures…", failed: "The figures can't be read. Reload this page, or approve its access again in Notion." }
+  )
   const openUrl = async (url: string) => {
     const opened = await openLink(url)
     if (opened.status === "error") setNotice(`Couldn't open that. ${opened.error.message}`)
@@ -349,8 +373,11 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
     const opened = await video.row.open()
     if (opened.status === "error") setNotice(`Couldn't open that. ${opened.error.message}`)
   }
-  const videosQuiet =
-    videoRows.error && videos.length === 0 ? "The videos aren't reachable. Connect the Videos database to this page in Notion." : videoRows.isLoading && videos.length === 0 ? "Fetching…" : null
+  const videosLate = useLate(videoRows.isLoading)
+  const videosQuiet = quietFor(
+    { loading: videoRows.isLoading, late: videosLate, failed: Boolean(videoRows.error), have: videos.length > 0 },
+    { fetching: "Fetching your videos…", failed: "The videos can't be read. Connect the Videos database to this page in Notion." }
+  )
 
   // Which place is lit: a post being written or read belongs to none of them, except one reached from the analytics.
   const lit: View | null = view === "write" ? (fromAnalytics ? "analytics" : null) : view === "result" ? "analytics" : view
@@ -444,6 +471,7 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
               results={results}
               now={now}
               quiet={quiet}
+              figuresQuiet={figuresQuiet}
               hasResults={results.length > 0}
               onOpen={(post) => show(post.id)}
               onPick={pick}
@@ -459,7 +487,7 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
           )}
           {view === "analytics" && (
             <>
-              <Dashboard results={results} now={now} partial={resultRows.hasMore} loading={resultRows.isLoading} onPick={pick} />
+              <Dashboard results={results} now={now} partial={resultRows.hasMore} quiet={figuresQuiet} onPick={pick} />
               {/* Every post written here that has gone out, under the figures. */}
               <PublishedList posts={board.published} results={results} now={now} quiet={quiet} onOpen={(post) => show(post.id, true)} />
             </>
