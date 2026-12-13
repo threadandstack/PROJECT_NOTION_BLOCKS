@@ -1021,6 +1021,12 @@
   animation: rise var(--time-glide) var(--ease-glide) 0.06s both;
 }
 
+/* Only on a phone: beside the writing, the Details button itself is always in view. */
+.details-close {
+  display: none;
+  justify-self: start;
+}
+
 .detail {
   display: grid;
   justify-items: start;
@@ -1249,6 +1255,10 @@
   /* Details open above the writing, where the button that opened them is. */
   .details {
     order: -1;
+  }
+
+  .details-close {
+    display: inline-flex;
   }
 
   .view {

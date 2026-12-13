@@ -494,6 +494,10 @@ export function Writer({
 
       {showDetails && (
       <aside className="details" aria-label="Details">
+        {/* On a phone the details open above the writing and push their button out of sight, so they carry their own way out. */}
+        <button type="button" className="link details-close" onClick={() => setShowDetails(false)}>
+          <DetailsIcon /> Hide details
+        </button>
         {info.fields.map((field) => (
           <Detail
             key={field.key}
