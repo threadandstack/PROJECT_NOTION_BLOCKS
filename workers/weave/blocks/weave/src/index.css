@@ -42,8 +42,13 @@
 
   /* Motion: things glide and settle. Nothing bounces, flashes or spins for show. */
   --ease-glide: cubic-bezier(0.3, 0.7, 0.2, 1);
-  --time-glide: 0.38s;
+  /* Four speeds, and no others. Quick: a control answering a press or the pointer.
+     Open: a menu, pane or sheet arriving. Glide: a larger move. Ambient: the
+     photograph and its colours changing, which is scenery and may be slow. */
   --time-quick: 0.15s;
+  --time-open: 0.2s;
+  --time-glide: 0.3s;
+  --time-ambient: 1.2s;
   font-family: var(--font-sans);
   color: var(--ink);
 }
@@ -80,7 +85,7 @@
 
 .backdrop {
   z-index: -1;
-  transition: background-color 1.2s ease;
+  transition: background-color var(--time-ambient) ease;
 }
 
 .backdrop-photo {
@@ -139,7 +144,7 @@
   color: var(--ink);
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--time-quick) ease, border-color var(--time-quick) ease, color var(--time-quick) ease;
+  transition: background var(--time-quick) ease, border-color var(--time-quick) ease, color var(--time-quick) ease, transform var(--time-quick) ease;
 }
 
 .chip:hover {
@@ -317,7 +322,7 @@
   color: var(--ink-soft);
   text-shadow: inherit;
   cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  transition: color var(--time-quick) ease, background var(--time-quick) ease, border-color var(--time-quick) ease, transform var(--time-quick) ease;
 }
 
 .menu-button svg {
@@ -346,7 +351,7 @@
 
 .choices.is-new {
   gap: 2px;
-  animation: appear 0.2s ease both;
+  animation: appear var(--time-open) ease both;
 }
 
 /* ── What fills the page ──────────────────────────────────────────────────── */
@@ -356,7 +361,7 @@
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(245, 237, 227, 0.25) transparent;
-  transition: opacity 0.16s ease;
+  transition: opacity var(--time-quick) ease;
 }
 
 .surface.is-leaving {
@@ -374,7 +379,7 @@
 }
 
 .view-head {
-  animation: rise 0.42s var(--ease-glide) both;
+  animation: rise var(--time-glide) var(--ease-glide) both;
 }
 
 .view-title {
@@ -388,7 +393,7 @@
 
 .shelf {
   margin-top: 26px;
-  animation: rise 0.42s var(--ease-glide) both;
+  animation: rise var(--time-glide) var(--ease-glide) both;
 }
 
 .shelf-heading {
@@ -533,7 +538,7 @@
   box-shadow: var(--glass-shine);
   -webkit-backdrop-filter: var(--blur-pane);
   backdrop-filter: var(--blur-pane);
-  animation: rise 0.42s var(--ease-glide) both;
+  animation: rise var(--time-glide) var(--ease-glide) both;
 }
 
 .writer-page .chip {
@@ -712,7 +717,7 @@
 }
 
 .editor-line {
-  transition: opacity 0.2s ease;
+  transition: opacity var(--time-open) ease;
 }
 
 .editor.is-focused .editor-line.is-away {
@@ -758,7 +763,7 @@
   display: grid;
   gap: 8px;
   flex: 1 1 100%;
-  animation: appear 0.2s ease both;
+  animation: appear var(--time-open) ease both;
 }
 
 .carry-ask .choices {
@@ -1013,7 +1018,7 @@
   gap: 18px;
   padding-top: 8px;
   text-shadow: var(--shadow);
-  animation: rise 0.42s var(--ease-glide) 0.06s both;
+  animation: rise var(--time-glide) var(--ease-glide) 0.06s both;
 }
 
 .detail {
@@ -1154,7 +1159,7 @@
   background: none;
   color: var(--ink-faint);
   cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease, transform 0.4s ease;
+  transition: color var(--time-quick) ease, background var(--time-quick) ease, border-color var(--time-quick) ease, transform var(--time-glide) var(--ease-glide);
 }
 
 .shift:hover {
@@ -1334,5 +1339,22 @@
   .shift {
     width: 44px;
     height: 44px;
+  }
+}
+
+/* A press is felt: what is pressed gives a little. */
+.menu-button:active,
+.chip:active {
+  transform: scale(0.97);
+}
+
+/* With "reduce motion" on, nothing on the page moves: whatever was missed above is caught here. */
+@media (prefers-reduced-motion: reduce) {
+  .daybreak *,
+  .daybreak *::before,
+  .daybreak *::after {
+    animation-duration: 0.01s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01s !important;
   }
 }

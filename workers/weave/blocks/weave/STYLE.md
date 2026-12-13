@@ -132,13 +132,24 @@ value you can't is plain text.
 
 ## Motion
 
-Things glide and settle (`--ease-glide`, `--time-glide`). Small state changes
-are quick (`--time-quick`).
+Things glide and settle. There are four speeds and no others:
+
+| Speed | Variable | For |
+| --- | --- | --- |
+| Quick, 0.15s | `--time-quick` | A control answering a press or the pointer |
+| Open, 0.2s | `--time-open` | A sheet arriving; a line dimming in Focus |
+| Glide, 0.3s | `--time-glide` | A larger move, eased with `--ease-glide` |
+| Ambient, 1.2s | `--time-ambient` | The photograph and its colours changing: scenery, so it may be slow |
+
+Nothing a person causes takes longer than 0.3s. Name the properties that move
+(never `transition: all`), and move `transform` and `opacity` where there is a
+choice. A pill or a top button gives a little when pressed (scale 0.97).
 
 - **A pane or sheet opening:** fades in and rises a few pixels.
 - **The photograph changing:** a slow cross-fade.
-- Nothing bounces, flashes or spins for show. Everything respects the
-  "reduce motion" setting.
+- Nothing bounces, flashes or spins for show. With "reduce motion" on, nothing
+  on the page moves at all; a catch-all rule at the foot of the stylesheet
+  sees to anything new.
 
 ## On a phone
 
