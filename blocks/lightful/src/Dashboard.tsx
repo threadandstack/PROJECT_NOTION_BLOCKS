@@ -129,7 +129,7 @@ function MonthChart({
                   <path
                     key={months[index].key}
                     className={hover === index ? "chart-bar is-hover" : "chart-bar"}
-                    style={{ animationDelay: `${index * 35}ms` }}
+                    style={{ animationDelay: `${index * 10}ms` }}
                     d={columnPath(x(index) - barWidth / 2, y(entry), barWidth, y(0) - y(entry))}
                   />
                 ) : null
@@ -156,7 +156,7 @@ function MonthChart({
                     <circle
                       key={months[index].key}
                       className={hover === index ? "chart-dot is-hover" : "chart-dot"}
-                      style={{ animationDelay: `${200 + index * 55}ms` }}
+                      style={{ animationDelay: `${180 + index * 10}ms` }}
                       cx={x(index)}
                       cy={y(entry)}
                       r={hover === index ? 5.5 : 4}

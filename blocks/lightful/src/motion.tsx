@@ -10,8 +10,8 @@ export const prefersStill = () => typeof window !== "undefined" && window.matchM
 
 const easeOut = (part: number) => 1 - (1 - part) ** 3
 
-/** A figure that counts up to its value once, when it first appears. */
-export function Rolling({ text, ms = 700 }: { text: string; ms?: number }) {
+/** A figure that counts up to its value once, when it first appears, in the time a view takes to arrive (--time-enter). */
+export function Rolling({ text, ms = 300 }: { text: string; ms?: number }) {
   const [part, setPart] = useState(() => (prefersStill() ? 1 : 0))
   useEffect(() => {
     if (prefersStill()) return
