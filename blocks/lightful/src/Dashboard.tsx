@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { MonthPoint } from "./analytics"
-import { byChannel, byMonth, dayText, niceScale, topPosts, totals, withCommas } from "./analytics"
+import { byChannel, byMonth, dayText, monthKey, niceScale, topPosts, totals, withCommas } from "./analytics"
 import { ENGAGEMENT_MARKS, IMPRESSION_MARKS } from "./config"
 import type { MetricName } from "./icons"
 import { MetricIcon, NetworkIcons } from "./icons"
@@ -101,9 +101,8 @@ function MonthChart({
 
   return (
     <figure className="chart">
-      <figcaption className="chart-head">
-        <span className="chart-title">{title}</span>
-        <span className="chart-note">{note}</span>
+      <figcaption className="sr-only">
+        {title}, {note.toLowerCase()}
       </figcaption>
       <div className="chart-frame" ref={frame} onPointerLeave={() => setHover(null)}>
         {width > 0 && (
@@ -228,9 +227,20 @@ function MonthChart({
   )
 }
 
-function Tile({ icon, label, value, note }: { icon: MetricName; label: string; value: string; note: string }) {
+const percent = (value: number) => `${value.toFixed(1)}%`
+
+type Measure = "impressions" | "engagement" | "posts"
+
+/** How many of the best posts show before "Show all". */
+const TOP_SHOWN = 5
+
+/**
+ * A figure that is also the switch for the chart beneath it: press the
+ * number to see its year, month by month.
+ */
+function Figure({ icon, label, value, on, onPick }: { icon: MetricName; label: string; value: string; on: boolean; onPick: () => void }) {
   return (
-    <div className="tile">
+    <button type="button" className={on ? "tile is-on" : "tile"} aria-pressed={on} onClick={onPick}>
       <span className="tile-label">
         <MetricIcon name={icon} />
         {label}
@@ -238,12 +248,9 @@ function Tile({ icon, label, value, note }: { icon: MetricName; label: string; v
       <span className="tile-value">
         <Rolling text={value} />
       </span>
-      <span className="tile-note">{note}</span>
-    </div>
+    </button>
   )
 }
-
-const percent = (value: number) => `${value.toFixed(1)}%`
 
 export function Dashboard({
   results,
@@ -262,30 +269,44 @@ export function Dashboard({
 }) {
   const monthKeyNow = `${now.getFullYear()}-${now.getMonth()}`
   const months = useMemo(() => byMonth(results, now), [results, monthKeyNow])
-  const all = useMemo(() => totals(results), [results])
-  const channels = useMemo(() => byChannel(results), [results])
+  // One period for the whole view: the twelve months the chart draws.
+  const year = useMemo(() => {
+    const keys = new Set(months.map((month) => month.key))
+    return results.filter((result) => result.publishedAt && keys.has(monthKey(result.publishedAt)))
+  }, [results, months])
+  const all = useMemo(() => totals(year), [year])
+  const channels = useMemo(() => byChannel(year), [year])
   const best = useMemo(() => topPosts(results, now), [results, monthKeyNow])
   const mostPosts = Math.max(1, ...channels.map((channel) => channel.posts))
+  const [measure, setMeasure] = useState<Measure>("impressions")
+  const [everyPost, setEveryPost] = useState(false)
+  const shown = everyPost ? best : best.slice(0, TOP_SHOWN)
 
   return (
     <div className="dash">
       <header className="dash-head">
-        <h1 className="dash-title">Social analytics</h1>
+        <h1 className="dash-title">Analytics</h1>
+        {results.length > 0 && <span className="dash-period">Last 12 months</span>}
       </header>
 
       {results.length === 0 ? (
         <p className="dash-quiet">{loading ? "Fetching the figures…" : "No results yet. They appear here once published posts have figures."}</p>
       ) : (
         <>
-          <section className="tiles" aria-label="To date">
-            <Tile icon="posts" label="Posts published" value={withCommas(all.posts)} note="To date" />
-            <Tile icon="impressions" label="Impressions" value={withCommas(all.impressions)} note="To date" />
-            <Tile icon="reactions" label="Reactions" value={withCommas(all.reactions)} note="To date" />
-            <Tile icon="engagement" label="Engagement rate" value={all.engagement === undefined ? "–" : percent(all.engagement)} note="Average per post" />
+          <section className="tiles" role="group" aria-label="Choose the figure the chart shows">
+            <Figure icon="impressions" label="Impressions" value={withCommas(all.impressions)} on={measure === "impressions"} onPick={() => setMeasure("impressions")} />
+            <Figure
+              icon="engagement"
+              label="Engagement"
+              value={all.engagement === undefined ? "–" : percent(all.engagement)}
+              on={measure === "engagement"}
+              onPick={() => setMeasure("engagement")}
+            />
+            <Figure icon="posts" label="Posts" value={withCommas(all.posts)} on={measure === "posts"} onPick={() => setMeasure("posts")} />
           </section>
 
-          <section className="dash-row">
-            <div className="panel">
+          <section className="panel" key={measure}>
+            {measure === "impressions" && (
               <MonthChart
                 title="Impressions by month"
                 note="Last 12 months"
@@ -303,17 +324,17 @@ export function Dashboard({
                         .filter((channel) => channel.impressions > 0)
                         .slice(0, 4)
                         .map((channel) => (
-                        <span key={channel.name} className="chart-card-row">
-                          <span>{channel.name}</span>
-                          <span>{withCommas(channel.impressions)}</span>
-                        </span>
-                      ))}
+                          <span key={channel.name} className="chart-card-row">
+                            <span>{channel.name}</span>
+                            <span>{withCommas(channel.impressions)}</span>
+                          </span>
+                        ))}
                     </span>
                   ) : null
                 }
               />
-            </div>
-            <div className="panel">
+            )}
+            {measure === "engagement" && (
               <MonthChart
                 title="Engagement rate by month"
                 note="Last 12 months"
@@ -326,11 +347,8 @@ export function Dashboard({
                 column="Average engagement rate"
                 detail={(month) => <span className="chart-card-sub">{month.posts === 1 ? "1 post" : `${month.posts} posts`}</span>}
               />
-            </div>
-          </section>
-
-          <section className="dash-row">
-            <div className="panel">
+            )}
+            {measure === "posts" && (
               <MonthChart
                 title="Posts per month"
                 note="Last 12 months"
@@ -341,78 +359,74 @@ export function Dashboard({
                 axis={String}
                 column="Posts"
               />
-            </div>
-            <div className="panel">
-              <figure className="chart">
-                <figcaption className="chart-head">
-                  <span className="chart-title">Posts by channel</span>
-                  <span className="chart-note">To date</span>
-                </figcaption>
-                <ul className="bars">
-                  {channels.map((channel) => (
-                    <li key={channel.name} className="bar-row">
-                      <span className="bar-name">{channel.name}</span>
-                      <span className="bar-track" aria-hidden="true">
-                        <span className="bar-fill" style={{ width: `${(channel.posts / mostPosts) * 100}%` }} />
-                      </span>
-                      <span className="bar-value">{withCommas(channel.posts)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </figure>
-            </div>
-          </section>
-
-          <section className="panel">
-            <div className="chart-head">
-              <span className="chart-title">Top posts</span>
-              <span className="chart-note">Last 12 months, by impressions</span>
-            </div>
-            {best.length === 0 ? (
-              <p className="dash-quiet">No posts with impressions in the last 12 months.</p>
-            ) : (
-              <div className="top-scroll">
-                <table className="posts-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Post</th>
-                      <th scope="col" className="is-number">
-                        Impressions
-                      </th>
-                      <th scope="col" className="is-number">
-                        Engagement
-                      </th>
-                      <th scope="col" className="is-number">
-                        Reactions
-                      </th>
-                      <th scope="col" className="is-number">
-                        Comments
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {best.map((post) => (
-                      <tr key={post.id} className="is-pick" onClick={() => onPick(post)}>
-                        <th scope="row">
-                          <button type="button" className="top-link">
-                            <NetworkIcons channels={[post.channel || post.service]} gutter />
-                            <span className="top-title">{post.title}</span>
-                          </button>
-                          <span className="top-note">{dayText(post.publishedAt)}</span>
-                        </th>
-                        <td className="is-number">{withCommas(post.impressions)}</td>
-                        <td className="is-number">{post.hasEngagement ? percent(post.engagement) : "–"}</td>
-                        <td className="is-number">{withCommas(post.reactions)}</td>
-                        <td className="is-number">{withCommas(post.comments)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
             )}
           </section>
 
-          {partial && <p className="dash-foot">Notion holds more posts than this page can read at once, so the oldest are left out of these figures.</p>}
+          <section className="dash-row is-lists">
+            <div className="panel">
+              <h2 className="chart-title">
+                <MetricIcon name="impressions" />
+                Most seen
+              </h2>
+              {best.length === 0 ? (
+                <p className="dash-quiet">No posts with impressions yet.</p>
+              ) : (
+                <>
+                  <table className="posts-table">
+                    <thead>
+                      <tr>
+                        <th scope="col"><span className="sr-only">Post</span></th>
+                        <th scope="col" className="is-number">Seen</th>
+                        <th scope="col" className="is-number">Engaged</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {shown.map((post) => (
+                        <tr key={post.id} className="is-pick" onClick={() => onPick(post)}>
+                          <th scope="row">
+                            <button type="button" className="top-link">
+                              <NetworkIcons channels={[post.channel || post.service]} gutter />
+                              <span className="top-title">{post.title}</span>
+                            </button>
+                            <span className="top-note">{dayText(post.publishedAt)}</span>
+                          </th>
+                          <td className="is-number">{withCommas(post.impressions)}</td>
+                          <td className="is-number is-soft">{post.hasEngagement ? percent(post.engagement) : "–"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {best.length > TOP_SHOWN && (
+                    <button type="button" className="dash-more" aria-expanded={everyPost} onClick={() => setEveryPost(!everyPost)}>
+                      {everyPost ? "Show fewer" : `Show all ${best.length}`}
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+            <div className="panel">
+              <h2 className="chart-title">
+                <MetricIcon name="posts" />
+                Posts by channel
+              </h2>
+              <ul className="bars">
+                {channels.map((channel) => (
+                  <li key={channel.name} className="bar-row">
+                    <span className="bar-name">
+                      <NetworkIcons channels={[channel.name]} />
+                      {channel.name.replace(/\([^)]*\)/, "").trim()}
+                    </span>
+                    <span className="bar-track" aria-hidden="true">
+                      <span className="bar-fill" style={{ width: `${(channel.posts / mostPosts) * 100}%` }} />
+                    </span>
+                    <span className="bar-value">{withCommas(channel.posts)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          {partial && <p className="dash-foot">Notion holds more posts than this page can read at once, so the oldest are left out.</p>}
         </>
       )}
     </div>

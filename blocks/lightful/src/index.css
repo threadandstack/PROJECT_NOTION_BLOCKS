@@ -45,6 +45,9 @@
   --ease-glide: cubic-bezier(0.3, 0.7, 0.2, 1);
   --time-glide: 0.38s;
   --time-quick: 0.15s;
+  /* One ease-out for everything that answers a press or arrives; a larger move gets the longer time. */
+  --ease-out: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --time-move: 0.24s;
   font-family: var(--font-sans);
   color: var(--ink);
 }
@@ -3392,4 +3395,176 @@ button.mark {
 .daybreak a:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+/*
+ * Analytics, wave three. One period for the whole view, said once beside the
+ * title. Three figures, and each is the switch for the one chart beneath:
+ * the chosen figure is marked by a line under it, by position and not by
+ * colour. Two lists follow, each on its own pane, and nothing else.
+ */
+.dash-head {
+  align-items: baseline;
+}
+
+.dash-period {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tile {
+  position: relative;
+  align-items: flex-start;
+  padding: 6px 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tile::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 44px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transform-origin: 0 50%;
+  transition: opacity var(--time-quick) var(--ease-out), transform var(--time-move) var(--ease-out);
+}
+
+.tile.is-on::after {
+  opacity: 1;
+  transform: none;
+}
+
+.tile:not(.is-on) .tile-value {
+  color: var(--ink-soft);
+}
+
+@media (hover: hover) {
+  .tile:not(.is-on):hover .tile-value {
+    color: var(--ink);
+  }
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 6px;
+}
+
+.tile-value {
+  transition: color var(--time-quick) var(--ease-out);
+}
+
+h2.chart-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+h2.chart-title svg {
+  flex: none;
+}
+
+.dash-row.is-lists {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+}
+
+.dash .posts-table thead th {
+  padding-bottom: 2px;
+  font-weight: 500;
+}
+
+.posts-table .is-soft {
+  color: var(--ink-soft);
+}
+
+.bars {
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 8px 0 6px;
+}
+
+.bar-row {
+  grid-template-columns: minmax(0, 12.5em) minmax(40px, 1fr) 2.4em;
+}
+
+.bar-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* "Show all": the rest of a list, one press away. */
+.dash-more,
+.view-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  margin-top: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: color var(--time-quick) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .dash-more:hover,
+  .view-more:hover {
+    color: var(--ink);
+  }
+}
+
+.dash-more:focus-visible,
+.view-more:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (pointer: coarse) {
+  .dash-more,
+  .view-more {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 900px) {
+  .dash-row.is-lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 600px) {
+  .tile-value {
+    font-size: 30px;
+  }
+
+  .tile-label svg {
+    display: none;
+  }
 }
