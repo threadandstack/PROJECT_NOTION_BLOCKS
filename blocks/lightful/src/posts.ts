@@ -416,6 +416,46 @@ export function compact(value: number): string {
 
 // ── The scratchpad's steps ──────────────────────────────────────────────────
 
+// ── Moving a card on the board ───────────────────────────────────────────────
+
+/**
+ * What dropping a card on a column of the board does. Only two columns can be
+ * dropped into: a post is sent from its own screen, where its time and
+ * channels are, and it reaches "published" by going out, not by being put there.
+ */
+export function boardDrop(column: string): { status: string } | { refuse: string } {
+  if (column === "drafts") return { status: NEW_STATUS }
+  if (column === "held") return { status: STATUS_HOLD }
+  if (column === "queued") return { refuse: "Open the post to choose when it goes out." }
+  if (column === "published") return { refuse: "A post lands here once it has gone out." }
+  return { refuse: "Only a post that didn't send lands here." }
+}
+
+/**
+ * Whether a card can be moved or deleted from the page. A post already handed
+ * to the scheduler can't: changing its row here would not stop it going out.
+ */
+export const isLoose = isEditable
+
+/** The other columns a card can go to, for the buttons that move it without dragging. */
+export function boardMoves(post: Pick<Post, "status" | "handedOver">): { column: string; label: string; status: string }[] {
+  if (!isLoose(post)) return []
+  return [
+    { column: "drafts", label: "To drafting", status: NEW_STATUS },
+    { column: "held", label: "To on hold", status: STATUS_HOLD },
+  ].filter((move) => move.status !== post.status)
+}
+
+/** Posts with a move that Notion hasn't answered yet shown where they were put. */
+export function withStatuses<P extends Post>(posts: readonly P[], moved: Readonly<Record<string, string>>): P[] {
+  return posts.map((post) => (moved[post.id] && moved[post.id] !== post.status ? { ...post, status: moved[post.id] } : post))
+}
+
+/** The moves Notion has now answered: the post's own status has caught up. */
+export function settled(posts: readonly Post[], moved: Readonly<Record<string, string>>): string[] {
+  return posts.filter((post) => moved[post.id] !== undefined && moved[post.id] === post.status).map((post) => post.id)
+}
+
 /**
  * What a post on the scratchpad can be, in the order a press of its circle
  * walks them, and the Notion icon the page gives it at each. The walk never

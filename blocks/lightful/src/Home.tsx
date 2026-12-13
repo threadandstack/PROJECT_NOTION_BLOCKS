@@ -5,6 +5,7 @@ import { byWeek, compare, comparedLine, homeLine, latest } from "./glance"
 import type { SectionName } from "./icons"
 import { GoIcon, NetworkIcons, PlusIcon, SectionIcon } from "./icons"
 import type { Board, Post, Result } from "./posts"
+import { pickPost } from "./picks"
 import { postName, whenText } from "./posts"
 import { shortDay } from "./snapshots"
 import { SILENT } from "./states"
@@ -122,7 +123,7 @@ function Cards({ posts, note, onOpen }: { posts: readonly Post<Row>[]; note: (po
   return (
     <ul className="board-cards">
       {posts.map((post) => (
-        <li key={post.id}>
+        <li key={post.id} {...pickPost(post, onOpen)}>
           <button type="button" className="board-card home-card" onClick={() => onOpen(post)}>
             <span className="home-result-name">
               {post.channels.length > 0 ? <NetworkIcons channels={post.channels} /> : <SectionIcon name="draft" size={14} />}

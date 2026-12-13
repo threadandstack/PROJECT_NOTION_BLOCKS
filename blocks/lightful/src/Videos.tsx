@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
 import { CircleIcon, OutIcon, PlusIcon, SectionIcon } from "./icons"
+import { pickVideo } from "./picks"
 import { shortDay } from "./snapshots"
 import type { Row } from "./rows"
 import type { Video } from "./videoPlan"
@@ -20,7 +21,7 @@ function VideoRows({ videos, steps, named = false, onStep, onOpen }: { videos: r
         const next = nextVideoStep(video.status, steps)
         const note = [named ? "" : video.epic, video.shootDate ? `Shoot ${shortDay(video.shootDate)}` : "", video.date && !video.shootDate ? shortDay(video.date) : ""].filter(Boolean).join(" · ")
         return (
-          <li key={video.id} className="scratch-row video-row" onClick={() => onOpen(video)}>
+          <li key={video.id} className="scratch-row video-row" {...pickVideo(video, onOpen)} onClick={() => onOpen(video)}>
             <button
               type="button"
               className="scratch-step"

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
 import { NetworkIcons, PlusIcon, SectionIcon } from "./icons"
+import { pickPost } from "./picks"
 import type { Post } from "./posts"
 import { postName, STATUS_PUBLISHED, whenText } from "./posts"
 import type { Row } from "./rows"
@@ -197,6 +198,7 @@ export function StoryBuilder({
                       key={post.id}
                       className={["story-card", dragging === post.id ? "is-dragging" : "", drop?.campaign === story.name && drop.index === index ? "is-before" : "", drop?.campaign === story.name && drop.index === index + 1 && index === story.posts.length - 1 ? "is-after" : ""].filter(Boolean).join(" ")}
                       {...dragProps(post)}
+                      {...pickPost(post, onOpen)}
                       onDragOver={(event) => {
                         if (!dragging) return
                         event.preventDefault()
@@ -270,7 +272,7 @@ export function StoryBuilder({
             ) : (
               <ul className="story-cards">
                 {loose.map((post) => (
-                  <li key={post.id} className={dragging === post.id ? "story-card is-dragging" : "story-card"} {...dragProps(post)}>
+                  <li key={post.id} className={dragging === post.id ? "story-card is-dragging" : "story-card"} {...dragProps(post)} {...pickPost(post, onOpen)}>
                     <div className="story-body">
                       <button type="button" className="story-open" onClick={() => onOpen(post)}>
                         <span className="board-card-title">{postName(post)}</span>

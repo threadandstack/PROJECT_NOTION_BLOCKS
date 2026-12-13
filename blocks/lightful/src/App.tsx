@@ -18,7 +18,8 @@ import type { Reading } from "./shade"
 import { lightOf, readPicture } from "./shade"
 import { settle, stamp, suits } from "./pool"
 import type { Post, Result } from "./posts"
-import { compact, DRAFT_STATUSES, iconFor, NEW_STATUS, nextStep, planBoard, STATUS_IDEA, STATUS_PUBLISHED, summarise, toPosts, toResults } from "./posts"
+import { compact, DRAFT_STATUSES, iconFor, NEW_STATUS, nextStep, planBoard, postName, settled, STATUS_IDEA, STATUS_PUBLISHED, summarise, toPosts, toResults, withStatuses } from "./posts"
+import { Picker } from "./Picker"
 import { Published } from "./Published"
 import type { Row } from "./rows"
 import { addRow, openLink, useRows, useSchemasByKey } from "./rows"
@@ -193,7 +194,14 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
   const schemas = useSchemasByKey("posts")
 
   const posts = useMemo(() => toPosts(postRows.rows), [postRows.rows])
-  const board = useMemo(() => planBoard(posts), [posts])
+  // A card moved on the board shows in its new column at once; `moved` holds the move until Notion answers.
+  const [moved, setMoved] = useState<Record<string, string>>({})
+  const board = useMemo(() => planBoard(withStatuses(posts, moved)), [posts, moved])
+  useEffect(() => {
+    const done = settled(posts, moved)
+    if (done.length === 0) return
+    setMoved((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !done.includes(id))))
+  }, [posts, moved])
   const results = useMemo(() => toResults(resultRows.rows), [resultRows.rows])
   const summary = useMemo(() => summarise(results, now, RESULT_DAYS), [results, now])
 
@@ -295,6 +303,34 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
       setNotice(`Couldn't change that. ${moved.error.message}`)
     }
   }
+
+  /** Put posts in another column of the board. One that Notion refuses goes back, and the page says so. */
+  const moveTo = (moving: readonly Post<Row>[], status: string) => {
+    setMoved((current) => ({ ...current, ...Object.fromEntries(moving.map((post) => [post.id, status])) }))
+    for (const post of moving) {
+      void post.row
+        .update({ properties: { status: statusWrite(status) }, icon: iconFor(status) })
+        .catch((thrown: unknown) => ({ status: "error", error: { message: thrown instanceof Error ? thrown.message : String(thrown) } }) as const)
+        .then((saved) => {
+          if (saved.status !== "error") return
+          setMoved((current) => {
+            const { [post.id]: _undone, ...rest } = current
+            return rest
+          })
+          setNotice(`“${postName(post)}” couldn't be moved, and is back where it was. ${saved.error.message}`)
+        })
+    }
+  }
+
+  // A post that is open for writing and has since been deleted: the writing surface lets go of it,
+  // so nothing typed there can bring the post back as a new one.
+  useEffect(() => {
+    if (open === "new" || view === "write" || postRows.isLoading) return
+    if (!posts.some((post) => post.id === open)) {
+      setSession((count) => count + 1)
+      setOpen("new")
+    }
+  }, [open, view, posts, postRows.isLoading])
 
   const addIdea = async (name: string): Promise<boolean> => {
     const made = await addRow("posts", { title: { type: "title", title: [{ plainText: name }] }, status: statusWrite(STATUS_IDEA) }, iconFor(STATUS_IDEA)).catch(
@@ -485,7 +521,7 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
           )}
           {view === "story" && <StoryBuilder posts={posts} now={now} quiet={quiet} onOpen={(post) => show(post.id)} onSave={saveStory} />}
           {view === "videos" && <Videos videos={shownVideos} steps={videoSteps} quiet={videosQuiet} onAdd={addVideo} onStep={(video) => void stepVideo(video)} onOpen={(video) => void openVideo(video)} />}
-          {view === "board" && <Board board={board} now={now} quiet={quiet} onOpen={(post) => show(post.id)} onNew={() => show("new")} />}
+          {view === "board" && <Board board={board} now={now} quiet={quiet} onOpen={(post) => show(post.id)} onNew={() => show("new")} onMove={moveTo} />}
           {view === "scratch" && (
             <ScratchPad ideas={scratch} quiet={quiet} onAdd={addIdea} onOpen={(post) => show(post.id)} onDraft={(post) => void startDrafting(post)} onStep={(post) => void step(post)} />
           )}
@@ -524,6 +560,8 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
           )}
         </p>
       </footer>
+
+      <Picker onNotice={setNotice} />
 
       {notice && (
         <div className="notice" role="status">

@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { resultsFor, withCommas } from "./analytics"
 import type { MetricName, SectionName } from "./icons"
 import { CircleIcon, MetricIcon, NetworkIcons, PlusIcon, SectionIcon } from "./icons"
 import type { Board as BoardPlan, Post, Result } from "./posts"
-import { circleFor, nextStep, postName, ringOf, STATUS_IDEA, whenText } from "./posts"
+import { pickedIds, pickPost } from "./picks"
+import { boardDrop, boardMoves, circleFor, isLoose, nextStep, postName, ringOf, STATUS_IDEA, whenText } from "./posts"
 import type { Row } from "./rows"
 import { SILENT } from "./states"
 
@@ -24,7 +25,47 @@ function snippet(post: Post): string {
 
 type Column = { key: string; icon: SectionName; label: string; posts: readonly Post<Row>[]; empty: string; note: (post: Post<Row>) => string }
 
-export function Board({ board, now, quiet, onOpen, onNew }: { board: BoardPlan<Post<Row>>; now: Date; quiet: string | null; onOpen: (post: Post<Row>) => void; onNew: () => void }) {
+export function Board({
+  board,
+  now,
+  quiet,
+  onOpen,
+  onNew,
+  onMove,
+}: {
+  board: BoardPlan<Post<Row>>
+  now: Date
+  quiet: string | null
+  onOpen: (post: Post<Row>) => void
+  onNew: () => void
+  /** Put posts in another column: sets each one's status. */
+  onMove: (posts: readonly Post<Row>[], status: string) => void
+}) {
+  // The card being dragged, the column it is over, and why a column won't take it.
+  const [dragging, setDragging] = useState<string | null>(null)
+  const [over, setOver] = useState<string | null>(null)
+  const [refused, setRefused] = useState<{ column: string; why: string } | null>(null)
+  // Why a column wouldn't take a card is said for a few seconds, then goes.
+  useEffect(() => {
+    if (!refused) return
+    const timer = setTimeout(() => setRefused(null), 6000)
+    return () => clearTimeout(timer)
+  }, [refused])
+  const everyPost = [...board.drafts, ...board.held, ...board.queued, ...board.failed, ...board.published]
+
+  /** Drop the dragged card on a column. If it is one of several chosen, they all go. */
+  const dropOn = (column: string, id: string | null) => {
+    setDragging(null)
+    setOver(null)
+    const drop = boardDrop(column)
+    if (!id) return
+    if ("refuse" in drop) return setRefused({ column, why: drop.refuse })
+    setRefused(null)
+    const chosen = pickedIds()
+    const ids = chosen.includes(id) ? chosen : [id]
+    const moving = everyPost.filter((post) => ids.includes(post.id) && isLoose(post) && post.status !== drop.status)
+    if (moving.length > 0) onMove(moving, drop.status)
+  }
   const columns: Column[] = [
     { key: "drafts", icon: "draft", label: "Drafting", posts: board.drafts, empty: "Posts you are writing show here.", note: (post) => (post.channels.length > 0 ? "" : "No channel yet") },
     { key: "held", icon: "hold", label: "On hold", posts: board.held, empty: "Posts you pause show here.", note: (post) => (post.channels.length > 0 ? "" : "No channel yet") },
@@ -55,12 +96,38 @@ export function Board({ board, now, quiet, onOpen, onNew }: { board: BoardPlan<P
       </header>
       <div className="board" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>
         {columns.map((column, place) => (
-          <section key={column.key} className="board-column" aria-label={column.label}>
+          <section
+            key={column.key}
+            className={over === column.key ? ("refuse" in boardDrop(column.key) ? "board-column is-refusing" : "board-column is-target") : "board-column"}
+            aria-label={column.label}
+            onDragOver={(event) => {
+              // A column that won't take the card still accepts the drop, so it can say why.
+              event.preventDefault()
+              event.dataTransfer.dropEffect = "move"
+              if (over === column.key) return
+              setOver(column.key)
+              // The reason shows as soon as the card is over the column, and again on the drop.
+              const drop = boardDrop(column.key)
+              if (dragging && "refuse" in drop) setRefused({ column: column.key, why: drop.refuse })
+            }}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver((current) => (current === column.key ? null : current))
+            }}
+            onDrop={(event) => {
+              event.preventDefault()
+              dropOn(column.key, dragging ?? event.dataTransfer.getData("text/plain"))
+            }}
+          >
             <h2 className="board-heading">
               <SectionIcon name={column.icon} />
               {column.label}
               {column.posts.length > 0 && <span className="board-count">{column.posts.length}</span>}
             </h2>
+            {refused?.column === column.key && (
+              <p className="board-empty board-refusal" role="status">
+                {refused.why}
+              </p>
+            )}
             {column.posts.length === 0 ? (
               <p className="board-empty">
                 {quiet === null ? column.empty : place === 0 ? quiet : SILENT}
@@ -73,7 +140,25 @@ export function Board({ board, now, quiet, onOpen, onNew }: { board: BoardPlan<P
             ) : (
               <ul className="board-cards">
                 {column.posts.map((post) => (
-                  <li key={post.id}>
+                  <li
+                    key={post.id}
+                    className={dragging === post.id ? "board-item is-dragging" : isLoose(post) ? "board-item is-loose" : "board-item"}
+                    {...pickPost(post, onOpen)}
+                    {...(isLoose(post)
+                      ? {
+                          draggable: true,
+                          onDragStart: (event: React.DragEvent) => {
+                            event.dataTransfer.effectAllowed = "move"
+                            event.dataTransfer.setData("text/plain", post.id)
+                            setDragging(post.id)
+                          },
+                          onDragEnd: () => {
+                            setDragging(null)
+                            setOver(null)
+                          },
+                        }
+                      : {})}
+                  >
                     <button type="button" className="board-card" onClick={() => onOpen(post)}>
                       <span className="board-card-title">{postName(post)}</span>
                       {snippet(post) && <span className="board-card-words">{snippet(post)}</span>}
@@ -83,6 +168,16 @@ export function Board({ board, now, quiet, onOpen, onNew }: { board: BoardPlan<P
                         {column.note(post) && <span className="board-card-note">{column.note(post)}</span>}
                       </span>
                     </button>
+                    {/* The same move without dragging: for a keyboard, and for a finger. */}
+                    {boardMoves(post).length > 0 && (
+                      <div className="story-moves board-moves">
+                        {boardMoves(post).map((move) => (
+                          <button key={move.column} type="button" className="story-move" onClick={() => onMove([post], move.status)} aria-label={`Move “${postName(post)}” ${move.label.toLowerCase()}`}>
+                            {move.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -174,7 +269,7 @@ export function ScratchPad({
       ) : (
         <ul className="scratch-list">
           {shown.map((idea) => (
-            <li key={idea.id} className="scratch-row" onClick={() => onOpen(idea)}>
+            <li key={idea.id} className="scratch-row" {...pickPost(idea, onOpen)} onClick={() => onOpen(idea)}>
               <button
                 type="button"
                 className="scratch-step"

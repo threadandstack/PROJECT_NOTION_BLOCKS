@@ -214,3 +214,20 @@ between them the inner radius is the outer one less the padding (a menu sheet
 is 16px with 6px of padding, so its rows are 10px, `--radius-row`). Where
 two edges meet they share one radius. The network previews keep the corners
 of the networks they imitate.
+
+## Choosing, deleting and moving
+
+- A row the page can delete is marked with `pickable` (through `picks.ts`):
+  ideas, drafts, held and failed posts, and videos. A post handed to the
+  scheduler or already published is not: deleting its row would not stop it
+  going out, so the page does not offer it.
+- Delete is Notion's archive, and the page offers Undo. `pick.ts`, `Picker.tsx`
+  and `pick.css` are shared with Daybreak and Weave and stay identical; how a
+  chosen row looks here is set in `index.css`.
+- On the content board a card drags into Drafting or On hold. The other columns
+  say why they won't take it, under their heading, for a few seconds. If the
+  dragged card is one of several chosen, they all move.
+- Every drag has a button that does the same: a card shows "To drafting" or
+  "To on hold" under it on hover, on focus, and always on a touch screen.
+- A move shows at once. If Notion refuses it, the card goes back and the notice
+  says so.
