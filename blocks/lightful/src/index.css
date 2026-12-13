@@ -3597,8 +3597,33 @@ h2.chart-title svg {
 .composer-more {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px 18px;
   margin-top: 18px;
+}
+
+/*
+ * Adding is not choosing. A channel is a pill you switch on; these are plain
+ * words with a plus, so the two are never mistaken for each other. The wash
+ * under the pointer still shows where a press will land.
+ */
+.composer .composer-more .chip,
+.composer .chip.composer-add {
+  margin-left: -10px;
+  padding-left: 10px;
+  padding-right: 12px;
+  border-color: transparent;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--ink-soft);
+}
+
+@media (hover: hover) {
+  .composer .composer-more .chip:hover,
+  .composer .chip.composer-add:hover:not(:disabled) {
+    background: rgba(17, 23, 33, 0.68);
+    color: var(--ink);
+  }
 }
 
 /*
