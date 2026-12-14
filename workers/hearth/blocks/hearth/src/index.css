@@ -5583,3 +5583,21 @@ textarea.field-input {
   margin: 10px 0 2px;
   list-style: none;
 }
+
+/* Past its date: the page's one accent, as a mark and never as small words. */
+.pipeline-due {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--ember);
+  vertical-align: 1px;
+}
+
+.field-saved {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-faint);
+}

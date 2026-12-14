@@ -1,6 +1,7 @@
 import { useState } from "react"
 import type { Book, Column, Deal } from "./crm"
-import { agoText, companyOfDeal, dealName, lastTouch, money, stageMoves } from "./crm"
+import { QUIET_DAYS } from "./config"
+import { agoText, byUrgency, companyOfDeal, dealName, lastTouch, money, needsYou, stageMoves } from "./crm"
 import { Icon, PlusIcon } from "./icons"
 import { pickable } from "./Picker"
 import type { Row } from "./rows"
@@ -50,6 +51,9 @@ export function Pipeline({
   const [adding, setAdding] = useState(false)
   const [failed, setFailed] = useState(false)
   const everyDeal = columns.flatMap((column) => column.deals)
+  // What is waiting on you, so each column reads from the top as what to do next. Deals that are over wait on nobody.
+  const waiting = closed ? [] : needsYou(book, now, QUIET_DAYS)
+  const whyOf = new Map(waiting.map((one) => [one.deal.id, one.why]))
 
   const dropOn = (stage: string, id: string | null) => {
     setDragging(null)
@@ -154,9 +158,12 @@ export function Pipeline({
               <p className="board-empty">{quiet === null ? "" : place === 0 ? quiet : SILENT}</p>
             ) : (
               <ul className="board-cards">
-                {column.deals.map((deal) => {
+                {byUrgency(book, column.deals, waiting).map((deal) => {
                   const company = companyOfDeal(book, deal)
-                  const touched = agoText(lastTouch(book, deal), now)
+                  const why = whyOf.get(deal.id) ?? ""
+                  const due = why.startsWith("Due ")
+                  // One muted line: why it waits, said shortly, or when it was last touched.
+                  const touched = due ? why : why === "Nothing logged yet" ? "Nothing logged" : agoText(lastTouch(book, deal), now)
                   return (
                     <li
                       key={deal.id}
@@ -178,7 +185,12 @@ export function Pipeline({
                         {company && <span className="board-card-words">{company}</span>}
                         <span className="board-card-meta">
                           {money(deal.value) && <span className="board-card-note pipeline-value">{money(deal.value)}</span>}
-                          {touched && <span className="board-card-note">{touched}</span>}
+                          {touched && (
+                            <span className="board-card-note">
+                              {due && <span className="pipeline-due" aria-hidden="true" />}
+                              {touched}
+                            </span>
+                          )}
                         </span>
                       </button>
                       {stageMoves(deal.stage).length > 0 && (

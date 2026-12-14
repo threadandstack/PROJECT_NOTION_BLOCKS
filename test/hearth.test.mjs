@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
-import { bookOf, glanceOf, heardLately, gmailDraft, gmailThreads, inPlay, money, needsYou, peopleList, planBoard, settled, stageMoves, touchLink, withStages } from "../workers/hearth/blocks/hearth/src/crm.ts"
+import { bookOf, byUrgency, glanceOf, heardLately, gmailDraft, gmailThreads, inPlay, money, needsYou, peopleList, planBoard, settled, stageMoves, touchLink, withStages } from "../workers/hearth/blocks/hearth/src/crm.ts"
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replace(/\r\n/g, "\n")
 const NOW = new Date("2026-12-14T12:00:00Z")
@@ -72,6 +72,9 @@ test("what waits on you: overdue, never contacted, or quiet for a fortnight", ()
   assert.match(why.late, /^Due /)
   assert.equal(why.bare, "Nothing logged yet")
   assert.match(why.quiet, /^Last contact /)
+  const order = byUrgency(book, book.deals.filter((one) => ["warm", "quiet", "late", "bare"].includes(one.id)), waiting).map((one) => one.id)
+  assert.equal(order.at(-1), "warm", "what is in hand sits below what waits")
+  assert.equal(order[0], "bare", "never contacted waits longest")
   const glance = glanceOf(book, NOW, 14)
   assert.equal(glance.open, 5, "an unknown stage counts as open")
   assert.equal(glance.worth, 12000)

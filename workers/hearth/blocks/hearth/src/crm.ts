@@ -312,6 +312,21 @@ export function heardLately<D, P>(book: Book<D, P>, limit: number): Touch[] {
   return latest
 }
 
+/**
+ * A column read from the top as a list of what to do: the deals waiting on
+ * you first, the longest-waiting at the head, then the rest with the most
+ * recently touched last.
+ */
+export function byUrgency<D, P>(book: Book<D, P>, deals: readonly Deal<D>[], waiting: readonly Waiting<D>[]): Deal<D>[] {
+  const place = new Map(waiting.map((one, at) => [one.deal.id, at]))
+  return [...deals].sort((one, other) => {
+    const a = place.get(one.id)
+    const b = place.get(other.id)
+    if (a !== undefined || b !== undefined) return (a ?? Number.MAX_SAFE_INTEGER) - (b ?? Number.MAX_SAFE_INTEGER)
+    return lastTouch(book, one).localeCompare(lastTouch(book, other))
+  })
+}
+
 /** Deals as they will be once moves the page has asked for are answered. */
 export function withStages<D>(deals: readonly Deal<D>[], moved: Readonly<Record<string, string>>): Deal<D>[] {
   return deals.map((deal) => (moved[deal.id] && moved[deal.id] !== deal.stage ? { ...deal, stage: moved[deal.id] } : deal))

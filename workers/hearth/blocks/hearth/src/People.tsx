@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { LIST_SHOWN } from "./config"
 import type { Book, Person } from "./crm"
 import { agoText, peopleList, personName } from "./crm"
@@ -38,6 +38,18 @@ export function People({
   const inPlay = useMemo(() => peopleList(book, "", false).length, [book])
   const shown = every || query ? lines.slice(0, 200) : lines.slice(0, LIST_SHOWN)
   const wanted = query.trim()
+  // "/" puts the cursor in the search, as it does in most tools, unless something is already being typed in.
+  const field = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const at = event.target as HTMLElement | null
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || (at && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName))) return
+      event.preventDefault()
+      field.current?.focus()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
 
   const add = async () => {
     if (!wanted || adding) return
@@ -68,6 +80,7 @@ export function People({
       <div className="scratch-add">
         <Icon name="search" />
         <input
+          ref={field}
           className="scratch-input"
           value={query}
           onChange={(event) => {

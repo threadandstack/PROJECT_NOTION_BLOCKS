@@ -27,7 +27,13 @@ export function Field({
   onSave: (next: string) => Promise<WriteResult>
 }) {
   const [draft, setDraft] = useState(value)
-  const [state, setState] = useState<"still" | "saving" | "failed">("still")
+  const [state, setState] = useState<"still" | "saving" | "saved" | "failed">("still")
+  // "Saved" is said for a moment and then goes: enough to trust the field, not enough to read twice.
+  useEffect(() => {
+    if (state !== "saved") return
+    const timer = setTimeout(() => setState("still"), 1800)
+    return () => clearTimeout(timer)
+  }, [state])
   // What Notion holds changes under the field when it is edited elsewhere; a field being typed in is left alone.
   const [held, setHeld] = useState(false)
   useEffect(() => {
@@ -40,7 +46,7 @@ export function Field({
     if (next === value.trim() || state === "saving") return
     setState("saving")
     const saved = await onSave(next).catch(() => ({ status: "error" as const, error: { message: "" } }))
-    setState(saved.status === "error" ? "failed" : "still")
+    setState(saved.status === "error" ? "failed" : "saved")
   }
 
   const shared = {
@@ -60,6 +66,11 @@ export function Field({
       <span className="field-label">
         <Icon name={icon} size={14} />
         {label}
+        {state === "saved" && (
+          <span className="field-saved" role="status">
+            Saved
+          </span>
+        )}
       </span>
       {long ? (
         <textarea {...shared} rows={3} />
