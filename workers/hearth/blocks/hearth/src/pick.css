@@ -1,0 +1,152 @@
+/*
+ * Choosing and removing rows (Picker.tsx). The same file in every Daybreak
+ * page, so its colours are written out, not taken from a page's own tokens.
+ */
+
+/* A finger resting on a row chooses it; the phone's own press-and-hold menu would get in the way. */
+[data-pick] {
+  -webkit-touch-callout: none;
+}
+
+[data-pick][data-picked] {
+  background: rgba(245, 237, 227, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(245, 237, 227, 0.3);
+  border-radius: 8px;
+}
+
+/* While a box is being drawn nothing under it is selected as text, and nothing lights up as hovered. */
+.is-picking,
+.is-picking * {
+  user-select: none !important;
+  cursor: crosshair !important;
+}
+
+.pick-box {
+  position: fixed;
+  z-index: 60;
+  border: 1px solid rgba(245, 237, 227, 0.6);
+  border-radius: 3px;
+  background: rgba(245, 237, 227, 0.1);
+  pointer-events: none;
+}
+
+.pick-menu,
+.pick-bar {
+  position: fixed;
+  z-index: 61;
+  font-family: Inter, "Inter Variable", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.3;
+  color: #f5ede3;
+  background: rgba(22, 26, 32, 0.94);
+  border: 1px solid rgba(245, 237, 227, 0.16);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(14px);
+  animation: pick-in 0.15s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+.pick-menu {
+  display: grid;
+  gap: 2px;
+  min-width: 180px;
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.pick-bar {
+  left: 50%;
+  bottom: 22px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 14px;
+  border-radius: 999px;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+
+.pick-count {
+  margin-right: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-item,
+.pick-act {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.pick-act {
+  border-radius: 999px;
+  padding: 0 12px;
+}
+
+.pick-item.is-delete,
+.pick-act.is-delete {
+  color: #ffb4a6;
+}
+
+.pick-item:disabled,
+.pick-act:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pick-item:focus-visible,
+.pick-act:focus-visible {
+  outline: 2px solid rgba(245, 237, 227, 0.9);
+  outline-offset: 1px;
+}
+
+.pick-item:active,
+.pick-act:active {
+  scale: 0.97;
+}
+
+@media (hover: hover) {
+  .pick-item:hover,
+  .pick-act:hover {
+    background: rgba(245, 237, 227, 0.12);
+  }
+}
+
+.pick-key {
+  font: inherit;
+  font-size: 12px;
+  color: rgba(245, 237, 227, 0.68);
+}
+
+@keyframes pick-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pick-menu,
+  .pick-bar {
+    animation: none;
+  }
+
+  .pick-item,
+  .pick-act {
+    transition: none;
+  }
+
+  .pick-item:active,
+  .pick-act:active {
+    scale: none;
+  }
+}

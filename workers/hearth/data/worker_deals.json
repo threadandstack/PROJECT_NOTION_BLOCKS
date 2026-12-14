@@ -1,0 +1,250 @@
+{
+  "type": "worker",
+  "name": "Pipeline",
+  "icon": "🎯",
+  "schema": {
+    "title": {
+      "name": "Project name",
+      "type": "title"
+    },
+    "stage": {
+      "name": "Deal Stage",
+      "type": "status",
+      "options": [
+        {
+          "id": "new-leads",
+          "name": "New Leads"
+        },
+        {
+          "id": "identified",
+          "name": "Identified"
+        },
+        {
+          "id": "follow-up",
+          "name": "Follow-up"
+        },
+        {
+          "id": "exploratory",
+          "name": "Exploratory"
+        },
+        {
+          "id": "diagnostic",
+          "name": "Diagnostic"
+        },
+        {
+          "id": "proposal",
+          "name": "Proposal"
+        },
+        {
+          "id": "booked",
+          "name": "Booked"
+        },
+        {
+          "id": "alumni",
+          "name": "Alumni"
+        },
+        {
+          "id": "lost",
+          "name": "Lost"
+        },
+        {
+          "id": "ghosts-unqualified",
+          "name": "Ghosts & Unqualified"
+        }
+      ]
+    },
+    "value": {
+      "name": "Contract Value",
+      "type": "number"
+    },
+    "chance": {
+      "name": "Close Probability",
+      "type": "number"
+    },
+    "closeBy": {
+      "name": "Close by Date",
+      "type": "date"
+    },
+    "contacted": {
+      "name": "Date Contacted",
+      "type": "date"
+    },
+    "notes": {
+      "name": "Notes",
+      "type": "rich_text"
+    },
+    "contacts": {
+      "name": "Associated Contact",
+      "type": "relation",
+      "targetFile": "worker_contacts.json"
+    },
+    "companies": {
+      "name": "Associated Company",
+      "type": "relation",
+      "targetFile": "worker_companies.json"
+    }
+  },
+  "rows": [
+    {
+      "id": "crm-deal-1",
+      "title": "Studio workspace rebuild",
+      "stage": "Proposal",
+      "value": 6500,
+      "chance": 0.6,
+      "contacts": [
+        {
+          "id": "crm-person-1",
+          "table": "block"
+        },
+        {
+          "id": "crm-person-5",
+          "table": "block"
+        }
+      ],
+      "companies": [
+        {
+          "id": "crm-co-1",
+          "table": "block"
+        }
+      ],
+      "closeBy": {
+        "start": "2026-12-26"
+      },
+      "contacted": {
+        "start": "2026-12-11"
+      },
+      "notes": "Proposal sent. Ada wants to start in the new year."
+    },
+    {
+      "id": "crm-deal-2",
+      "title": "Editorial calendar",
+      "stage": "Exploratory",
+      "value": 2400,
+      "chance": 0.3,
+      "contacts": [
+        {
+          "id": "crm-person-2",
+          "table": "block"
+        }
+      ],
+      "companies": [
+        {
+          "id": "crm-co-2",
+          "table": "block"
+        }
+      ],
+      "contacted": {
+        "start": "2026-11-20"
+      }
+    },
+    {
+      "id": "crm-deal-3",
+      "title": "Launch content system",
+      "stage": "Diagnostic",
+      "value": 4200,
+      "chance": 0.45,
+      "contacts": [
+        {
+          "id": "crm-person-3",
+          "table": "block"
+        }
+      ],
+      "companies": [
+        {
+          "id": "crm-co-3",
+          "table": "block"
+        }
+      ],
+      "closeBy": {
+        "start": "2026-12-09"
+      },
+      "contacted": {
+        "start": "2026-12-05"
+      }
+    },
+    {
+      "id": "crm-deal-4",
+      "title": "Founder coaching sprint",
+      "stage": "Follow-up",
+      "value": 1800,
+      "chance": 0.25,
+      "contacts": [
+        {
+          "id": "crm-person-12",
+          "table": "block"
+        }
+      ],
+      "companies": []
+    },
+    {
+      "id": "crm-deal-5",
+      "title": "Clinic operations hub",
+      "stage": "Booked",
+      "value": 9800,
+      "chance": 1,
+      "contacts": [
+        {
+          "id": "crm-person-4",
+          "table": "block"
+        }
+      ],
+      "companies": [
+        {
+          "id": "crm-co-4",
+          "table": "block"
+        }
+      ],
+      "contacted": {
+        "start": "2026-12-12"
+      }
+    },
+    {
+      "id": "crm-deal-6",
+      "title": "Booking and crew rota",
+      "stage": "Alumni",
+      "value": 5200,
+      "chance": 1,
+      "contacts": [
+        {
+          "id": "crm-person-6",
+          "table": "block"
+        }
+      ],
+      "companies": [
+        {
+          "id": "crm-co-5",
+          "table": "block"
+        }
+      ],
+      "contacted": {
+        "start": "2026-07-27"
+      }
+    },
+    {
+      "id": "crm-deal-7",
+      "title": "Podcast back catalogue",
+      "stage": "Lost",
+      "value": 1500,
+      "chance": 0,
+      "contacts": [],
+      "companies": []
+    },
+    {
+      "id": "crm-deal-8",
+      "title": "Team onboarding kit",
+      "stage": "New Leads",
+      "value": 3000,
+      "chance": 0.15,
+      "contacts": [],
+      "companies": [
+        {
+          "id": "crm-co-2",
+          "table": "block"
+        }
+      ],
+      "contacted": {
+        "start": "2026-12-13"
+      }
+    }
+  ]
+}

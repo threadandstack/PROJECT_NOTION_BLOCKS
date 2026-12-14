@@ -1,0 +1,5560 @@
+/*
+ * The relationships page: a pipeline and its people, in Daybreak’s look.
+ * The shell below (glass, type, motion, board, lists) is Lightful’s, copied
+ * so this page stands on its own; its own styles are at the foot.
+ *
+ * The glass, type and motion below are Daybreak's, copied so this page stands
+ * on its own. STYLE.md beside this block says when to use which.
+ */
+
+#root {
+  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-serif: "Crimson Pro Variable", Georgia, "Times New Roman", serif;
+  --ink: #f5ede3;
+  /* Brighter than Daybreak's: this page is read and worked in, and its smallest words must pass 4.5 to 1 on a white patch of photograph. */
+  --ink-soft: rgba(245, 237, 227, 0.9);
+  --ink-faint: rgba(245, 237, 227, 0.8);
+  --ember: #ff9d73;
+  /* A tight dark edge to keep letters crisp on a bright patch, and a wide soft one behind the line. */
+  --shadow: 0 0 1px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.32), 0 1px 18px rgba(0, 0, 0, 0.45);
+
+  /*
+   * Glass: the one material everything that floats is made of. Three weights,
+   * from the heaviest (a window you read in) to the lightest (a pill you
+   * press). Each is dark and part see-through, so the photograph stays
+   * present behind it, and each blurs what is behind so words stay readable.
+   * See STYLE.md beside this block for when to use which.
+   */
+  --glass-pane: rgba(22, 29, 40, 0.44);
+  --glass-sheet: rgba(20, 27, 38, 0.5);
+  --glass-chip: rgba(245, 237, 227, 0.11);
+  --glass-chip-hover: rgba(245, 237, 227, 0.19);
+  --glass-chip-press: rgba(245, 237, 227, 0.26);
+  --glass: var(--glass-sheet);
+  --glass-line: rgba(245, 237, 227, 0.16);
+  /* A thin light edge along the top, as if the glass caught the sky. */
+  --glass-shine: inset 0 1px 0 rgba(245, 237, 227, 0.14);
+  --blur-pane: blur(30px) saturate(1.35);
+  --blur-sheet: blur(22px) saturate(1.2);
+  --blur-chip: blur(14px);
+  --veil: rgba(10, 14, 20, 0.2);
+  --radius-pane: 22px;
+  --radius-sheet: 16px;
+  /* A row or card that lights up under the pointer. Inside a sheet with 6px of padding it is concentric: 16 - 6. */
+  --radius-row: 10px;
+  --radius-chip: 999px;
+  --lift-pane: 0 24px 70px rgba(0, 0, 0, 0.38);
+  --lift-sheet: 0 12px 40px rgba(0, 0, 0, 0.32);
+
+  /*
+   * Motion: one set of times and one curve, used by everything that moves.
+   * A press is answered in --time-quick. Something that changes place or size
+   * takes --time-move. A view or a chart arriving takes --time-enter, and
+   * nothing in the interface takes longer. The curve starts fast and settles
+   * (ease-out), so the page answers at once. Nothing bounces or spins for show.
+   * The photograph behind the page is the one exception: it is scenery, not
+   * interface, and cross-fades slowly in --time-photo.
+   */
+  --ease-out: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --time-quick: 0.15s;
+  --time-move: 0.24s;
+  --time-enter: 0.3s;
+  --time-photo: 1.2s;
+  --time-turn: 0.9s;
+  font-family: var(--font-sans);
+  color: var(--ink);
+}
+
+/*
+ * As a custom page the frame is the height of the window, so the page fills
+ * it. As a block the frame takes the page's own height, which settles at the
+ * lower bound. The upper bound stops the two from chasing each other.
+ */
+.daybreak {
+  position: relative;
+  display: grid;
+  /* One column that may shrink: left to itself it grows to its widest line and pushes the page off a phone. */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  height: clamp(640px, 100vh, 1400px);
+  overflow: hidden;
+  isolation: isolate;
+  background: #1c2533;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── The photograph ───────────────────────────────────────────────────────── */
+
+.backdrop,
+.backdrop-photo,
+.backdrop-shade {
+  position: absolute;
+  inset: 0;
+}
+
+.backdrop {
+  z-index: -1;
+  transition: background-color var(--time-photo) ease;
+}
+
+.backdrop-photo {
+  background-size: cover;
+  background-position: center;
+  animation: photo-in var(--time-photo) ease both;
+}
+
+/*
+ * Darkens the photograph where the words are: the two sides and a band along
+ * the top, where the sky usually is and the smallest words sit. The middle is
+ * left clear. The fades are eased over several stops so no edge shows.
+ */
+.backdrop-shade {
+  background:
+    linear-gradient(
+      to right,
+      rgba(10, 14, 20, 0.52),
+      rgba(10, 14, 20, 0.5) 22%,
+      rgba(10, 14, 20, 0.36) 34%,
+      rgba(10, 14, 20, 0.14) 45%,
+      rgba(10, 14, 20, 0) 54%,
+      rgba(10, 14, 20, 0) 58%,
+      rgba(10, 14, 20, 0.16) 67%,
+      rgba(10, 14, 20, 0.38) 80%,
+      rgba(10, 14, 20, 0.48)
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(10, 14, 20, 0.46),
+      rgba(10, 14, 20, 0.4) 9%,
+      rgba(10, 14, 20, 0.2) 18%,
+      rgba(10, 14, 20, 0.05) 28%,
+      rgba(10, 14, 20, 0.06) 64%,
+      rgba(10, 14, 20, 0.3) 84%,
+      rgba(10, 14, 20, 0.56)
+    );
+}
+
+/*
+ * A second shade for pale photographs only. `--pale` is 0 for a dark
+ * photograph and 1 for a pale one (photos.ts), so a dark picture is left as it
+ * is and a pale one is darkened until cream words read on it, even on white.
+ */
+.backdrop-shade::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      to right,
+      rgba(10, 14, 20, 0.4),
+      rgba(10, 14, 20, 0.4) 34%,
+      rgba(10, 14, 20, 0.24) 46%,
+      rgba(10, 14, 20, 0.1) 56%,
+      rgba(10, 14, 20, 0.24) 66%,
+      rgba(10, 14, 20, 0.4) 78%,
+      rgba(10, 14, 20, 0.4)
+    ),
+    linear-gradient(to bottom, rgba(10, 14, 20, 0.36), rgba(10, 14, 20, 0.3) 12%, rgba(10, 14, 20, 0) 30%, rgba(10, 14, 20, 0) 72%, rgba(10, 14, 20, 0.2));
+  opacity: var(--pale, 0.4);
+  transition: opacity var(--time-photo) ease;
+}
+
+@keyframes photo-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── Glass parts shared with Daybreak ─────────────────────────────────────── */
+
+.reader-veil {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--veil);
+  animation: veil-in var(--time-quick) var(--ease-out) backwards;
+}
+
+/* The veil fades by colour, not opacity: an element that is fading its opacity
+   cuts its children off from what is behind them, and the pane's blur stops working. */
+@keyframes veil-in {
+  from {
+    background: transparent;
+  }
+}
+
+.reader {
+  position: relative;
+  width: min(520px, 100%);
+  max-height: 100%;
+  padding: 30px 32px 26px;
+  overflow-y: auto;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-pane);
+  background: var(--glass-pane);
+  backdrop-filter: var(--blur-pane);
+  -webkit-backdrop-filter: var(--blur-pane);
+  box-shadow: var(--glass-shine), var(--lift-pane);
+  outline: none;
+  animation: reader-in var(--time-move) var(--ease-out) both;
+}
+
+@keyframes reader-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.reader-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .reader-close:hover {
+    background: rgba(245, 237, 227, 0.12);
+    color: var(--ink);
+  }
+}
+
+/* A pill shows a value and is pressed to change it. */
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 5px 13px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-chip);
+  background: var(--glass-chip);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--time-quick) var(--ease-out), border-color var(--time-quick) var(--ease-out), color var(--time-quick) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .chip:hover {
+    background: var(--glass-chip-hover);
+  }
+}
+
+.chip:active {
+  background: var(--glass-chip-press);
+}
+
+.chip:disabled {
+  cursor: default;
+}
+
+/* Nothing chosen yet: quieter, with a dashed edge that invites a choice. */
+.chip.is-empty {
+  border-style: dashed;
+  background: none;
+  color: var(--ink-faint);
+}
+
+@media (hover: hover) {
+  .chip.is-empty:hover {
+    background: var(--glass-chip);
+    color: var(--ink-soft);
+  }
+}
+
+.reader-action {
+  padding: 9px 18px;
+  border: 1px solid var(--glass-line);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background var(--time-quick) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .reader-action:hover {
+    background: rgba(245, 237, 227, 0.12);
+  }
+}
+
+.reader-action.is-primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #1c2533;
+}
+
+@media (hover: hover) {
+  .reader-action.is-primary:hover {
+    background: #fff8ef;
+  }
+}
+
+.notice {
+  position: absolute;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100% - 48px));
+  padding: 10px 16px;
+  border: 1px solid var(--glass-line);
+  border-radius: 12px;
+  background: rgba(20, 27, 38, 0.82);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: #f5ede3;
+}
+
+/* ── Menus along the top, as on Daybreak ──────────────────────────────────── */
+
+.menus {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  margin-top: 14px;
+}
+
+.menu {
+  position: relative;
+}
+
+.menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  text-shadow: inherit;
+  cursor: pointer;
+  transition: color var(--time-quick) var(--ease-out), background var(--time-quick) var(--ease-out), border-color var(--time-quick) var(--ease-out);
+}
+
+.menu-button svg {
+  opacity: 0.55;
+}
+
+.menu-button.is-open {
+  border-color: var(--glass-line);
+  background: var(--glass);
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .menu-button:hover {
+    border-color: var(--glass-line);
+    background: var(--glass);
+    color: var(--ink);
+  }
+}
+
+.menu-button:focus-visible,
+.menu-row:focus-visible {
+  outline: 2px solid var(--ink-soft);
+  outline-offset: 1px;
+}
+
+.menu-list {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(340px, calc(100vw - 48px));
+  max-height: min(440px, 60vh);
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-sheet);
+  background: var(--glass-sheet);
+  backdrop-filter: var(--blur-sheet);
+  -webkit-backdrop-filter: var(--blur-sheet);
+  box-shadow: var(--glass-shine), var(--lift-sheet);
+  text-shadow: none;
+  animation: menu-in var(--time-quick) var(--ease-out) both;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.menu-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-row);
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .menu-row:hover {
+    background: rgba(245, 237, 227, 0.1);
+  }
+}
+
+.menu-row-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-row-note {
+  flex: none;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+.menu-quiet {
+  margin: 0;
+  padding: 10px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+/* ── The page ─────────────────────────────────────────────────────────────── */
+
+.content {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+/*
+ * The whole photograph is written on, so it is darkened evenly, a little more
+ * at the top and the foot. This first shade is on every photograph: about 43%
+ * through the middle. On its own that is not enough where the photograph is
+ * bright, which is what the second shade is for.
+ * Keep these figures in step with FIRST_SHADE in backdrop.ts (a test checks).
+ */
+.content .backdrop-shade {
+  background:
+    linear-gradient(to bottom, rgba(10, 14, 20, 0.5), rgba(10, 14, 20, 0.32) 30%, rgba(10, 14, 20, 0.36) 70%, rgba(10, 14, 20, 0.6)),
+    rgba(10, 14, 20, 0.16);
+}
+
+/*
+ * The second shade, shown only as far as the photograph is bright behind the
+ * words. The page reads the photograph itself (shade.ts) in four bands from
+ * top to foot and sets how much each needs (backdrop.ts): nothing over a dark
+ * band, and over a white one enough that the smallest words reach 4.5 to 1.
+ * The five values are for the top, the three lines between bands, and the
+ * foot. At full strength the two shades come to about 71%.
+ */
+@property --pale-0 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+@property --pale-1 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+@property --pale-2 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+@property --pale-3 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+@property --pale-4 {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.4;
+}
+
+.content .backdrop {
+  transition:
+    background-color var(--time-photo) ease,
+    --pale-0 var(--time-photo) ease,
+    --pale-1 var(--time-photo) ease,
+    --pale-2 var(--time-photo) ease,
+    --pale-3 var(--time-photo) ease,
+    --pale-4 var(--time-photo) ease;
+}
+
+.content .backdrop-shade::after {
+  background: linear-gradient(
+    to bottom,
+    rgb(10 14 20 / calc(0.5 * var(--pale-0))),
+    rgb(10 14 20 / calc(0.5 * var(--pale-1))) 25%,
+    rgb(10 14 20 / calc(0.5 * var(--pale-2))) 50%,
+    rgb(10 14 20 / calc(0.5 * var(--pale-3))) 75%,
+    rgb(10 14 20 / calc(0.5 * var(--pale-4)))
+  );
+  opacity: 1;
+}
+
+.top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 28px;
+  padding: 28px 36px 0;
+  text-shadow: var(--shadow);
+}
+
+.mark {
+  flex: none;
+  color: var(--ink);
+}
+
+.mark-logo {
+  display: block;
+  width: auto;
+  height: 64px;
+  filter: drop-shadow(0 1px 10px rgba(0, 0, 0, 0.35));
+}
+
+/*
+ * On a laptop-width window the seven views fit one line only if each gives up
+ * a little padding; otherwise the last one drops to a line of its own.
+ */
+@media (max-width: 1240px) {
+  .top {
+    gap: 18px;
+  }
+
+  .content .menus {
+    gap: 0;
+  }
+
+  .content .menu-button {
+    padding-inline: 8px;
+  }
+
+  .content .menu-button.is-new {
+    margin-right: 4px;
+    padding-inline: 10px;
+  }
+}
+
+/* Starts a new post: always lit, so it reads as a thing to do, not a list to open. */
+.menu-button.is-new {
+  flex: none;
+  margin-right: 6px;
+  border-color: var(--glass-line);
+  background: var(--glass);
+  color: var(--ink);
+}
+
+.menu-count {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+}
+
+.menu-row:disabled {
+  cursor: default;
+}
+
+.menu-row-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ── How the month went, where Daybreak keeps the weather ─────────────────── */
+
+.figures {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-shadow: inherit;
+  cursor: pointer;
+  transition: background var(--time-quick) var(--ease-out), border-color var(--time-quick) var(--ease-out);
+}
+
+.figures.is-open {
+  border-color: var(--glass-line);
+  background: var(--glass);
+}
+
+@media (hover: hover) {
+  .figures:hover {
+    border-color: var(--glass-line);
+    background: var(--glass);
+  }
+}
+
+.figures-row {
+  display: flex;
+  gap: 22px;
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.figure-value {
+  font-family: var(--font-serif);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.figure-label {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.figures-period {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--ink-faint);
+}
+
+.foot {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  padding: 0 36px 16px;
+  text-shadow: var(--shadow);
+}
+
+.credit {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.credit span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-faint);
+}
+
+.credit-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(245, 237, 227, 0.3);
+  text-underline-offset: 2px;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .credit-link:hover {
+    color: var(--ink);
+  }
+}
+
+/* ── The writing surface: the page itself ─────────────────────────────────── */
+
+.surface {
+  min-height: 0;
+}
+
+/*
+ * Nothing here sits in a window. The words and the likenesses rest straight
+ * on the photograph, each field its own piece of glass, so there is only ever
+ * one layer of it.
+ */
+.composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 48px;
+  width: min(1320px, 100%);
+  height: 100%;
+  margin: 0 auto;
+  padding: 26px 36px 10px;
+}
+
+.composer-write {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-right: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 237, 227, 0.25) transparent;
+  text-shadow: var(--shadow);
+}
+
+.composer-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.composer-title {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-shadow: inherit;
+  outline: none;
+  text-overflow: ellipsis;
+}
+
+.composer-title::placeholder {
+  color: var(--ink-soft);
+}
+
+.composer-copy::placeholder,
+.composer-comment::placeholder {
+  color: var(--ink-faint);
+}
+
+.composer-state {
+  flex: none;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+/* The two fields are the page's panes of glass. */
+.composer-copy,
+.composer-comment {
+  width: 100%;
+  margin-top: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-sheet);
+  background: rgba(17, 23, 33, 0.62);
+  backdrop-filter: var(--blur-sheet);
+  -webkit-backdrop-filter: var(--blur-sheet);
+  box-shadow: var(--glass-shine), var(--lift-sheet);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink);
+  resize: none;
+  outline: none;
+  transition: border-color var(--time-quick) var(--ease-out), background var(--time-quick) var(--ease-out);
+}
+
+.composer-copy {
+  flex: 1 0 220px;
+}
+
+.composer-comment {
+  flex: none;
+  height: 70px;
+  margin-top: 8px;
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.composer-copy:focus,
+.composer-comment:focus {
+  border-color: rgba(245, 237, 227, 0.42);
+  background: rgba(17, 23, 33, 0.72);
+}
+
+/* A field's or a figure's name: plain words in sentence case, never small capitals. */
+.composer-label {
+  display: block;
+  margin: 18px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.composer-channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+/* Pills rest on the photograph here, so they carry their own blur and a darker tint. */
+.composer .chip,
+.composer .reader-action:not(.is-primary) {
+  background: rgba(17, 23, 33, 0.5);
+  backdrop-filter: var(--blur-chip);
+  -webkit-backdrop-filter: var(--blur-chip);
+  text-shadow: none;
+}
+
+.composer .chip.is-empty {
+  color: var(--ink-soft);
+}
+
+@media (hover: hover) {
+  .composer .chip:hover,
+  .composer .reader-action:not(.is-primary):hover:not(:disabled) {
+    background: rgba(17, 23, 33, 0.68);
+  }
+}
+
+/* A channel that is switched on. */
+.composer .chip.is-on {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #1c2533;
+}
+
+.composer-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.composer-time {
+  color-scheme: dark;
+  cursor: text;
+}
+
+.composer-clear,
+.composer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-soft);
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .composer-clear:hover,
+  .composer-link:hover {
+    color: var(--ink);
+  }
+}
+
+.composer-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.composer-copy + .composer-hint {
+  margin-top: 8px;
+}
+
+.composer-note {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-left: 2px solid var(--ember);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.composer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.reader-action {
+  text-shadow: none;
+}
+
+.reader-action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.composer-why {
+  min-height: 17px;
+  margin-top: 8px;
+}
+
+/* The second press. It says back what is about to happen. */
+.composer-confirm {
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--ember);
+  border-radius: var(--radius-sheet);
+  background: rgba(34, 24, 22, 0.72);
+  backdrop-filter: var(--blur-sheet);
+  -webkit-backdrop-filter: var(--blur-sheet);
+  text-shadow: none;
+}
+
+.composer-confirm p {
+  margin: 0;
+  font-size: 15px;
+}
+
+.composer-confirm-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.composer-foot {
+  display: flex;
+  gap: 18px;
+  margin: 14px 0 8px;
+}
+
+/* ── How it will look ─────────────────────────────────────────────────────── */
+
+.composer-looks {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-right: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 237, 227, 0.25) transparent;
+}
+
+.composer-looks-heading {
+  margin: 14px 0 14px;
+  text-shadow: var(--shadow);
+}
+
+.composer-pictures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.composer-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A picture held over the writing side: a quiet line down its edge, not a box. */
+.composer-write {
+  transition: box-shadow var(--time-quick) var(--ease-out);
+}
+
+.composer-write.is-over {
+  box-shadow: -14px 0 0 -12px var(--ink);
+}
+
+.composer-quiet {
+  margin: 60px auto 0;
+  max-width: 260px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--ink-soft);
+  text-shadow: var(--shadow);
+}
+
+.composer-tabs {
+  display: none;
+}
+
+.composer-previews {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  width: min(560px, 100%);
+  padding-bottom: 12px;
+}
+
+.mock-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-shadow: var(--shadow);
+}
+
+.mock-count {
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.mock-count.is-over {
+  color: var(--ember);
+}
+
+/*
+ * The card is the one place the page is not glass: a post is read on a
+ * network's own surface, so the likeness is drawn on one. Each network's
+ * dark colours are used, so a card sits quietly on the photograph.
+ */
+.mock-card {
+  --card: #1b1f23;
+  --card-ink: rgba(255, 255, 255, 0.9);
+  --card-soft: rgba(255, 255, 255, 0.6);
+  --card-line: rgba(255, 255, 255, 0.12);
+  --card-link: #71b7fb;
+  --card-pad: 16px;
+  padding: 12px var(--card-pad);
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--card);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.43;
+  color: var(--card-ink);
+  text-shadow: none;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.34);
+}
+
+.mock.is-x .mock-card {
+  --card: #000000;
+  --card-ink: #e7e9ea;
+  --card-soft: #71767b;
+  --card-line: #2f3336;
+  --card-link: #1d9bf0;
+  font-size: 15px;
+  line-height: 1.34;
+}
+
+.mock.is-bluesky .mock-card {
+  --card: #161e27;
+  --card-ink: #f1f3f5;
+  --card-soft: #8c9eb2;
+  --card-line: #2e4052;
+  --card-link: #208bfe;
+  font-size: 15px;
+}
+
+.mock.is-threads .mock-card {
+  --card: #101010;
+  --card-ink: #f3f5f7;
+  --card-soft: #777777;
+  --card-line: #2d2d2d;
+  --card-link: #777777;
+  font-size: 15px;
+}
+
+.mock.is-instagram .mock-card {
+  --card: #000000;
+  --card-ink: #f5f5f5;
+  --card-soft: #a8a8a8;
+  --card-line: #262626;
+  --card-link: #a8a8a8;
+}
+
+.mock.is-facebook .mock-card {
+  --card: #242526;
+  --card-ink: #e4e6eb;
+  --card-soft: #b0b3b8;
+  --card-line: #3e4042;
+  --card-link: #b0b3b8;
+  font-size: 15px;
+}
+
+.mock.is-google .mock-card {
+  --card: #202124;
+  --card-ink: #e8eaed;
+  --card-soft: #9aa0a6;
+  --card-line: #3c4043;
+  --card-link: #8ab4f8;
+}
+
+/* ── Who is posting ── */
+
+.mock-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.mock-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--card-line);
+  object-fit: cover;
+  font-weight: 700;
+  color: var(--card-soft);
+}
+
+.mock-avatar.is-square {
+  border-radius: 4px;
+}
+
+/* A company with no picture to hand wears the page's own logo, dark on cream. */
+.mock-avatar.is-logo {
+  background: #f5ede3;
+  color: #1c1917;
+}
+
+.mock-avatar-logo {
+  width: 78%;
+  height: auto;
+}
+
+.mock-who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mock-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mock.is-x .mock-name,
+.mock.is-bluesky .mock-name {
+  font-weight: 700;
+}
+
+.mock-under,
+.mock-handle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--card-soft);
+  white-space: nowrap;
+}
+
+.mock-globe {
+  flex: none;
+}
+
+.mock-dots {
+  flex: none;
+  margin-left: auto;
+  color: var(--card-soft);
+}
+
+/* The picture in its own column, the post beside it. */
+.mock-threaded {
+  display: flex;
+  gap: 12px;
+}
+
+.mock-column {
+  flex: 1;
+  min-width: 0;
+}
+
+.mock-line {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.mock-line .mock-name {
+  flex: 0 1 auto;
+}
+
+.mock-line .mock-handle {
+  flex: 0 2 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: inherit;
+}
+
+.mock-line .mock-dots {
+  align-self: center;
+}
+
+/* ── The words and the picture ── */
+
+.mock-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mock-placeholder {
+  color: var(--card-soft);
+}
+
+.mock-more {
+  color: var(--card-link);
+  white-space: nowrap;
+}
+
+.mock-media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 10px calc(var(--card-pad) * -1) 0;
+  min-height: 120px;
+  overflow: hidden;
+  background: var(--card-line);
+  font-size: 12px;
+  color: var(--card-soft);
+}
+
+.mock-media img {
+  display: block;
+  width: 100%;
+  max-height: 340px;
+  object-fit: cover;
+}
+
+/* Beside the picture column, a feed rounds the picture and keeps it in the column. */
+.mock-threaded .mock-media {
+  margin: 10px 0 0;
+  border: 1px solid var(--card-line);
+  border-radius: 16px;
+}
+
+.mock.is-bluesky .mock-threaded .mock-media,
+.mock.is-threads .mock-threaded .mock-media {
+  border-radius: 10px;
+}
+
+.mock.is-instagram .mock-media {
+  margin-top: 0;
+  aspect-ratio: 1;
+}
+
+.mock.is-instagram .mock-media img {
+  height: 100%;
+  max-height: none;
+}
+
+.mock.is-google .mock-media {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
+.mock-media-count {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+}
+
+.mock-caption {
+  margin-top: 6px;
+}
+
+.mock-caption .mock-name {
+  margin-right: 5px;
+  float: left;
+}
+
+/* ── The marks under a post ── */
+
+.mock-actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-top: 10px;
+  color: var(--card-soft);
+}
+
+.mock-actions.is-spread {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mock-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mock-action.is-end {
+  margin-left: auto;
+}
+
+/* LinkedIn and Facebook rule the actions off and give each a word. */
+.mock.is-linkedin .mock-actions,
+.mock.is-facebook .mock-actions {
+  margin-top: 12px;
+  padding: 10px 8px 0;
+  border-top: 1px solid var(--card-line);
+}
+
+.mock.is-x .mock-actions,
+.mock.is-bluesky .mock-actions {
+  max-width: 420px;
+}
+
+.mock.is-instagram .mock-actions {
+  gap: 14px;
+  color: var(--card-ink);
+}
+
+.mock-comment {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.mock-comment-body {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 0 10px 10px 10px;
+  background: var(--card-line);
+}
+
+.mock-comment-body .mock-name {
+  display: block;
+}
+
+.mock-comment p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mock-warning {
+  margin: 7px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ember);
+  text-shadow: var(--shadow);
+}
+
+/* ── The analytics view ───────────────────────────────────────────────────── */
+
+.surface[hidden] {
+  display: none;
+}
+
+.dash-surface {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 237, 227, 0.25) transparent;
+}
+
+/*
+ * Chart colours by the job they do. One series a chart, so one hue; words and
+ * numbers stay in the page's inks. The hue is checked against the panel's own
+ * dark surface (contrast and lightness band), not picked by eye.
+ */
+.dash {
+  --series: #4a98ee;
+  --series-strong: #76b2f4;
+  --plot-surface: #161d28;
+  --grid: rgba(245, 237, 227, 0.1);
+  --axis: rgba(245, 237, 227, 0.26);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(1320px, 100%);
+  margin: 0 auto;
+  padding: 26px 36px 18px;
+}
+
+.dash-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  text-shadow: var(--shadow);
+}
+
+.dash-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.dash .chip {
+  background: rgba(17, 23, 33, 0.5);
+  backdrop-filter: var(--blur-chip);
+  -webkit-backdrop-filter: var(--blur-chip);
+  text-shadow: none;
+}
+
+@media (hover: hover) {
+  .dash .chip:hover {
+    background: rgba(17, 23, 33, 0.68);
+  }
+}
+
+.dash-quiet {
+  margin: 40px 0;
+  font-size: 14px;
+  text-align: center;
+  color: var(--ink-soft);
+  text-shadow: var(--shadow);
+}
+
+.dash-foot {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+  text-shadow: var(--shadow);
+}
+
+/* A chart sits on one pane of glass, heavy enough to read it on. A lone number needs none. */
+.panel {
+  min-width: 0;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-sheet);
+  background: rgba(20, 27, 38, 0.7);
+  backdrop-filter: var(--blur-sheet);
+  -webkit-backdrop-filter: var(--blur-sheet);
+  box-shadow: var(--glass-shine), var(--lift-sheet);
+}
+
+.panel {
+  padding: 18px 20px 14px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 6px 0 8px;
+  text-shadow: var(--shadow);
+}
+
+.tile-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.tile-label svg {
+  flex: none;
+  color: var(--ink);
+  filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.4));
+}
+
+.tile-value {
+  margin-top: 6px;
+  font-family: var(--font-serif);
+  font-size: 48px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tile-note {
+  margin-top: 6px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+
+.dash-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.chart {
+  margin: 0;
+}
+
+.chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.chart-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.chart-note {
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+.chart-frame {
+  position: relative;
+  height: 250px;
+}
+
+.chart-frame svg {
+  display: block;
+  overflow: visible;
+}
+
+.chart-grid {
+  stroke: var(--grid);
+  stroke-width: 1;
+}
+
+.chart-base {
+  stroke: var(--axis);
+  stroke-width: 1;
+}
+
+.chart-tick {
+  fill: var(--ink-faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--series);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* A ring in the panel's own colour keeps a dot clear of the line under it. */
+.chart-dot {
+  fill: var(--series);
+  stroke: var(--plot-surface);
+  stroke-width: 2;
+  transition: r var(--time-quick) var(--ease-out);
+}
+
+.chart-dot.is-hover,
+.chart-bar.is-hover {
+  fill: var(--series-strong);
+}
+
+.chart-bar {
+  fill: var(--series);
+}
+
+.chart-mark {
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  opacity: 0.6;
+}
+
+/* The outline in the panel's colour keeps the words readable where the line crosses them. */
+.chart-mark-label {
+  fill: var(--ink-soft);
+  font-size: 12px;
+  paint-order: stroke;
+  stroke: var(--plot-surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.chart-cross {
+  stroke: var(--axis);
+  stroke-width: 1;
+}
+
+.chart-peak {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--plot-surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.chart-hit {
+  fill: transparent;
+}
+
+/* The hover card is solid, not glass: it lies on a pane that already is. */
+.chart-card {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 150px;
+  max-width: 260px;
+  padding: 9px 12px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-row);
+  background: #0f141c;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.chart-card-when,
+.chart-card-sub {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.chart-card-value {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-card-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 5px;
+  padding-top: 6px;
+  border-top: 1px solid var(--glass-line);
+}
+
+.chart-card-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-card-row span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  min-height: 250px;
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 15em) minmax(40px, 1fr) 3.2em;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.bar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
+.bar-track {
+  display: block;
+  height: 12px;
+}
+
+.bar-fill {
+  display: block;
+  min-width: 3px;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--series);
+}
+
+.bar-value {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.top-scroll {
+  overflow-x: auto;
+}
+
+.posts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.posts-table th,
+.posts-table td {
+  padding: 9px 10px;
+  border-top: 1px solid var(--grid);
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+
+.posts-table thead th {
+  padding-top: 2px;
+  border-top: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+.posts-table th:first-child {
+  padding-left: 0;
+}
+
+.posts-table .is-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.top-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+
+.top-link svg {
+  flex: none;
+  color: var(--ink-faint);
+}
+
+.top-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.top-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+/* Where a post has gone: small solid marks after its name. */
+.networks {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-soft);
+}
+
+.networks svg {
+  display: block;
+  color: inherit;
+}
+
+.top-link .networks svg {
+  color: inherit;
+}
+
+/*
+ * In a list the marks hang in a gutter to the left of the name, so every name
+ * starts on the same line down the page and wraps clear of them. The first
+ * mark is nearest the name; a second sits to its left; a third starts a row.
+ */
+.networks.is-gutter {
+  --gutter: 34px;
+  flex-wrap: wrap;
+  flex-direction: row-reverse;
+  align-content: flex-start;
+  width: var(--gutter);
+  margin-top: 2px;
+}
+
+.top-link:has(.is-gutter) {
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* What sits under a name in these lists starts where the name does. */
+.posts-table th:has(.is-gutter) .top-note,
+.posts-table thead th:first-child {
+  padding-left: 44px;
+}
+
+.board-card.is-marked {
+  position: relative;
+  padding-left: 54px;
+}
+
+.board-card.is-marked .networks {
+  position: absolute;
+  top: 15px;
+  left: 10px;
+}
+
+.board-column:has(.is-marked) .board-heading,
+.board-column:has(.is-marked) .board-empty {
+  padding-left: 44px;
+}
+
+.published-head .networks {
+  align-self: center;
+  margin-right: 6px;
+  color: var(--ink);
+  filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.5));
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .dash {
+    padding: 18px 20px 8px;
+  }
+
+  .dash-title {
+    font-size: 30px;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .tile-value {
+    font-size: 34px;
+  }
+
+  .dash-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bar-row {
+    grid-template-columns: minmax(0, 9em) minmax(30px, 1fr) 3em;
+  }
+}
+
+/* ── Looking over the posts: board, scratch pad, published ────────────────── */
+
+/* All three rest on the photograph. A heading and a hairline mark a column or a row; nothing is boxed. */
+.view {
+  --hair: rgba(245, 237, 227, 0.2);
+  width: min(1320px, 100%);
+  margin: 0 auto;
+  padding: 26px 36px 18px;
+  text-shadow: var(--shadow);
+}
+
+/* A list that follows the analytics on the same page: a quieter heading, less air above. */
+.view.is-under {
+  padding-top: 14px;
+  padding-bottom: 40px;
+}
+
+.view.is-under .view-title {
+  font-size: 26px;
+}
+
+.view.is-narrow {
+  width: min(820px, 100%);
+}
+
+.view-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.view-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.view-lede {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.view-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(17, 23, 33, 0.5);
+  backdrop-filter: var(--blur-chip);
+  -webkit-backdrop-filter: var(--blur-chip);
+  text-shadow: none;
+}
+
+@media (hover: hover) {
+  .view-action:hover {
+    background: rgba(17, 23, 33, 0.68);
+  }
+}
+
+.board {
+  display: grid;
+  gap: 36px;
+  margin-top: 26px;
+}
+
+.board-column {
+  min-width: 0;
+}
+
+.board-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hair);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+
+/* The shape a section is found by, in front of its name. */
+.section-icon {
+  flex: none;
+  color: var(--ink-faint);
+}
+
+.board-count {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+}
+
+.board-empty {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+/* Something didn't happen: said where it didn't, in the page's brightest ink. */
+.board-empty.is-wrong {
+  color: var(--ink);
+}
+
+.composer-retry {
+  margin-left: 0;
+}
+
+/* The one next step an empty list offers, set in its sentence: words, not another box. */
+.empty-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  /* Room to press without moving the line it sits in. */
+  margin: -7px 0 -7px 10px;
+  padding: 7px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: rgba(245, 237, 227, 0.45);
+  text-underline-offset: 3px;
+  text-shadow: inherit;
+  cursor: pointer;
+  transition: text-decoration-color var(--time-quick) var(--ease-out);
+}
+
+.empty-step:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (hover: hover) {
+  .empty-step:hover {
+    text-decoration-color: var(--ink);
+  }
+}
+
+.board-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board-cards li + li {
+  border-top: 1px solid rgba(245, 237, 227, 0.1);
+}
+
+/* A card is words, not a box: it only gains a surface while the pointer is on it. */
+.board-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  padding: 13px 10px;
+  border: 0;
+  border-radius: var(--radius-row);
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  text-shadow: inherit;
+  cursor: pointer;
+  transition: background var(--time-quick) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .board-card:hover {
+    background: rgba(17, 23, 33, 0.42);
+  }
+}
+
+.board-card-title {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.board-card-words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+/* Under a card's name: the networks it is for, as marks, then when. */
+.board-card-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 16px;
+}
+
+.board-card-meta .networks {
+  margin-top: 2px;
+}
+
+.board-card-meta:empty {
+  display: none;
+}
+
+.board-card-note {
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+/* The scratch pad's one field is a line to write on, not a box. */
+.scratch-add {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 26px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink-soft);
+}
+
+.scratch-add:focus-within {
+  border-bottom-color: var(--ink);
+}
+
+.scratch-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 17px;
+  color: var(--ink);
+  text-shadow: inherit;
+  outline: none;
+}
+
+.scratch-input::placeholder {
+  color: var(--ink-faint);
+}
+
+.daybreak .scratch-input:focus-visible {
+  outline: none;
+}
+
+.scratch-list {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scratch-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  border-bottom: 1px solid rgba(245, 237, 227, 0.1);
+}
+
+.scratch-idea {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  text-align: left;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+
+.scratch-start {
+  flex: none;
+  opacity: 0;
+  transition: opacity var(--time-quick) var(--ease-out);
+}
+
+.scratch-start:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .scratch-row:hover .scratch-start {
+    opacity: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .scratch-start {
+    opacity: 1;
+  }
+}
+
+.list-table {
+  margin-top: 22px;
+}
+
+.list-table th,
+.list-table td {
+  padding-top: 13px;
+  padding-bottom: 13px;
+}
+
+.list-table .top-link {
+  text-shadow: inherit;
+}
+
+.list-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.list-when {
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 900px) {
+  .view {
+    padding: 18px 20px 8px;
+  }
+
+  .view-title {
+    font-size: 30px;
+  }
+
+  /* The columns stack: one stage after another. */
+  .board {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 26px;
+  }
+}
+
+/* ── A post that has gone out ─────────────────────────────────────────────── */
+
+/*
+ * Nothing left to write, so the post is on the left and how it did on the
+ * right. The figures rest straight on the photograph: no pane, only a hairline
+ * where a break is needed. One row a channel keeps the two sides level.
+ */
+.published {
+  --series: #4a98ee;
+  --hair: rgba(245, 237, 227, 0.2);
+  width: min(1320px, 100%);
+  height: 100%;
+  margin: 0 auto;
+  padding: 26px 36px 10px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 237, 227, 0.25) transparent;
+  text-shadow: var(--shadow);
+}
+
+.published-title {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.published-back {
+  flex: none;
+  align-self: center;
+  background: rgba(17, 23, 33, 0.5);
+  backdrop-filter: var(--blur-chip);
+  -webkit-backdrop-filter: var(--blur-chip);
+  text-shadow: none;
+}
+
+@media (hover: hover) {
+  .published-back:hover {
+    background: rgba(17, 23, 33, 0.68);
+  }
+}
+
+.published-when {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.published-row {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+  align-items: start;
+  gap: 56px;
+  margin-top: 26px;
+}
+
+.published-look {
+  text-shadow: none;
+}
+
+.published-look .mock-top,
+.published-did .mock-top {
+  min-height: 17px;
+  text-shadow: var(--shadow);
+}
+
+.published-did {
+  max-width: 600px;
+}
+
+.published-did .composer-link {
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.published-none {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.published .composer-foot {
+  margin-top: 22px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 24px 28px;
+  padding-top: 6px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stat-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.stat-label svg {
+  flex: none;
+  color: var(--ink);
+  filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.4));
+}
+
+.stat-value {
+  margin-top: 6px;
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.published-did > .composer-hint {
+  margin-top: 14px;
+}
+
+.meters {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 26px;
+  border-top: 1px solid var(--hair);
+}
+
+.meters .composer-label {
+  margin-top: 18px;
+}
+
+.meter-head,
+.meter-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.meter-label {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.meter-verdict {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.meter-track {
+  position: relative;
+  height: 10px;
+  margin: 8px 0 7px;
+  border-radius: 0 4px 4px 0;
+  background: rgba(245, 237, 227, 0.16);
+  box-shadow: 0 1px 12px rgba(0, 0, 0, 0.25);
+}
+
+.meter-fill {
+  display: block;
+  min-width: 3px;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--series);
+}
+
+/* The usual: a tick in the ink colour, with a dark edge so it stays clear of the bar. */
+.meter-tick {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px rgba(10, 14, 20, 0.55);
+}
+
+.meter-foot {
+  font-size: 12px;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .published {
+    height: auto;
+    padding: 18px 20px 8px;
+    overflow: visible;
+  }
+
+  .published-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+
+  .stat-value {
+    font-size: 32px;
+  }
+}
+
+/* ── Keyboard, motion, small frames ───────────────────────────────────────── */
+
+.daybreak button:focus-visible,
+.daybreak input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ── Coming and going ─────────────────────────────────────────────────────── */
+
+/*
+ * A view fades out, then the next rises a little as it fades in. Its parts
+ * follow one after another, and a chart draws itself: columns grow from the
+ * baseline, a line runs left to right, a bar fills from its start. Nothing
+ * bounces, and nothing moves again once it has settled.
+ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes grow-along {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.surface,
+.dash-surface {
+  transition: opacity var(--time-quick) var(--ease-out);
+}
+
+.surface.is-leaving,
+.dash-surface.is-leaving {
+  opacity: 0;
+}
+
+.view-head,
+.published-head,
+.dash-head,
+.composer-write,
+.composer-looks {
+  animation: rise var(--time-enter) var(--ease-out) both;
+}
+
+.composer-looks {
+  animation-delay: 0.04s;
+}
+
+.view-lede,
+.scratch-add,
+.tiles,
+.board-column,
+.scratch-row,
+.list-table tbody tr,
+.posts-table tbody tr,
+.published-row,
+.dash .panel {
+  animation: rise var(--time-enter) var(--ease-out) both;
+  animation-delay: 0.03s;
+}
+
+.board-column:nth-child(2),
+.scratch-row:nth-child(2),
+.posts-table tbody tr:nth-child(2),
+.dash .panel:nth-of-type(2),
+.published-row:nth-of-type(2) {
+  animation-delay: 0.05s;
+}
+
+.board-column:nth-child(3),
+.scratch-row:nth-child(3),
+.posts-table tbody tr:nth-child(3),
+.dash .panel:nth-of-type(3),
+.published-row:nth-of-type(3) {
+  animation-delay: 0.07s;
+}
+
+.board-column:nth-child(4),
+.scratch-row:nth-child(4),
+.posts-table tbody tr:nth-child(4),
+.dash .panel:nth-of-type(4) {
+  animation-delay: 0.09s;
+}
+
+.board-column:nth-child(n + 5),
+.scratch-row:nth-child(n + 5),
+.posts-table tbody tr:nth-child(n + 5),
+.dash .panel:nth-of-type(n + 5) {
+  animation-delay: 0.11s;
+}
+
+.chart-bar {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: grow-up var(--time-enter) var(--ease-out) both;
+}
+
+.chart-line {
+  stroke-dasharray: 1;
+  animation: draw var(--time-enter) var(--ease-out) 0.06s both;
+}
+
+.chart-dot,
+.chart-peak,
+.chart-mark,
+.chart-mark-label {
+  animation: appear var(--time-move) var(--ease-out) both;
+}
+
+.chart-peak,
+.chart-mark,
+.chart-mark-label {
+  animation-delay: 0.3s;
+}
+
+.bar-fill,
+.meter-fill {
+  transform-origin: 0 50%;
+  animation: grow-along var(--time-enter) var(--ease-out) 0.06s both;
+}
+
+.meter-tick {
+  animation: appear var(--time-move) var(--ease-out) 0.3s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-photo,
+  .menu-list {
+    animation-duration: 0.01s;
+  }
+
+  .daybreak.content *,
+  .daybreak.content *::before,
+  .daybreak.content *::after {
+    animation: none !important;
+  }
+
+  .surface,
+  .dash-surface {
+    transition: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .top {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 20px 20px 0;
+  }
+
+  /* The menus drop to their own line and slide sideways rather than stacking. */
+  .menus {
+    order: 3;
+    flex-basis: 100%;
+    flex-wrap: nowrap;
+    margin: 0 -20px;
+    padding: 0 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .menus::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* A view keeps its name on one line; the row slides. */
+  .menu-button {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .menu {
+    flex: none;
+    position: static;
+  }
+
+  .menu-list,
+  .menu-list.is-right {
+    right: 20px;
+    left: 20px;
+    width: auto;
+  }
+
+  .mark-logo {
+    height: 52px;
+  }
+
+  .figure-value {
+    font-size: 24px;
+  }
+
+  /* One column that scrolls as a whole: write first, then look. */
+  .surface {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .composer {
+    display: block;
+    height: auto;
+    padding: 18px 20px 8px;
+  }
+
+  .composer-write,
+  .composer-looks {
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .composer-title {
+    font-size: 30px;
+  }
+
+  .composer-copy {
+    flex: none;
+    height: 220px;
+  }
+
+  /* One likeness at a time, chosen by its tab. */
+  .composer-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+  }
+
+  .composer-tab {
+    flex: none;
+    padding: 6px 12px;
+    border: 1px solid var(--glass-line);
+    border-radius: var(--radius-chip);
+    background: rgba(17, 23, 33, 0.5);
+    font: inherit;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .composer-tab.is-on {
+    background: var(--ink);
+    color: #1c2533;
+  }
+
+  .composer-preview:not(.is-active) {
+    display: none;
+  }
+}
+
+/* Notion's phone app floats a bar over the foot of the page; leave it room. */
+@media (max-width: 900px) and (pointer: coarse) {
+  .foot {
+    padding-bottom: 92px;
+  }
+}
+
+/*
+ * Anything you can press answers the pointer, and in one manner: a soft dark
+ * wash with rounded ends comes up behind the whole row, as behind a card on
+ * the board. No underlines. Inside a pane, where it is already dark, the wash
+ * is a lift of light instead.
+ */
+.scratch-row {
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  padding: 0 10px;
+  border-radius: var(--radius-row);
+  cursor: pointer;
+  transition: background var(--time-quick) var(--ease-out);
+}
+
+.scratch-row:focus-within {
+  background: rgba(17, 23, 33, 0.42);
+}
+
+@media (hover: hover) {
+  .scratch-row:hover {
+    background: rgba(17, 23, 33, 0.42);
+  }
+}
+
+.posts-table tr.is-pick {
+  cursor: pointer;
+}
+
+.posts-table tr.is-pick > * {
+  transition: background var(--time-quick) var(--ease-out);
+}
+
+.posts-table tr.is-pick:focus-within > * {
+  background: rgba(17, 23, 33, 0.42);
+}
+
+@media (hover: hover) {
+  .posts-table tr.is-pick:hover > * {
+    background: rgba(17, 23, 33, 0.42);
+  }
+}
+
+.dash .posts-table tr.is-pick:focus-within > * {
+  background: rgba(245, 237, 227, 0.07);
+}
+
+@media (hover: hover) {
+  .dash .posts-table tr.is-pick:hover > * {
+    background: rgba(245, 237, 227, 0.07);
+  }
+}
+
+.posts-table tr.is-pick > :first-child {
+  border-radius: 10px 0 0 10px;
+}
+
+.posts-table tr.is-pick > :last-child {
+  border-radius: 0 10px 10px 0;
+}
+
+/* The channel bars in the analytics show their figure on hover; they light up too. */
+.bar-row {
+  border-radius: 8px;
+  transition: background var(--time-quick) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .bar-row:hover {
+    background: rgba(245, 237, 227, 0.07);
+  }
+}
+
+/* Steps to another photograph of the same time of day, as on Daybreak. Quiet until hovered. */
+.shift {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-left: -8px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: color var(--time-quick) var(--ease-out), background var(--time-quick) var(--ease-out), border-color var(--time-quick) var(--ease-out), transform var(--time-move) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .shift:hover {
+    border-color: var(--glass-line);
+    background: var(--glass);
+    color: var(--ink);
+    transform: rotate(180deg);
+  }
+}
+
+.shift.is-busy {
+  color: var(--ink);
+}
+
+.shift.is-busy svg {
+  /* Waiting, not interface: a steady turn that lasts as long as the wait, named so it is not a stray number. */
+  animation: shift-turn var(--time-turn) linear infinite;
+}
+
+@keyframes shift-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shift,
+  .shift.is-busy svg {
+    transition: none;
+    animation: none;
+  }
+}
+
+/*
+ * The scratchpad starts at the left, in line with the board and the analytics.
+ * Its rows stay a readable width; they don't stretch across a wide window.
+ */
+.view.is-scratch .scratch-add,
+.view.is-scratch .scratch-list {
+  max-width: 820px;
+}
+
+.scratch-row {
+  align-items: center;
+  gap: 12px;
+}
+
+/* A post's circle is its status. Each press moves it on a step, as a task's does on Daybreak. */
+.scratch-step {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: transform var(--time-quick) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .scratch-step:hover {
+    transform: scale(1.14);
+  }
+}
+
+.circle-icon {
+  display: block;
+  filter: drop-shadow(0 1px 5px rgba(0, 0, 0, 0.4));
+}
+
+.scratch-status {
+  flex: none;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scratch-step {
+    transition: none;
+  }
+}
+
+/* Statuses line up down the right edge; "Start drafting" appears to their left. */
+.scratch-row .scratch-start {
+  order: 1;
+}
+
+.scratch-row .scratch-status {
+  order: 2;
+  min-width: 58px;
+  text-align: right;
+}
+
+/* ── Home: where the page opens ───────────────────────────────────────────── */
+
+/* The logo leads home. It is a picture, so it answers the pointer by brightening, not with a wash. */
+button.mark {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  opacity: 0.92;
+  transition: opacity var(--time-quick) var(--ease-out);
+}
+
+@media (hover: hover) {
+  button.mark:hover {
+    opacity: 1;
+  }
+}
+
+.home-head .view-title {
+  max-width: 22em;
+}
+
+/* Two columns of words on the photograph: what is in motion, and how it is going. */
+.home-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 72px;
+  margin-top: 30px;
+}
+
+.home-column {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  min-width: 0;
+}
+
+.home-heading {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.home-heading-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* The way on to the full view: a quiet arrow at the end of its heading. */
+.home-more {
+  display: inline-flex;
+  align-items: center;
+  margin: -6px -8px -6px 0;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ink-faint);
+  text-shadow: inherit;
+  cursor: pointer;
+  transition: background var(--time-quick) var(--ease-out), color var(--time-quick) var(--ease-out);
+}
+
+.home-more:focus-visible {
+  background: rgba(17, 23, 33, 0.42);
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .home-more:hover {
+    background: rgba(17, 23, 33, 0.42);
+    color: var(--ink);
+  }
+}
+
+.home-card {
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+
+.home-result-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.home-result-name .board-card-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-add {
+  margin-top: 14px;
+}
+
+.home-add .scratch-input {
+  font-size: 15px;
+}
+
+/* One serif sentence leads the page, at its head. This one supports the chart under it, so it is set as a note. */
+.home-moved {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+
+/* ── One line on the photograph: a post's growth, and the weeks on Home ───── */
+
+.growth {
+  --series: var(--ink);
+  --series-strong: var(--ink);
+  --plot-surface: rgba(17, 23, 33, 0.6);
+  --axis: rgba(245, 237, 227, 0.26);
+  margin: 26px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--hair, rgba(245, 237, 227, 0.2));
+}
+
+.home-weeks {
+  margin-top: 22px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.growth-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.growth-now {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.growth-frame {
+  margin-top: 8px;
+  touch-action: pan-y;
+}
+
+.growth-frame svg {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 1px 8px rgba(0, 0, 0, 0.4));
+}
+
+.growth-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+/* ── Videos ───────────────────────────────────────────────────────────────── */
+
+.video-group {
+  max-width: 820px;
+  margin-top: 30px;
+}
+
+.video-series-name {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+.video-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.video-words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.scratch-row .video-note {
+  order: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* A small arrow says the row leaves for the video's own page. It shows with the wash. */
+.video-out {
+  order: 3;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--ink-faint);
+  opacity: 0;
+  transition: opacity var(--time-quick) var(--ease-out);
+}
+
+.video-row:focus-within .video-out {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .video-row:hover .video-out {
+    opacity: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .video-out {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 900px) {
+  .home-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+    margin-top: 22px;
+  }
+
+  .scratch-row .video-note {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.mark,
+  .home-more,
+  .video-out {
+    transition: none;
+  }
+}
+
+/* ── Story builder ────────────────────────────────────────────────────────── */
+
+.story-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 28px;
+  margin-top: 22px;
+}
+
+.story-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* A campaign is a pill: lit while its story is on screen. */
+.story-pick {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-chip);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  text-shadow: inherit;
+  cursor: pointer;
+  transition: background var(--time-quick) var(--ease-out), color var(--time-quick) var(--ease-out), border-color var(--time-quick) var(--ease-out);
+}
+
+.story-pick:focus-visible {
+  background: rgba(17, 23, 33, 0.42);
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .story-pick:hover {
+    background: rgba(17, 23, 33, 0.42);
+    color: var(--ink);
+  }
+}
+
+.story-pick.is-on {
+  border-color: var(--glass-line);
+  background: rgba(17, 23, 33, 0.5);
+  color: var(--ink);
+}
+
+.story-bar .story-new {
+  flex: 1;
+  min-width: 260px;
+  max-width: 420px;
+  margin-top: 0;
+}
+
+.story-new .scratch-input {
+  font-size: 14px;
+}
+
+.story-columns {
+  display: grid;
+  gap: 44px;
+  margin-top: 26px;
+  padding-bottom: 40px;
+}
+
+.story-column {
+  min-width: 0;
+  border-radius: 12px;
+  transition: background var(--time-quick) var(--ease-out);
+}
+
+/* The column a dragged post is over answers with the same wash a hovered row gets. */
+.story-column.is-target {
+  background: rgba(17, 23, 33, 0.24);
+  box-shadow: 0 0 0 10px rgba(17, 23, 33, 0.24);
+}
+
+.story-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.story-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  padding: 12px 10px;
+  border-radius: var(--radius-row);
+  cursor: grab;
+  transition: background var(--time-quick) var(--ease-out), opacity var(--time-quick) var(--ease-out);
+}
+
+.story-cards li + li {
+  border-top: 1px solid rgba(245, 237, 227, 0.1);
+}
+
+.story-card:focus-within {
+  background: rgba(17, 23, 33, 0.42);
+}
+
+@media (hover: hover) {
+  .story-card:hover {
+    background: rgba(17, 23, 33, 0.42);
+  }
+}
+
+.story-card:active {
+  cursor: grabbing;
+}
+
+.story-card.is-dragging {
+  opacity: 0.35;
+}
+
+/* Where the dragged post will land: one bright line between two posts. */
+.story-card.is-before::before,
+.story-card.is-after::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.story-card.is-before::before {
+  top: -1px;
+}
+
+.story-card.is-after::after {
+  bottom: -1px;
+}
+
+/* A post's place in the story, in the serif the page keeps for numbers. */
+.story-number {
+  flex: none;
+  width: 22px;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  text-align: right;
+}
+
+.story-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.story-open {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+
+.story-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The same moves for a keyboard or a finger. Out of the way until the post is hovered or focused. */
+.story-moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height var(--time-quick) var(--ease-out), opacity var(--time-quick) var(--ease-out), margin var(--time-quick) var(--ease-out);
+}
+
+.story-card:focus-within .story-moves {
+  max-height: 60px;
+  margin-top: 8px;
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .story-card:hover .story-moves {
+    max-height: 60px;
+    margin-top: 8px;
+    opacity: 1;
+  }
+}
+
+.story-move {
+  padding: 3px 9px;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: var(--glass-chip);
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink-soft);
+  text-shadow: none;
+  cursor: pointer;
+  transition: background var(--time-quick) var(--ease-out), color var(--time-quick) var(--ease-out);
+}
+
+.story-move:focus-visible {
+  background: var(--glass-chip-hover);
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .story-move:hover:not(:disabled) {
+    background: var(--glass-chip-hover);
+    color: var(--ink);
+  }
+}
+
+.story-move:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.story-empty {
+  padding: 18px 0;
+}
+
+@media (pointer: coarse) {
+  .story-moves {
+    max-height: 60px;
+    margin-top: 8px;
+    opacity: 1;
+  }
+}
+
+@media (max-width: 900px) {
+  .story-columns {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-pick,
+  .story-column,
+  .story-card,
+  .story-moves,
+  .story-move {
+    transition: none;
+  }
+}
+
+/*
+ * A finger needs more room than a pointer: what is pressed is at least 44px
+ * tall on a touch screen, and a field is 16px so the phone does not zoom in on it.
+ */
+@media (pointer: coarse) {
+  .menu-button,
+  .home-more,
+  .view-action,
+  .scratch-start,
+  .story-move,
+  .composer-tab {
+    min-height: 44px;
+  }
+
+  .daybreak.content input:not([type="checkbox"]):not([type="radio"]),
+  .daybreak.content textarea,
+  .daybreak.content select {
+    font-size: 16px;
+  }
+}
+
+/* On a phone the idea needs the width: the row itself opens it, so the separate start button goes. */
+@media (max-width: 600px) {
+  .scratch-row .scratch-start {
+    display: none;
+  }
+}
+
+/*
+ * Small things. Titles break into even lines and paragraphs never leave one
+ * word alone on the last line. A tap is answered at once, with no grey flash
+ * and no wait for a second tap. A link shows a focus ring from the keyboard
+ * as buttons and fields do.
+ */
+.daybreak.content {
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+
+.daybreak.content button,
+.daybreak.content a {
+  touch-action: manipulation;
+}
+
+.view-title,
+.dash-title,
+.composer-title,
+.board-heading {
+  text-wrap: balance;
+}
+
+.daybreak.content p {
+  text-wrap: pretty;
+}
+
+.daybreak a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/*
+ * Analytics, wave three. One period for the whole view, said once beside the
+ * title. Three figures, and each is the switch for the one chart beneath:
+ * the chosen figure is marked by a line under it, by position and not by
+ * colour. Two lists follow, each on its own pane, and nothing else.
+ */
+.dash-head {
+  align-items: baseline;
+}
+
+.dash-period {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tile {
+  position: relative;
+  align-items: flex-start;
+  padding: 6px 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tile::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 44px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transform-origin: 0 50%;
+  transition: opacity var(--time-quick) var(--ease-out), transform var(--time-move) var(--ease-out);
+}
+
+.tile.is-on::after {
+  opacity: 1;
+  transform: none;
+}
+
+.tile:not(.is-on) .tile-value {
+  color: var(--ink-soft);
+}
+
+@media (hover: hover) {
+  .tile:not(.is-on):hover .tile-value {
+    color: var(--ink);
+  }
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 6px;
+}
+
+.tile-value {
+  transition: color var(--time-quick) var(--ease-out);
+}
+
+h2.chart-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+h2.chart-title svg {
+  flex: none;
+}
+
+.dash-row.is-lists {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+}
+
+.dash .posts-table thead th {
+  padding-bottom: 2px;
+  font-weight: 500;
+}
+
+.posts-table .is-soft {
+  color: var(--ink-soft);
+}
+
+.bars {
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 8px 0 6px;
+}
+
+.bar-row {
+  grid-template-columns: minmax(0, 12.5em) minmax(40px, 1fr) 2.4em;
+}
+
+.bar-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* "Show all": the rest of a list, one press away. */
+.dash-more,
+.view-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  margin-top: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: color var(--time-quick) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .dash-more:hover,
+  .view-more:hover {
+    color: var(--ink);
+  }
+}
+
+.dash-more:focus-visible,
+.view-more:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (pointer: coarse) {
+  .dash-more,
+  .view-more {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 900px) {
+  .dash-row.is-lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 600px) {
+  .tile-value {
+    font-size: 30px;
+  }
+
+  .tile-label svg {
+    display: none;
+  }
+}
+
+/*
+ * The composer, wave three. Words and channels are always in view. A first
+ * comment, a picture and a time each open from one dashed control in this
+ * row, and a control leaves the row once its field is showing.
+ */
+.composer-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 18px;
+}
+
+/*
+ * Adding is not choosing. A channel is a pill you switch on; these are plain
+ * words with a plus, so the two are never mistaken for each other. The wash
+ * under the pointer still shows where a press will land.
+ */
+.composer .composer-more .chip,
+.composer .chip.composer-add {
+  margin-left: -10px;
+  padding-left: 10px;
+  padding-right: 12px;
+  border-color: transparent;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--ink-soft);
+}
+
+@media (hover: hover) {
+  .composer .composer-more .chip:hover,
+  .composer .chip.composer-add:hover:not(:disabled) {
+    background: rgba(17, 23, 33, 0.68);
+    color: var(--ink);
+  }
+}
+
+/*
+ * Motion, wave three. A press is felt: the control gives a little under the
+ * finger. And one rule stills the whole page for a reader who asked for less
+ * motion, so nothing new that moves can forget its still version.
+ */
+.daybreak.content .chip,
+.daybreak.content .reader-action {
+  transition-property: background, border-color, color, transform;
+  transition-duration: var(--time-quick);
+  transition-timing-function: var(--ease-out);
+}
+
+.daybreak.content .chip:not(:disabled):active,
+.daybreak.content .reader-action:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daybreak.content,
+  .daybreak.content *,
+  .daybreak.content *::before,
+  .daybreak.content *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .daybreak.content .chip:active,
+  .daybreak.content .reader-action:active {
+    transform: none;
+  }
+}
+
+/*
+ * Left from wave two.
+ *
+ * The seven views: between a phone and a laptop there is not room for the
+ * logo, the views and the figures on one line, so the last view or two used
+ * to drop to a second line. In that band the views take a line of their own,
+ * as they do on a phone, and stay on it.
+ */
+@media (min-width: 901px) and (max-width: 1080px) {
+  .daybreak.content .top {
+    flex-wrap: wrap;
+    row-gap: 14px;
+  }
+
+  .daybreak.content .menus {
+    order: 3;
+    flex-basis: 100%;
+    flex-wrap: nowrap;
+  }
+
+  .daybreak.content .menu-button {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+/* On a phone the row of views slides; its right edge fades so it reads as going on. */
+@media (max-width: 900px) {
+  .daybreak.content .menus {
+    padding-right: 44px;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
+  }
+}
+
+/*
+ * Corners. A shape inside another never has the rounder corner, and where
+ * the two edges meet they share one radius. A campaign's column lights up
+ * as a drop target: it now reaches as far as its cards do and has their corner.
+ */
+.story-column {
+  margin-inline: -10px;
+  padding-inline: 10px;
+  border-radius: var(--radius-row);
+}
+
+/*
+ * A published post on a phone: the way back sits on a line of its own above
+ * the title, so the title has the full width; and "Published" is not said
+ * twice, since the line beneath says when it went out.
+ */
+@media (max-width: 600px) {
+  .published-head .composer-heading {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .published-head .published-back {
+    order: -2;
+  }
+
+  /* Ends the first line after the way back, so the mark and the title start the next together. */
+  .published-head .composer-heading::before {
+    content: "";
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .published-head .published-title {
+    flex: 1 1 calc(100% - 40px);
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .published-head .composer-state {
+    display: none;
+  }
+}
+
+/*
+ * Story builder on a phone: the campaigns sit side by side and slide, one to a
+ * screen with the edge of the next showing, as they sit side by side on a
+ * desk. Stacked, they made one long column and the order of each was lost.
+ */
+@media (max-width: 600px) {
+  .story-columns {
+    grid-template-columns: none !important;
+    grid-auto-flow: column;
+    grid-auto-columns: 84%;
+    gap: 22px;
+    margin-inline: -20px;
+    padding-inline: 30px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 30px;
+    scrollbar-width: none;
+  }
+
+  .story-columns::-webkit-scrollbar {
+    display: none;
+  }
+
+  .story-column {
+    scroll-snap-align: start;
+  }
+}
+
+/*
+ * The buttons that move a post without dragging are the way in for a keyboard
+ * and for a finger, so they are a full target: 24px with a pointer (they were
+ * 21px), 44px on a touch screen.
+ */
+.story-move {
+  min-height: 24px;
+}
+
+@media (pointer: coarse) {
+  .story-moves {
+    max-height: 120px;
+    gap: 8px;
+  }
+
+  .story-move {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+}
+
+/*
+ * Choosing rows (Picker.tsx paints [data-picked]) and moving cards on the
+ * board. A chosen row takes the row's own corner, and on the board the wash
+ * goes on the card, which reaches 10px past its list item on each side.
+ */
+.content [data-pick][data-picked] {
+  border-radius: var(--radius-row);
+}
+
+.content .board-cards li[data-pick][data-picked] {
+  background: none;
+  box-shadow: none;
+}
+
+.content .board-cards li[data-picked] > .board-card {
+  background: rgba(245, 237, 227, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(245, 237, 227, 0.3);
+}
+
+/* The selection bar sits where a notice would: the notice moves up out of its way. */
+.content:has(.pick-bar) .notice {
+  bottom: 132px;
+}
+
+/* A card that can be moved says so with the hand, as a post in Story builder does. */
+.board-item.is-loose > .board-card {
+  cursor: grab;
+}
+
+.board-item.is-loose > .board-card:active {
+  cursor: grabbing;
+}
+
+.board-item.is-dragging {
+  opacity: 0.35;
+}
+
+/* The column a dragged card is over answers as a campaign does; one that won't take it stays still and says why. */
+.board-column {
+  border-radius: 12px;
+  transition: background var(--time-quick) var(--ease-out), box-shadow var(--time-quick) var(--ease-out);
+}
+
+.board-column.is-target {
+  background: rgba(17, 23, 33, 0.24);
+  box-shadow: 0 0 0 10px rgba(17, 23, 33, 0.24);
+}
+
+.board-refusal {
+  color: var(--ink);
+}
+
+/* The buttons that move a card without dragging: shown with the pointer on the card or the focus in it. */
+.board-moves {
+  padding-bottom: 0;
+}
+
+.board-item:focus-within .board-moves {
+  max-height: 60px;
+  margin: 0 0 10px;
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .board-item:hover .board-moves {
+    max-height: 60px;
+    margin: 0 0 10px;
+    opacity: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .board-moves {
+    max-height: 120px;
+    margin: 0 0 10px;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-column {
+    transition: none;
+  }
+}
+
+/*
+ * Story builder as building blocks. A campaign is a block: a contained shape
+ * with a faint wash, its name, and its posts as slots. Blocks sit side by
+ * side and wrap. A slot's corner is the block's corner less the gap between
+ * them, so the two curves stay concentric.
+ */
+.story-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: var(--glass-chip);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  text-shadow: none;
+  cursor: pointer;
+  transition: background var(--time-quick) var(--ease-out);
+}
+
+.story-start:focus-visible {
+  background: var(--glass-chip-hover);
+}
+
+@media (hover: hover) {
+  .story-start:hover {
+    background: var(--glass-chip-hover);
+  }
+}
+
+.story-start:active {
+  background: var(--glass-chip-press);
+}
+
+.story-undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.story-blocks {
+  --block-pad: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  align-items: start;
+  gap: 16px;
+  margin-top: 24px;
+  padding-bottom: 40px;
+}
+
+.story-block {
+  position: relative;
+  min-width: 0;
+  padding: var(--block-pad);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-sheet);
+  background: rgba(17, 23, 33, 0.34);
+  transition: background var(--time-quick) var(--ease-out), border-color var(--time-quick) var(--ease-out), opacity var(--time-quick) var(--ease-out);
+}
+
+/* The posts that are in no campaign are a tray, not a campaign: no edge of its own. */
+.story-block.is-loose {
+  border-style: dashed;
+  background: rgba(17, 23, 33, 0.2);
+}
+
+/* The block a dragged post is over. */
+.story-block.is-target {
+  border-color: rgba(245, 237, 227, 0.5);
+  background: rgba(17, 23, 33, 0.5);
+}
+
+.story-block.is-lifted {
+  opacity: 0.4;
+}
+
+/* Where a dragged block would land: a line on the side it would sit. */
+.story-block.is-before::before,
+.story-block.is-after::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.story-block.is-before::before {
+  left: -10px;
+}
+
+.story-block.is-after::after {
+  right: -10px;
+}
+
+.block-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 2px 0 4px;
+  border-radius: calc(var(--radius-sheet) - var(--block-pad));
+}
+
+.block-head[draggable="true"] {
+  cursor: grab;
+}
+
+.block-grip {
+  display: inline-flex;
+  flex: none;
+  color: var(--ink-faint);
+}
+
+.block-name {
+  min-width: 0;
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  overflow: hidden;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  text-shadow: inherit;
+  cursor: text;
+  transition: background var(--time-quick) var(--ease-out);
+}
+
+.block-name.is-fixed {
+  cursor: default;
+}
+
+.block-name:not(.is-fixed):focus-visible {
+  background: var(--glass-chip-hover);
+}
+
+@media (hover: hover) {
+  .block-name:not(.is-fixed):hover {
+    background: var(--glass-chip);
+  }
+}
+
+.block-name-input {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid rgba(245, 237, 227, 0.5);
+  border-radius: 6px;
+  background: rgba(17, 23, 33, 0.6);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+  outline: none;
+}
+
+.block-tools {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.block-tool {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background var(--time-quick) var(--ease-out), color var(--time-quick) var(--ease-out);
+}
+
+.block-tool:focus-visible {
+  background: var(--glass-chip-hover);
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .block-tool:hover {
+    background: var(--glass-chip-hover);
+    color: var(--ink);
+  }
+}
+
+.block-note {
+  margin: 8px 6px 4px;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 84px;
+  border-radius: calc(var(--radius-sheet) - var(--block-pad));
+  background: var(--glass-chip);
+  cursor: grab;
+  transition: background var(--time-quick) var(--ease-out), opacity var(--time-quick) var(--ease-out);
+}
+
+.slot:focus-within {
+  background: var(--glass-chip-hover);
+}
+
+@media (hover: hover) {
+  .slot:not(.is-empty):hover {
+    background: var(--glass-chip-hover);
+  }
+}
+
+.slot:not(.is-empty):active {
+  cursor: grabbing;
+}
+
+.slot.is-dragging {
+  opacity: 0.35;
+}
+
+/* A chosen slot keeps its own corner, and shows the choice as the brighter wash and a ring. */
+.content .slot[data-pick][data-picked] {
+  border-radius: calc(var(--radius-sheet) - var(--block-pad));
+}
+
+/* Where a dragged post would land: a line on the side of the slot it would sit. */
+.slot.is-before::before,
+.slot.is-after::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.slot.is-before::before {
+  left: -6px;
+}
+
+.slot.is-after::after {
+  right: -6px;
+}
+
+.slot-open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  text-shadow: inherit;
+  cursor: inherit;
+}
+
+.slot-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 16px;
+  color: var(--ink-soft);
+}
+
+/* A post's place in the story, in the serif the page keeps for numbers. */
+.slot-number {
+  margin-right: 2px;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.slot-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.slot-when {
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-faint);
+}
+
+.slot-moves {
+  padding: 0 8px;
+}
+
+.slot:focus-within .slot-moves {
+  max-height: 64px;
+  margin-top: 0;
+  padding-bottom: 8px;
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .slot:hover .slot-moves {
+    max-height: 64px;
+    margin-top: 0;
+    padding-bottom: 8px;
+    opacity: 1;
+  }
+}
+
+/* The empty slot at the end of a campaign: where a post is dropped, and the way to add one. */
+.slot.is-empty {
+  border: 1px dashed rgba(245, 237, 227, 0.34);
+  background: none;
+  cursor: default;
+  transition: background var(--time-quick) var(--ease-out), border-color var(--time-quick) var(--ease-out);
+}
+
+.slot.is-empty.is-target {
+  border-color: var(--ink);
+  background: var(--glass-chip);
+}
+
+.slot-add {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-soft);
+  text-shadow: inherit;
+  cursor: pointer;
+  transition: background var(--time-quick) var(--ease-out), color var(--time-quick) var(--ease-out);
+}
+
+.slot-add:focus-visible {
+  background: var(--glass-chip);
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .slot-add:hover {
+    background: var(--glass-chip);
+    color: var(--ink);
+  }
+}
+
+/* A block's menu, and a slot's: the same dark sheet the selection menu uses. */
+.story-menu {
+  position: fixed;
+  z-index: 62;
+  display: grid;
+  gap: 2px;
+  min-width: 190px;
+  max-width: 224px;
+  padding: 4px;
+  border: 1px solid var(--glass-line);
+  border-radius: 10px;
+  background: rgba(22, 26, 32, 0.94);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  backdrop-filter: var(--blur-chip);
+  font-family: var(--font-sans);
+  text-shadow: none;
+  animation: story-menu-in var(--time-quick) var(--ease-out) both;
+}
+
+@keyframes story-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.story-menu-item {
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  overflow: hidden;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #f5ede3;
+  cursor: pointer;
+}
+
+.story-menu-item:focus-visible {
+  background: rgba(245, 237, 227, 0.14);
+  outline: none;
+}
+
+@media (hover: hover) {
+  .story-menu-item:hover:not(:disabled) {
+    background: rgba(245, 237, 227, 0.14);
+  }
+}
+
+.story-menu-item:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* On a touch screen the buttons that stand in for a drag are always there, and every target is a full one. */
+@media (pointer: coarse) {
+  .slot .slot-moves {
+    max-height: 160px;
+    padding-bottom: 8px;
+    opacity: 1;
+  }
+
+  .block-tool {
+    width: 44px;
+    height: 44px;
+  }
+
+  .block-name {
+    min-height: 44px;
+  }
+
+  .story-start,
+  .story-menu-item,
+  .slot-add {
+    min-height: 44px;
+  }
+}
+
+/* On a phone the blocks stack, each folding away with its chevron, and slots sit two across. */
+@media (max-width: 600px) {
+  .story-blocks {
+    gap: 12px;
+  }
+
+  .slots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-start,
+  .story-block,
+  .block-name,
+  .block-tool,
+  .slot,
+  .slot-add {
+    transition: none;
+  }
+
+  .story-menu {
+    animation: none;
+  }
+}
+
+/* ── Very wide windows ────────────────────────────────────────────────────── */
+
+/*
+ * Past 2560px across (an ultra-wide screen is 5120) the page stops
+ * stretching. The words keep to a stage of that width in the middle, and
+ * the photograph carries on to both edges. Without this the menus sat five
+ * thousand pixels from whatever they belonged to.
+ */
+.daybreak {
+  --stage: 2560px;
+  --wing: max(0px, calc((100vw - var(--stage)) / 2));
+}
+
+@media (min-width: 2561px) {
+  .daybreak {
+    padding-inline: var(--wing);
+  }
+}
+
+/* ── The period switch, the calendar and what has been sent ───────────────── */
+
+/*
+ * A switch between a few ways of seeing the same thing: the board, the
+ * calendar and Sent; or 30 days, 3 months and 12. The chosen one is marked
+ * by a line under it, by position and not by colour, as the figures are.
+ */
+.ways {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  text-shadow: var(--shadow);
+}
+
+.way {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--time-quick) var(--ease-out);
+}
+
+.way svg {
+  flex: none;
+}
+
+.way::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: opacity var(--time-quick) var(--ease-out), transform var(--time-move) var(--ease-out);
+}
+
+.way.is-on {
+  color: var(--ink);
+}
+
+.way.is-on::after {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: hover) {
+  .way:not(.is-on):hover {
+    color: var(--ink);
+  }
+}
+
+.way:focus-visible,
+.narrow:focus-visible,
+.again:focus-visible,
+.best-open:focus-visible,
+.sent-open:focus-visible,
+.cal-post:focus-visible,
+.cal-step:focus-visible,
+.cal-add:focus-visible,
+.cal-rest:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Said once: the period, what it is set against, and what the view is narrowed to. */
+.dash-said {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: -6px;
+  text-shadow: var(--shadow);
+}
+
+.dash-narrow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.narrow {
+  min-height: 30px;
+  max-width: 220px;
+  padding: 4px 28px 4px 12px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-chip);
+  background: var(--glass-chip)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23f5ede3' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 10px center / 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  color-scheme: dark;
+  text-overflow: ellipsis;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.tile-change {
+  margin-top: 2px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+/* The best posts, shown as the posts themselves. */
+.best {
+  min-width: 0;
+}
+
+.best .chart-title {
+  text-shadow: var(--shadow);
+}
+
+/* The cards share each row evenly, so five never leave a hole where a sixth would go. */
+.best-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.best-card {
+  display: flex;
+  flex: 1 1 190px;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-sheet);
+  background: rgba(20, 27, 38, 0.7);
+  backdrop-filter: var(--blur-sheet);
+  -webkit-backdrop-filter: var(--blur-sheet);
+  box-shadow: var(--glass-shine);
+  transition: background var(--time-quick) var(--ease-out);
+}
+
+.best-open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 14px 6px;
+  border: 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 6px 6px;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.best-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.best-place {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+}
+
+.best-figure {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.best-unit {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.best-body {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.best-words {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.best-thumb {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.best-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+@media (hover: hover) {
+  .best-card:hover {
+    background: rgba(26, 34, 47, 0.78);
+  }
+}
+
+/* A small action on a post: use it again, or see it where it was posted. */
+.again {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--time-quick) var(--ease-out), background var(--time-quick) var(--ease-out);
+}
+
+.again svg {
+  flex: none;
+}
+
+.best-card > .again {
+  align-self: flex-start;
+  margin: 0 4px 6px;
+}
+
+@media (hover: hover) {
+  .again:hover {
+    background: var(--glass-chip);
+    color: var(--ink);
+  }
+}
+
+.again:active {
+  background: var(--glass-chip-press);
+}
+
+/* Sent: one column, each post whole, under the day it went out. */
+.sent {
+  width: 100%;
+  max-width: 820px;
+  margin-inline: auto;
+  padding: 8px 24px 14px;
+}
+
+.sent-date {
+  margin: 0;
+  padding: 16px 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+
+.sent-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sent-item {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 0 12px;
+  padding: 12px 0 8px;
+  border-top: 1px solid var(--glass-line);
+}
+
+.sent-time {
+  padding-top: 2px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.sent-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sent-open {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sent-words {
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sent-words.is-folded {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
+}
+
+.sent-fold {
+  min-height: 0;
+  margin-top: -4px;
+}
+
+.sent-thumb {
+  width: 132px;
+  max-width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.sent-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 16px;
+  width: 100%;
+}
+
+.sent-did {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.did {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.did svg {
+  flex: none;
+  color: var(--ink-faint);
+}
+
+.did.is-none {
+  color: var(--ink-soft);
+}
+
+.sent-acts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  margin: 0 -10px 0 auto;
+}
+
+/* The calendar: a month, Monday first, with each post on its day. */
+.cal {
+  padding: 16px 16px 14px;
+}
+
+.cal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px 10px;
+}
+
+.cal-month {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.cal-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cal-step {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: color var(--time-quick) var(--ease-out), background var(--time-quick) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .cal-step:hover {
+    background: var(--glass-chip);
+    color: var(--ink);
+  }
+}
+
+.cal-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cal-name {
+  padding: 4px 8px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.cal-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  min-height: 104px;
+  padding: 6px 4px 8px;
+  border-top: 1px solid var(--glass-line);
+}
+
+.cal-cell + .cal-cell {
+  border-left: 1px solid rgba(245, 237, 227, 0.07);
+}
+
+.cal-date {
+  align-self: flex-start;
+  min-width: 24px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.cal-long {
+  display: none;
+}
+
+.cal-cell.is-out .cal-date {
+  color: rgba(245, 237, 227, 0.55);
+}
+
+/* Today is a filled disc with dark figures: shape and weight, not a tint. */
+.cal-cell.is-today .cal-date {
+  background: var(--ink);
+  font-weight: 600;
+  color: #141b26;
+}
+
+.cal-post {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 26px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--glass-chip);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--time-quick) var(--ease-out);
+}
+
+.cal-post svg {
+  flex: none;
+  color: var(--ink-faint);
+}
+
+.cal-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.cal-words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sent posts step back; a draft that only has a day pencilled in is outlined, not filled. */
+.cal-post.is-sent {
+  background: none;
+  color: var(--ink-soft);
+}
+
+.cal-post.is-draft {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--glass-line);
+}
+
+@media (hover: hover) {
+  .cal-post:hover {
+    background: var(--glass-chip-hover);
+  }
+}
+
+.cal-rest {
+  align-self: flex-start;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+/* A day still to come can have a post started on it. The plus shows when the day is pointed at or reached by keyboard. */
+.cal-add {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-soft);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--time-quick) var(--ease-out), background var(--time-quick) var(--ease-out);
+}
+
+.cal-add:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .cal-cell:hover .cal-add {
+    opacity: 1;
+  }
+
+  .cal-add:hover {
+    background: var(--glass-chip);
+    color: var(--ink);
+  }
+}
+
+@media (hover: none) {
+  .cal-add {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 900px) {
+  .view-head,
+  .dash-head {
+    flex-wrap: wrap;
+  }
+
+  .best-card {
+    flex-basis: 100%;
+  }
+
+  .sent {
+    padding: 4px 16px 12px;
+  }
+
+  .sent-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  /* On a phone the month is a list: only today and the days with something on them. */
+  .cal-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cal-row.is-names,
+  .cal-cell.is-empty:not(.is-today),
+  .cal-cell.is-out {
+    display: none;
+  }
+
+  .cal-cell {
+    min-height: 0;
+    padding: 10px 4px;
+  }
+
+  .cal-cell + .cal-cell {
+    border-left: 0;
+  }
+
+  .cal-long {
+    display: inline;
+  }
+
+  .cal-post {
+    min-height: 36px;
+  }
+
+  .way,
+  .again {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .way::after {
+    transition: none;
+  }
+}
+
+/* A day's post gets two lines for its name, so it can be told from its neighbours. */
+.cal-post {
+  align-items: flex-start;
+}
+
+.cal-post svg {
+  margin-top: 2px;
+}
+
+.cal-words {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.view > .panel.cal,
+.view > .panel.sent {
+  margin-top: 6px;
+}
+
+/*
+ * ── The relationships page's own ───────────────────────────────────────────
+ * Everything above is the family's shell. Below: the pipeline's extras, the
+ * people list, and a person or a deal opened.
+ */
+
+/*
+ * Seven stages don’t fit most windows at a width a deal’s name can be read in.
+ * Each column keeps a readable width and the board slides sideways, as a
+ * kanban does; on a wide screen they share the room and nothing slides.
+ */
+.board.pipeline {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(208px, 1fr);
+  gap: 24px;
+  overflow-x: auto;
+  margin-right: calc(var(--pad, 0px) * -1);
+  padding-bottom: 14px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 237, 227, 0.28) transparent;
+}
+
+.board.pipeline .board-column {
+  scroll-snap-align: start;
+}
+
+.board.pipeline .board-heading {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.pipeline-stage {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.pipeline-worth {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+}
+
+/* The plus sits at the end of the heading; with no figure before it, it takes the push to the right itself. */
+.board-heading .pipeline-add {
+  margin-left: 2px;
+}
+
+.board-heading :not(.pipeline-worth) + .pipeline-add,
+.board-heading > .pipeline-add:first-child {
+  margin-left: auto;
+}
+
+.pipeline-new {
+  margin-top: 10px;
+  padding-bottom: 8px;
+}
+
+.pipeline-new .scratch-input {
+  font-size: 15px;
+}
+
+.pipeline-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* Home's headings: the arrow to the fuller view sits at the far end. */
+.home-lead .home-more {
+  margin-left: auto;
+}
+
+/* ── People ── */
+
+.person-row {
+  min-height: 52px;
+  cursor: pointer;
+}
+
+.person-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--glass-chip);
+  color: var(--ink-faint);
+}
+
+/* Someone with a deal in play carries the page's one accent. */
+.person-mark.is-open {
+  color: var(--ember);
+}
+
+.person-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+}
+
+.person-where {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.person-last {
+  flex: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+}
+
+/* ── A person or a deal, opened ── */
+
+.card-head {
+  margin-top: 18px;
+}
+
+/* The name is a field that looks like the title it is until it is pressed. */
+.card-title {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  color: var(--ink);
+  text-shadow: inherit;
+  outline: none;
+  transition: border-color var(--time-quick) var(--ease-out);
+}
+
+.card-title:hover,
+.card-title:focus {
+  border-bottom-color: var(--hair);
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  text-shadow: none;
+}
+
+.card-actions .chip {
+  background: rgba(17, 23, 33, 0.5);
+  backdrop-filter: var(--blur-chip);
+  -webkit-backdrop-filter: var(--blur-chip);
+  cursor: pointer;
+}
+
+/* The one thing you most likely came to do. */
+.card-actions .chip.is-main {
+  border-color: transparent;
+  background: var(--ink);
+  color: #17202d;
+}
+
+.card-actions .chip.is-main:hover {
+  background: #fff;
+}
+
+.card-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  gap: 56px;
+  align-items: start;
+  margin-top: 30px;
+}
+
+.card-facts {
+  padding: 6px 20px 18px;
+  text-shadow: none;
+}
+
+.card-side {
+  display: grid;
+  gap: 34px;
+}
+
+.field {
+  display: block;
+  padding: 14px 0 0;
+}
+
+.field-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.field-input {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  margin-top: 2px;
+  padding: 5px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(245, 237, 227, 0.14);
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--ink);
+  color-scheme: dark;
+  outline: none;
+  transition: border-color var(--time-quick) var(--ease-out);
+}
+
+.field-input::placeholder {
+  color: rgba(245, 237, 227, 0.55);
+}
+
+.field-input:hover {
+  border-bottom-color: rgba(245, 237, 227, 0.32);
+}
+
+.field-input:focus {
+  border-bottom-color: var(--ink);
+}
+
+textarea.field-input {
+  resize: vertical;
+}
+
+.field-choice {
+  display: block;
+  max-width: 100%;
+  margin-top: 6px;
+  cursor: pointer;
+}
+
+.field-wrong {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ember);
+}
+
+/* What has been said: one line each, a mark for the channel, when at the far end. */
+.said {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.said-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  padding: 12px 10px;
+  border: 0;
+  border-radius: var(--radius-row);
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  text-shadow: inherit;
+}
+
+.said li + li .said-row {
+  box-shadow: 0 -1px 0 rgba(245, 237, 227, 0.1);
+}
+
+.said-row.is-link {
+  cursor: pointer;
+  transition: background var(--time-quick) var(--ease-out);
+}
+
+.said-row.is-link:hover {
+  background: var(--glass-chip);
+}
+
+.said-row.is-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.said-mark {
+  flex: none;
+  margin-top: 3px;
+  color: var(--ink-faint);
+}
+
+.said-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.said-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.said-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.said-when {
+  flex: none;
+  margin-top: 2px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+.board-card:disabled {
+  cursor: default;
+}
+
+/* ── Phone ── */
+
+@media (max-width: 900px) {
+  /* Seven columns can't share a phone: they sit side by side and slide. */
+  .board.pipeline {
+    grid-auto-columns: 74%;
+    gap: 18px;
+  }
+
+  .card-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+  }
+
+  .card-title {
+    font-size: 30px;
+  }
+
+  .person-last {
+    display: none;
+  }
+}
+
+/* The main action's mark takes the dark ink its words do. */
+.card-actions .chip.is-main svg {
+  color: #17202d;
+}

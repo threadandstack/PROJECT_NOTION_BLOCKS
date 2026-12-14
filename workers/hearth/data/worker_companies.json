@@ -1,0 +1,42 @@
+{
+  "type": "worker",
+  "name": "Companies",
+  "icon": "🏢",
+  "schema": {
+    "title": {
+      "name": "Contact",
+      "type": "title"
+    },
+    "website": {
+      "name": "Company Website",
+      "type": "url"
+    }
+  },
+  "rows": [
+    {
+      "id": "crm-co-1",
+      "title": "Fernhill Studio",
+      "website": "https://example.com/fernhill"
+    },
+    {
+      "id": "crm-co-2",
+      "title": "Oakmoor Press",
+      "website": "https://example.com/oakmoor"
+    },
+    {
+      "id": "crm-co-3",
+      "title": "Tidewater Coffee",
+      "website": "https://example.com/tidewater"
+    },
+    {
+      "id": "crm-co-4",
+      "title": "Lantern Health",
+      "website": "https://example.com/lantern"
+    },
+    {
+      "id": "crm-co-5",
+      "title": "North Quay Sailing",
+      "website": "https://example.com/northquay"
+    }
+  ]
+}

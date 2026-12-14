@@ -1,0 +1,273 @@
+{
+  "type": "worker",
+  "name": "Client activity",
+  "icon": "✉️",
+  "schema": {
+    "title": {
+      "name": "Activity",
+      "type": "title"
+    },
+    "date": {
+      "name": "Activity Date",
+      "type": "date"
+    },
+    "channel": {
+      "name": "Channel",
+      "type": "select"
+    },
+    "kind": {
+      "name": "Activity Type",
+      "type": "select"
+    },
+    "summary": {
+      "name": "Content Summary",
+      "type": "rich_text"
+    },
+    "link": {
+      "name": "Source Reference",
+      "type": "rich_text"
+    },
+    "contact": {
+      "name": "Contact",
+      "type": "relation",
+      "targetFile": "worker_contacts.json"
+    },
+    "deal": {
+      "name": "Project",
+      "type": "relation",
+      "targetFile": "worker_deals.json"
+    }
+  },
+  "rows": [
+    {
+      "id": "crm-touch-1",
+      "title": "Re: Proposal for the workspace rebuild",
+      "date": {
+        "start": "2026-12-11T10:15:00.000Z"
+      },
+      "channel": "Email",
+      "kind": "Reply",
+      "summary": "Ada is happy with the scope and asks whether the work can start in the second week of January.",
+      "link": "https://mail.google.com/mail/u/0/#inbox/example1",
+      "contact": [
+        {
+          "id": "crm-person-1",
+          "table": "block"
+        }
+      ],
+      "deal": [
+        {
+          "id": "crm-deal-1",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-touch-2",
+      "title": "Proposal for the workspace rebuild",
+      "date": {
+        "start": "2026-12-08T15:15:00.000Z"
+      },
+      "channel": "Email",
+      "kind": "Outbound",
+      "summary": "Sent the proposal with two options and the timeline.",
+      "link": "https://mail.google.com/mail/u/0/#inbox/example2",
+      "contact": [
+        {
+          "id": "crm-person-1",
+          "table": "block"
+        }
+      ],
+      "deal": [
+        {
+          "id": "crm-deal-1",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-touch-3",
+      "title": "Notes from our call",
+      "date": {
+        "start": "2026-12-03T09:15:00.000Z"
+      },
+      "channel": "Email",
+      "kind": "Outbound",
+      "summary": "Summary of the diagnostic call and what I need from the studio before the proposal.",
+      "link": "https://mail.google.com/mail/u/0/#inbox/example3",
+      "contact": [
+        {
+          "id": "crm-person-5",
+          "table": "block"
+        }
+      ],
+      "deal": [
+        {
+          "id": "crm-deal-1",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-touch-4",
+      "title": "Diagnostic session",
+      "date": {
+        "start": "2026-12-05T14:15:00.000Z"
+      },
+      "channel": "Meeting",
+      "kind": "Inbound",
+      "summary": "An hour on how launches are planned today. Three tools, no single calendar.",
+      "link": "",
+      "contact": [
+        {
+          "id": "crm-person-3",
+          "table": "block"
+        }
+      ],
+      "deal": [
+        {
+          "id": "crm-deal-3",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-touch-5",
+      "title": "Editorial calendar: a few questions",
+      "date": {
+        "start": "2026-11-20T11:15:00.000Z"
+      },
+      "channel": "Email",
+      "kind": "Inbound",
+      "summary": "Bram asks how the calendar would cope with two imprints and shared freelancers.",
+      "link": "https://mail.google.com/mail/u/0/#inbox/example5",
+      "contact": [
+        {
+          "id": "crm-person-2",
+          "table": "block"
+        }
+      ],
+      "deal": [
+        {
+          "id": "crm-deal-2",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-touch-6",
+      "title": "Thanks for today",
+      "date": {
+        "start": "2026-12-12T17:15:00.000Z"
+      },
+      "channel": "Email",
+      "kind": "Inbound",
+      "summary": "Dev confirms the kickoff date and who will join from the clinic.",
+      "link": "https://mail.google.com/mail/u/0/#inbox/example6",
+      "contact": [
+        {
+          "id": "crm-person-4",
+          "table": "block"
+        }
+      ],
+      "deal": [
+        {
+          "id": "crm-deal-5",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-touch-7",
+      "title": "Quick hello",
+      "date": {
+        "start": "2026-11-04T12:15:00.000Z"
+      },
+      "channel": "WhatsApp",
+      "kind": "Outbound",
+      "summary": "Checked in after the season ended.",
+      "link": "",
+      "contact": [
+        {
+          "id": "crm-person-6",
+          "table": "block"
+        }
+      ],
+      "deal": [
+        {
+          "id": "crm-deal-6",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-touch-8",
+      "title": "Re: First conversation",
+      "date": {
+        "start": "2026-11-28T10:15:00.000Z"
+      },
+      "channel": "Email",
+      "kind": "Reply",
+      "summary": "Ada shares the current workspace and a list of what annoys the team.",
+      "link": "https://mail.google.com/mail/u/0/#inbox/example8",
+      "contact": [
+        {
+          "id": "crm-person-1",
+          "table": "block"
+        }
+      ],
+      "deal": [
+        {
+          "id": "crm-deal-1",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-touch-9",
+      "title": "First conversation",
+      "date": {
+        "start": "2026-11-25T16:15:00.000Z"
+      },
+      "channel": "Email",
+      "kind": "Inbound",
+      "summary": "Ada got in touch after a recommendation.",
+      "link": "https://mail.google.com/mail/u/0/#inbox/example9",
+      "contact": [
+        {
+          "id": "crm-person-1",
+          "table": "block"
+        }
+      ],
+      "deal": [
+        {
+          "id": "crm-deal-1",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-touch-10",
+      "title": "Studio access",
+      "date": {
+        "start": "2026-12-02T09:15:00.000Z"
+      },
+      "channel": "Email",
+      "kind": "Inbound",
+      "summary": "Esme sends guest access to the workspace.",
+      "link": "https://mail.google.com/mail/u/0/#inbox/example10",
+      "contact": [
+        {
+          "id": "crm-person-5",
+          "table": "block"
+        }
+      ],
+      "deal": [
+        {
+          "id": "crm-deal-1",
+          "table": "block"
+        }
+      ]
+    }
+  ]
+}

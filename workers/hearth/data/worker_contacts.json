@@ -1,0 +1,286 @@
+{
+  "type": "worker",
+  "name": "Contacts",
+  "icon": "👤",
+  "schema": {
+    "title": {
+      "name": "Your Name",
+      "type": "title"
+    },
+    "email": {
+      "name": "Contact Email",
+      "type": "email"
+    },
+    "phone": {
+      "name": "Phone Number",
+      "type": "phone_number"
+    },
+    "job": {
+      "name": "Job Title",
+      "type": "rich_text"
+    },
+    "lifecycle": {
+      "name": "Lifecycle",
+      "type": "status",
+      "options": [
+        {
+          "id": "new-lead",
+          "name": "New Lead"
+        },
+        {
+          "id": "first-message-sent",
+          "name": "First Message Sent"
+        },
+        {
+          "id": "chatting",
+          "name": "Chatting"
+        },
+        {
+          "id": "qualified",
+          "name": "Qualified"
+        },
+        {
+          "id": "discovery",
+          "name": "Discovery"
+        },
+        {
+          "id": "booked",
+          "name": "Booked"
+        },
+        {
+          "id": "client",
+          "name": "Client"
+        },
+        {
+          "id": "testimonial",
+          "name": "Testimonial"
+        },
+        {
+          "id": "past-client",
+          "name": "Past Client"
+        },
+        {
+          "id": "unqualified",
+          "name": "Unqualified"
+        }
+      ]
+    },
+    "kind": {
+      "name": "Contact Type",
+      "type": "multi_select"
+    },
+    "linkedin": {
+      "name": "LinkedIn URL (Direct)",
+      "type": "url"
+    },
+    "bio": {
+      "name": "Bio",
+      "type": "rich_text"
+    },
+    "company": {
+      "name": "Company",
+      "type": "relation",
+      "targetFile": "worker_companies.json"
+    },
+    "deals": {
+      "name": "Opportunity",
+      "type": "relation",
+      "targetFile": "worker_deals.json"
+    }
+  },
+  "rows": [
+    {
+      "id": "crm-person-1",
+      "title": "Ada Whitlock",
+      "job": "Founder",
+      "lifecycle": "Qualified",
+      "email": "ada@example.com",
+      "company": [
+        {
+          "id": "crm-co-1",
+          "table": "block"
+        }
+      ],
+      "kind": [],
+      "deals": [
+        {
+          "id": "crm-deal-1",
+          "table": "block"
+        }
+      ],
+      "phone": "+44 20 7946 0101",
+      "linkedin": "https://www.linkedin.com/in/example-ada",
+      "bio": "Runs a six-person design studio. Wants one place for briefs and invoices."
+    },
+    {
+      "id": "crm-person-2",
+      "title": "Bram Okafor",
+      "job": "Operations Lead",
+      "lifecycle": "Chatting",
+      "email": "bram@example.com",
+      "company": [
+        {
+          "id": "crm-co-2",
+          "table": "block"
+        }
+      ],
+      "kind": [],
+      "deals": [
+        {
+          "id": "crm-deal-2",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-person-3",
+      "title": "Cleo Marsh",
+      "job": "Head of Marketing",
+      "lifecycle": "Discovery",
+      "email": "cleo@example.com",
+      "company": [
+        {
+          "id": "crm-co-3",
+          "table": "block"
+        }
+      ],
+      "kind": [],
+      "deals": [
+        {
+          "id": "crm-deal-3",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-person-4",
+      "title": "Dev Anand",
+      "job": "Managing Director",
+      "lifecycle": "Client",
+      "email": "dev@example.com",
+      "company": [
+        {
+          "id": "crm-co-4",
+          "table": "block"
+        }
+      ],
+      "kind": [],
+      "deals": [
+        {
+          "id": "crm-deal-5",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-person-5",
+      "title": "Esme Hart",
+      "job": "Studio Manager",
+      "lifecycle": "Chatting",
+      "email": "esme@example.com",
+      "company": [
+        {
+          "id": "crm-co-1",
+          "table": "block"
+        }
+      ],
+      "kind": [],
+      "deals": [
+        {
+          "id": "crm-deal-1",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-person-6",
+      "title": "Finn Calder",
+      "job": "Skipper",
+      "lifecycle": "Past Client",
+      "email": "finn@example.com",
+      "company": [
+        {
+          "id": "crm-co-5",
+          "table": "block"
+        }
+      ],
+      "kind": [],
+      "deals": [
+        {
+          "id": "crm-deal-6",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-person-7",
+      "title": "Greta Lund",
+      "job": "Editor",
+      "lifecycle": "New Lead",
+      "email": "",
+      "company": [
+        {
+          "id": "crm-co-2",
+          "table": "block"
+        }
+      ],
+      "kind": [],
+      "deals": []
+    },
+    {
+      "id": "crm-person-8",
+      "title": "Hal Pryce",
+      "job": "",
+      "lifecycle": "New Lead",
+      "email": "",
+      "company": [],
+      "kind": [],
+      "deals": []
+    },
+    {
+      "id": "crm-person-9",
+      "title": "Ines Roca",
+      "job": "Consultant",
+      "lifecycle": "New Lead",
+      "email": "",
+      "company": [],
+      "kind": [],
+      "deals": []
+    },
+    {
+      "id": "crm-person-10",
+      "title": "Jonah Reed",
+      "job": "",
+      "lifecycle": "New Lead",
+      "email": "",
+      "company": [],
+      "kind": [],
+      "deals": []
+    },
+    {
+      "id": "crm-person-11",
+      "title": "Kit Vale",
+      "job": "Producer",
+      "lifecycle": "Unqualified",
+      "email": "",
+      "company": [],
+      "kind": [],
+      "deals": []
+    },
+    {
+      "id": "crm-person-12",
+      "title": "Lena Fox",
+      "job": "Founder",
+      "lifecycle": "Qualified",
+      "email": "lena@example.com",
+      "company": [],
+      "kind": [],
+      "deals": [
+        {
+          "id": "crm-deal-4",
+          "table": "block"
+        }
+      ]
+    }
+  ]
+}
