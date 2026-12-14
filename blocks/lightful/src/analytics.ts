@@ -37,7 +37,7 @@ export type MonthPoint = {
 
 const FULL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
-function shares(results: readonly Result[]): ChannelShare[] {
+export function shares(results: readonly Result[]): ChannelShare[] {
   const byName = new Map<string, ChannelShare>()
   for (const result of results) {
     const name = result.channel || "No channel"
@@ -49,7 +49,7 @@ function shares(results: readonly Result[]): ChannelShare[] {
   return [...byName.values()]
 }
 
-function mean(values: readonly number[]): number | undefined {
+export function mean(values: readonly number[]): number | undefined {
   return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined
 }
 

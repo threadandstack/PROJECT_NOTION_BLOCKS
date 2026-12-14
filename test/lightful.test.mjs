@@ -819,3 +819,142 @@ test("campaigns keep the order they were arranged in, and a new one goes after b
   assert.equal(freshName(["Launch"]), "New campaign")
   assert.equal(freshName(["new campaign", "New campaign 2"]), "New campaign 3")
 })
+
+// ── Periods, what has gone out, and the calendar ────────────────────────────
+
+import { byDay, campaignsOf, channelsOf, monthGrid, moved, movedRate, narrow, planByDay, pointsFor, ranked, sentList, spansOf, within } from "../blocks/lightful/src/periods.ts"
+
+const sentResult = (id, publishedAt, more = {}) => ({
+  id,
+  title: id,
+  service: "linkedin",
+  channel: "Personal Linkedin (me)",
+  status: "sent",
+  publishedAt,
+  impressions: 100,
+  engagement: 2,
+  hasEngagement: true,
+  hasImpressions: true,
+  bufferId: `b-${id}`,
+  postText: `words of ${id}`,
+  reactions: 1,
+  comments: 0,
+  ...more,
+})
+
+test("a period is cut into spans that meet end to end, and the one before it stops where it starts", () => {
+  const now = new Date(2026, 11, 14, 15, 0)
+  for (const [key, count] of [["30d", 30], ["13w", 13], ["12m", 12]]) {
+    const spans = spansOf(key, now)
+    const before = spansOf(key, now, 1)
+    assert.equal(spans.length, count)
+    assert.equal(before.length, count)
+    spans.forEach((span, index) => index > 0 && assert.equal(span.start, spans[index - 1].end))
+    assert.equal(before[count - 1].end, spans[0].start, `${key}: the period before runs up to this one`)
+    assert.ok(spans[count - 1].start <= now.getTime() && now.getTime() < spans[count - 1].end, `${key}: now is in the last span`)
+    assert.equal(spans.filter((span) => span.current).length, 1)
+    assert.equal(before.filter((span) => span.current).length, 0)
+  }
+  assert.equal(spansOf("13w", now)[12].key, "2026-12-14", "weeks start on Monday")
+})
+
+test("each point on the chart holds only what went out in its span", () => {
+  const now = new Date(2026, 11, 14, 15, 0)
+  const results = [sentResult("a", "2026-12-14T09:00:00"), sentResult("b", "2026-12-01"), sentResult("c", "2026-10-01T09:00:00"), sentResult("d", "2026-12-10T09:00:00", { status: "draft" })]
+  const spans = spansOf("30d", now)
+  assert.deepEqual(within(results, spans).map((result) => result.id), ["a", "b"])
+  const points = pointsFor(results, spans)
+  assert.equal(points.length, 30)
+  assert.equal(points[29].posts, 1)
+  assert.equal(points.find((point) => point.key === "2026-12-01").posts, 1, "a bare day lands on its own day")
+  assert.equal(points.reduce((sum, point) => sum + point.posts, 0), 2)
+  assert.equal(points[0].engagement, undefined, "an empty day has no rate, not a rate of zero")
+})
+
+test("a change on a small number is given as a difference, not a percentage", () => {
+  assert.equal(moved(5, 8, 10), "−3")
+  assert.equal(moved(10, 7, 10), "+3")
+  assert.equal(moved(7, 7, 10), "level")
+  assert.equal(moved(150, 100, 10), "up 50%")
+  assert.equal(moved(36, 100, 10), "down 64%")
+  assert.equal(moved(101, 100, 10), "level")
+  assert.equal(moved(12, 0, 10), "", "nothing before, nothing to compare")
+  assert.equal(movedRate(4.6, 4.2), "+0.4 pts")
+  assert.equal(movedRate(3, 4.2), "−1.2 pts")
+  assert.equal(movedRate(4.21, 4.2), "level")
+  assert.equal(movedRate(undefined, 4.2), "")
+})
+
+test("analytics can be narrowed to a channel or a campaign", () => {
+  const posts = [
+    { id: "p1", bufferIds: "LinkedIn=b-a\nX=b-b", campaign: "Launch" },
+    { id: "p2", bufferIds: "b-c", campaign: "" },
+  ]
+  const results = [sentResult("a", "2026-12-01"), sentResult("b", "2026-12-01", { channel: "X (me)" }), sentResult("c", "2026-12-02"), sentResult("d", "2026-12-03")]
+  assert.deepEqual(channelsOf(results), ["Personal Linkedin (me)", "X (me)"])
+  assert.deepEqual(campaignsOf(results, posts), ["Launch"])
+  assert.deepEqual(narrow(results, posts, "", "Launch").map((result) => result.id), ["a", "b"])
+  assert.deepEqual(narrow(results, posts, "X (me)", "Launch").map((result) => result.id), ["b"])
+  assert.deepEqual(narrow(results, posts, "X (me)", "").map((result) => result.id), ["b"])
+  assert.equal(narrow(results, posts, "", "").length, 4)
+})
+
+test("the best posts follow the figure that is chosen", () => {
+  const results = [
+    sentResult("seen", "2026-12-01", { impressions: 900, engagement: 1, reactions: 2 }),
+    sentResult("engaging", "2026-12-02", { impressions: 80, engagement: 9, reactions: 5 }),
+    sentResult("fluke", "2026-12-03", { impressions: 3, engagement: 66, reactions: 0 }),
+    sentResult("loved", "2026-12-04", { impressions: 200, engagement: 3, reactions: 40 }),
+  ]
+  assert.deepEqual(ranked(results, "impressions").map((result) => result.id), ["seen", "loved", "engaging", "fluke"])
+  assert.deepEqual(ranked(results, "engagement").map((result) => result.id), ["engaging", "loved", "seen"], "a rate from three views is left out")
+  assert.deepEqual(ranked(results, "posts").map((result) => result.id), ["loved", "engaging", "seen"])
+})
+
+test("what has gone out is listed once a post, newest first, under its day", () => {
+  const now = new Date(2026, 11, 14, 15, 0)
+  const published = [
+    { id: "p1", title: "", copy: "Written here", channels: ["Personal Linkedin (me)", "X (me)"], sentAt: "2026-12-14T09:19:00", bufferIds: "b-a\nb-b", postUrl: "https://example.com/1" },
+    { id: "p2", title: "No figures yet", copy: "", channels: ["X (me)"], sentAt: "2026-12-13T08:00:00", bufferIds: "b-none" },
+  ]
+  const results = [
+    sentResult("a", "2026-12-14T09:19:30", { impressions: 50, reactions: 2 }),
+    sentResult("b", "2026-12-14T09:19:40", { channel: "X (me)", impressions: 20, reactions: 1, reposts: 3, hasEngagement: false }),
+    sentResult("native", "2026-12-13T18:00:00", { bufferId: "", url: "https://example.com/n" }),
+  ]
+  const sent = sentList(published, results)
+  assert.deepEqual(sent.map((entry) => entry.key), ["p1", "native", "p2"])
+  assert.equal(sent[0].impressions, 70)
+  assert.equal(sent[0].reactions, 3)
+  assert.equal(sent[0].reposts, 3)
+  assert.equal(sent[0].engagement, 2, "the rate is the mean of the channels that report one")
+  assert.equal(sent[0].words, "Written here")
+  assert.equal(sent[1].words, "words of native")
+  assert.equal(sent[2].results.length, 0)
+  assert.equal(sent[2].words, "No figures yet")
+  const days = byDay(sent, now)
+  assert.deepEqual(days.map((day) => [day.label, day.entries.length]), [["Today", 1], ["Yesterday", 2]])
+})
+
+test("the calendar's weeks start on Monday and cover the whole month", () => {
+  const weeks = monthGrid(2026, 11, new Date(2026, 11, 14))
+  assert.equal(weeks[0][0].iso, "2026-11-30")
+  assert.equal(weeks[weeks.length - 1][6].iso, "2027-01-03")
+  assert.equal(weeks.length, 5)
+  assert.equal(weeks.flat().filter((day) => day.inMonth).length, 31)
+  assert.deepEqual(weeks.flat().filter((day) => day.today).map((day) => day.iso), ["2026-12-14"])
+  assert.equal(monthGrid(2027, 1, new Date(2026, 11, 14)).length, 4, "February 2027 starts on a Monday and fits four weeks")
+})
+
+test("the calendar puts each post on its day, earliest first", () => {
+  const board = {
+    drafts: [{ id: "d", publishAt: "2026-12-16" }, { id: "none" }],
+    held: [],
+    queued: [{ id: "late", publishAt: "2026-12-16T17:00:00" }, { id: "early", publishAt: "2026-12-16T08:30:00" }],
+    published: [{ id: "out", sentAt: "2026-12-12T21:19:00", publishAt: "2026-12-12T21:00:00" }],
+  }
+  const days = planByDay(board)
+  assert.deepEqual(days.get("2026-12-16").map((item) => [item.post.id, item.kind, item.time]), [["early", "queued", "08:30"], ["d", "draft", ""], ["late", "queued", "17:00"]])
+  assert.deepEqual(days.get("2026-12-12").map((item) => [item.post.id, item.kind, item.time]), [["out", "sent", "21:19"]])
+  assert.equal([...days.keys()].length, 2)
+})

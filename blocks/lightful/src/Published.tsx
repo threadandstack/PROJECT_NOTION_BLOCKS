@@ -1,3 +1,4 @@
+import type { Seed } from "./Dashboard"
 import { useMemo } from "react"
 import { against, resultsFor, usualFor, withCommas } from "./analytics"
 import { GrowthLine } from "./Growth"
@@ -102,6 +103,8 @@ export function Published({
   now,
   onOpen,
   onBack,
+  backLabel = "Back to analytics",
+  onAgain,
 }: {
   /** The post as written here, when there is one. */
   post?: Post<Row>
@@ -110,8 +113,11 @@ export function Published({
   results: readonly Result[]
   now: Date
   onOpen: (url: string) => void
-  /** Set when the reader came from the analytics, to take them back. */
+  /** Set when the reader came from the analytics or from Sent, to take them back. */
   onBack?: () => void
+  backLabel?: string
+  /** Start a new draft from this post's words. */
+  onAgain?: (seed: Seed) => void
 }) {
   const mine = useMemo(() => (post ? resultsFor(post, results) : result ? [result] : []), [post, result, results])
   const fromResult = (entry: Result) => entry.channel || NETWORKS[networkOf(entry.service)].name
@@ -134,7 +140,12 @@ export function Published({
           <span className="composer-state">Published</span>
           {onBack && (
             <button type="button" className="chip published-back" onClick={onBack}>
-              Back to analytics
+              {backLabel}
+            </button>
+          )}
+          {onAgain && copy && (
+            <button type="button" className="chip" onClick={() => onAgain({ copy, channels, firstComment: post?.firstComment ?? "" })}>
+              Use again
             </button>
           )}
         </div>

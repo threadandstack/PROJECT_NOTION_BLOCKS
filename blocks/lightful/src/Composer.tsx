@@ -1,4 +1,5 @@
 import type { NotionPagePropertyWrites } from "@notionhq/custom-blocks/pages"
+import type { Seed } from "./Dashboard"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { OutIcon, PlusIcon } from "./icons"
 import type { Post, PublishAction } from "./posts"
@@ -57,9 +58,12 @@ export function Composer({
   onCreated,
   onClose,
   onNotice,
+  seed,
 }: {
   /** The post being written, or nothing for one not yet made. */
   post: Post<Row> | undefined
+  /** What a new post starts from: a post used again, or a day chosen on the calendar. */
+  seed?: Seed
   /** Every channel the database offers. */
   channels: readonly string[]
   statusKind: StatusKind
@@ -69,7 +73,7 @@ export function Composer({
   onClose: () => void
   onNotice: (message: string) => void
 }) {
-  const [draft, setDraft] = useState<Draft>(() => draftOf(post))
+  const [draft, setDraft] = useState<Draft>(() => (post || !seed ? draftOf(post) : { ...draftOf(undefined), copy: seed.copy, channels: seed.channels.filter((name) => channels.includes(name)), firstComment: seed.firstComment, publishAt: seed.publishAt ?? "" }))
   const [saved, setSaved] = useState<Draft>(() => draftOf(post))
   const [state, setState] = useState<Saving>("saved")
   const [asking, setAsking] = useState<PublishAction | null>(null)

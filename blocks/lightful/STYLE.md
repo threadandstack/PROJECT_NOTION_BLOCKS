@@ -246,3 +246,30 @@ of the networks they imitate.
   post in it, because the page cannot rename a select option. Removing a
   campaign takes its posts out of it and deletes none. The order of campaigns
   is kept in this browser (localStorage), since Notion has nowhere to hold it.
+
+## Periods, the calendar and what has been sent
+
+Added 14 December 2026, after looking at what a scheduling product does well
+and what it does badly.
+
+- **A switch is a row of words with a line under the chosen one.** The same
+  mark the figures use: position, not colour. It is used for the period on
+  Analytics and for Board, Calendar and Sent.
+- **A period is said once,** with what it is set against: "Last 30 days,
+  against the 30 days before". The chart, the figures and the best posts all
+  cover that period and nothing else.
+- **A change on a small number is a difference, not a percentage.** Below ten
+  posts or a hundred impressions the page says "+3", not "up 43%". A rate
+  moves in points ("+0.4 pts"). Nothing before means nothing is said.
+- **The best posts are shown as the posts:** their words, their picture,
+  their network and day. They are ranked by the figure that is chosen.
+- **Sent shows each post whole,** under the day it went out, with only the
+  figures that have something to say. A zero is left out, not printed.
+- **The calendar is a month, Monday first.** A post going out is filled, one
+  that has gone is plain, a draft with a day pencilled in is outlined: three
+  shapes, not three colours. On a phone it is a list of the days with
+  something on them.
+- **A sent post can be used again** from wherever it is seen. Its words and
+  channels start a new draft; its pictures are not carried over.
+- **Not here, on purpose:** posting goals and streaks, prompts to post more,
+  banners, an approvals stage, export.

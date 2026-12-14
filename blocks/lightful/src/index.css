@@ -4491,3 +4491,699 @@ h2.chart-title svg {
     padding-inline: var(--wing);
   }
 }
+
+/* ── The period switch, the calendar and what has been sent ───────────────── */
+
+/*
+ * A switch between a few ways of seeing the same thing: the board, the
+ * calendar and Sent; or 30 days, 3 months and 12. The chosen one is marked
+ * by a line under it, by position and not by colour, as the figures are.
+ */
+.ways {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  text-shadow: var(--shadow);
+}
+
+.way {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--time-quick) var(--ease-out);
+}
+
+.way svg {
+  flex: none;
+}
+
+.way::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: opacity var(--time-quick) var(--ease-out), transform var(--time-move) var(--ease-out);
+}
+
+.way.is-on {
+  color: var(--ink);
+}
+
+.way.is-on::after {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: hover) {
+  .way:not(.is-on):hover {
+    color: var(--ink);
+  }
+}
+
+.way:focus-visible,
+.narrow:focus-visible,
+.again:focus-visible,
+.best-open:focus-visible,
+.sent-open:focus-visible,
+.cal-post:focus-visible,
+.cal-step:focus-visible,
+.cal-add:focus-visible,
+.cal-rest:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Said once: the period, what it is set against, and what the view is narrowed to. */
+.dash-said {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: -6px;
+  text-shadow: var(--shadow);
+}
+
+.dash-narrow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.narrow {
+  min-height: 30px;
+  max-width: 220px;
+  padding: 4px 28px 4px 12px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-chip);
+  background: var(--glass-chip)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23f5ede3' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 10px center / 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  color-scheme: dark;
+  text-overflow: ellipsis;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.tile-change {
+  margin-top: 2px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+/* The best posts, shown as the posts themselves. */
+.best {
+  min-width: 0;
+}
+
+.best .chart-title {
+  text-shadow: var(--shadow);
+}
+
+/* The cards share each row evenly, so five never leave a hole where a sixth would go. */
+.best-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.best-card {
+  display: flex;
+  flex: 1 1 190px;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-sheet);
+  background: rgba(20, 27, 38, 0.7);
+  backdrop-filter: var(--blur-sheet);
+  -webkit-backdrop-filter: var(--blur-sheet);
+  box-shadow: var(--glass-shine);
+  transition: background var(--time-quick) var(--ease-out);
+}
+
+.best-open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 14px 6px;
+  border: 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 6px 6px;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.best-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.best-place {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+}
+
+.best-figure {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.best-unit {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.best-body {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.best-words {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.best-thumb {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.best-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+@media (hover: hover) {
+  .best-card:hover {
+    background: rgba(26, 34, 47, 0.78);
+  }
+}
+
+/* A small action on a post: use it again, or see it where it was posted. */
+.again {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--time-quick) var(--ease-out), background var(--time-quick) var(--ease-out);
+}
+
+.again svg {
+  flex: none;
+}
+
+.best-card > .again {
+  align-self: flex-start;
+  margin: 0 4px 6px;
+}
+
+@media (hover: hover) {
+  .again:hover {
+    background: var(--glass-chip);
+    color: var(--ink);
+  }
+}
+
+.again:active {
+  background: var(--glass-chip-press);
+}
+
+/* Sent: one column, each post whole, under the day it went out. */
+.sent {
+  width: 100%;
+  max-width: 820px;
+  margin-inline: auto;
+  padding: 8px 24px 14px;
+}
+
+.sent-date {
+  margin: 0;
+  padding: 16px 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+
+.sent-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sent-item {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 0 12px;
+  padding: 12px 0 8px;
+  border-top: 1px solid var(--glass-line);
+}
+
+.sent-time {
+  padding-top: 2px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.sent-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sent-open {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sent-words {
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sent-words.is-folded {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
+}
+
+.sent-fold {
+  min-height: 0;
+  margin-top: -4px;
+}
+
+.sent-thumb {
+  width: 132px;
+  max-width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.sent-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 16px;
+  width: 100%;
+}
+
+.sent-did {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.did {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.did svg {
+  flex: none;
+  color: var(--ink-faint);
+}
+
+.did.is-none {
+  color: var(--ink-soft);
+}
+
+.sent-acts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  margin: 0 -10px 0 auto;
+}
+
+/* The calendar: a month, Monday first, with each post on its day. */
+.cal {
+  padding: 16px 16px 14px;
+}
+
+.cal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px 10px;
+}
+
+.cal-month {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.cal-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cal-step {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: color var(--time-quick) var(--ease-out), background var(--time-quick) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .cal-step:hover {
+    background: var(--glass-chip);
+    color: var(--ink);
+  }
+}
+
+.cal-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cal-name {
+  padding: 4px 8px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.cal-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  min-height: 104px;
+  padding: 6px 4px 8px;
+  border-top: 1px solid var(--glass-line);
+}
+
+.cal-cell + .cal-cell {
+  border-left: 1px solid rgba(245, 237, 227, 0.07);
+}
+
+.cal-date {
+  align-self: flex-start;
+  min-width: 24px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.cal-long {
+  display: none;
+}
+
+.cal-cell.is-out .cal-date {
+  color: rgba(245, 237, 227, 0.55);
+}
+
+/* Today is a filled disc with dark figures: shape and weight, not a tint. */
+.cal-cell.is-today .cal-date {
+  background: var(--ink);
+  font-weight: 600;
+  color: #141b26;
+}
+
+.cal-post {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 26px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--glass-chip);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--time-quick) var(--ease-out);
+}
+
+.cal-post svg {
+  flex: none;
+  color: var(--ink-faint);
+}
+
+.cal-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.cal-words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sent posts step back; a draft that only has a day pencilled in is outlined, not filled. */
+.cal-post.is-sent {
+  background: none;
+  color: var(--ink-soft);
+}
+
+.cal-post.is-draft {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--glass-line);
+}
+
+@media (hover: hover) {
+  .cal-post:hover {
+    background: var(--glass-chip-hover);
+  }
+}
+
+.cal-rest {
+  align-self: flex-start;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+/* A day still to come can have a post started on it. The plus shows when the day is pointed at or reached by keyboard. */
+.cal-add {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-soft);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--time-quick) var(--ease-out), background var(--time-quick) var(--ease-out);
+}
+
+.cal-add:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .cal-cell:hover .cal-add {
+    opacity: 1;
+  }
+
+  .cal-add:hover {
+    background: var(--glass-chip);
+    color: var(--ink);
+  }
+}
+
+@media (hover: none) {
+  .cal-add {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 900px) {
+  .view-head,
+  .dash-head {
+    flex-wrap: wrap;
+  }
+
+  .best-card {
+    flex-basis: 100%;
+  }
+
+  .sent {
+    padding: 4px 16px 12px;
+  }
+
+  .sent-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  /* On a phone the month is a list: only today and the days with something on them. */
+  .cal-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cal-row.is-names,
+  .cal-cell.is-empty:not(.is-today),
+  .cal-cell.is-out {
+    display: none;
+  }
+
+  .cal-cell {
+    min-height: 0;
+    padding: 10px 4px;
+  }
+
+  .cal-cell + .cal-cell {
+    border-left: 0;
+  }
+
+  .cal-long {
+    display: inline;
+  }
+
+  .cal-post {
+    min-height: 36px;
+  }
+
+  .way,
+  .again {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .way::after {
+    transition: none;
+  }
+}
+
+/* A day's post gets two lines for its name, so it can be told from its neighbours. */
+.cal-post {
+  align-items: flex-start;
+}
+
+.cal-post svg {
+  margin-top: 2px;
+}
+
+.cal-words {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.view > .panel.cal,
+.view > .panel.sent {
+  margin-top: 6px;
+}

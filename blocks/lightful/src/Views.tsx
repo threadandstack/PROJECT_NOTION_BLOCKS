@@ -1,18 +1,19 @@
-import { useEffect, useMemo, useState } from "react"
-import { resultsFor, withCommas } from "./analytics"
-import type { MetricName, SectionName } from "./icons"
-import { CircleIcon, MetricIcon, NetworkIcons, PlusIcon, SectionIcon } from "./icons"
-import type { Board as BoardPlan, Post, Result } from "./posts"
+import type { ReactNode } from "react"
+import { useEffect, useState } from "react"
+import type { SectionName } from "./icons"
+import { CircleIcon, NetworkIcons, PlusIcon, SectionIcon } from "./icons"
+import type { Board as BoardPlan, Post } from "./posts"
 import { pickedIds, pickPost } from "./picks"
 import { boardDrop, boardMoves, circleFor, isLoose, nextStep, postName, ringOf, STATUS_IDEA, whenText } from "./posts"
 import type { Row } from "./rows"
 import { SILENT } from "./states"
 
 /**
- * The three ways of looking over the posts: the board (what is being written
- * and what is going out), the scratch pad (ideas, which are only a name) and
- * the published list. All three rest straight on the photograph: columns and
- * rows are marked by a heading and a hairline, not by boxes.
+ * Two ways of looking over the posts: the board (what is being written and
+ * what is going out) and the scratch pad (ideas, which are only a name).
+ * Both rest straight on the photograph: columns and rows are marked by a
+ * heading and a hairline, not by boxes. The calendar and what has been sent
+ * are in Desk.tsx.
  */
 
 /** The first couple of lines of a post's words, for a card. */
@@ -29,6 +30,7 @@ export function Board({
   board,
   now,
   quiet,
+  ways,
   onOpen,
   onNew,
   onMove,
@@ -36,6 +38,8 @@ export function Board({
   board: BoardPlan<Post<Row>>
   now: Date
   quiet: string | null
+  /** The switch to the calendar and to what has been sent. */
+  ways: ReactNode
   onOpen: (post: Post<Row>) => void
   onNew: () => void
   /** Put posts in another column: sets each one's status. */
@@ -93,6 +97,7 @@ export function Board({
     <div className="view">
       <header className="view-head">
         <h1 className="view-title">Content board</h1>
+        {ways}
       </header>
       <div className="board" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}>
         {columns.map((column, place) => (
@@ -298,96 +303,6 @@ export function ScratchPad({
         <button type="button" className="view-more" aria-expanded={every} onClick={() => setEvery(!every)}>
           {every ? "Show fewer" : `Show all ${ideas.length}`}
         </button>
-      )}
-    </div>
-  )
-}
-
-// ── Published ────────────────────────────────────────────────────────────────
-
-const percent = (value: number) => `${value.toFixed(1)}%`
-
-function Heading({ icon, label }: { icon: MetricName; label: string }) {
-  return (
-    <th scope="col" className="is-number">
-      <span className="list-heading">
-        <MetricIcon name={icon} size={14} />
-        {label}
-      </span>
-    </th>
-  )
-}
-
-export function PublishedList({
-  posts,
-  results,
-  now,
-  quiet,
-  onOpen,
-}: {
-  posts: readonly Post<Row>[]
-  results: readonly Result[]
-  now: Date
-  quiet: string | null
-  onOpen: (post: Post<Row>) => void
-}) {
-  // Each post's own figures, added across the channels it went to.
-  const rows = useMemo(
-    () =>
-      posts.map((post) => {
-        const mine = resultsFor(post, results)
-        const rated = mine.filter((result) => result.hasEngagement)
-        return {
-          post,
-          found: mine.length > 0,
-          seen: mine.some((result) => result.hasImpressions),
-          impressions: mine.reduce((sum, result) => sum + result.impressions, 0),
-          engagement: rated.length ? rated.reduce((sum, result) => sum + result.engagement, 0) / rated.length : undefined,
-          reactions: mine.reduce((sum, result) => sum + result.reactions, 0),
-          comments: mine.reduce((sum, result) => sum + result.comments, 0),
-        }
-      }),
-    [posts, results]
-  )
-  return (
-    <div className="view is-under">
-      <header className="view-head">
-        <h2 className="view-title">Published from here</h2>
-      </header>
-      {rows.length === 0 ? (
-        <p className="board-empty">{quiet ?? "Posts that have gone out are listed here with their figures."}</p>
-      ) : (
-        <div className="top-scroll">
-          <table className="posts-table list-table">
-            <thead>
-              <tr>
-                <th scope="col">Post</th>
-                <th scope="col">Went out</th>
-                <Heading icon="impressions" label="Impressions" />
-                <Heading icon="engagement" label="Engagement" />
-                <Heading icon="reactions" label="Reactions" />
-                <Heading icon="comments" label="Comments" />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ post, found, seen, impressions, engagement, reactions, comments }) => (
-                <tr key={post.id} className="is-pick" onClick={() => onOpen(post)}>
-                  <th scope="row">
-                    <button type="button" className="top-link">
-                      <NetworkIcons channels={post.channels} gutter />
-                      <span className="top-title">{postName(post)}</span>
-                    </button>
-                  </th>
-                  <td className="list-when">{whenText(post.sentAt, now)}</td>
-                  <td className="is-number">{found && seen ? withCommas(impressions) : "–"}</td>
-                  <td className="is-number">{engagement === undefined ? "–" : percent(engagement)}</td>
-                  <td className="is-number">{found ? withCommas(reactions) : "–"}</td>
-                  <td className="is-number">{found ? withCommas(comments) : "–"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       )}
     </div>
   )

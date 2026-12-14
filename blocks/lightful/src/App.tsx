@@ -5,7 +5,10 @@ import type { StatusKind } from "./Composer"
 import { Composer } from "./Composer"
 import { POST_LIMIT, RESULT_DAYS, RESULT_LIMIT, VIDEO_LIMIT } from "./config"
 import { shadeOf } from "./backdrop"
+import type { Seed } from "./Dashboard"
 import { Dashboard } from "./Dashboard"
+import type { Way } from "./Desk"
+import { Calendar, Sent, Ways } from "./Desk"
 import { Home } from "./Home"
 import { PlusIcon, ShiftIcon } from "./icons"
 import { Logo } from "./Logo"
@@ -23,7 +26,7 @@ import { Picker } from "./Picker"
 import { Published } from "./Published"
 import type { Row } from "./rows"
 import { addRow, openLink, useRows, useSchemasByKey } from "./rows"
-import { Board, PublishedList, ScratchPad } from "./Views"
+import { Board, ScratchPad } from "./Views"
 import type { Video } from "./videoPlan"
 import { nextVideoStep, toVideos, VIDEO_IDEA, VIDEO_STEPS } from "./videoPlan"
 import { Videos } from "./Videos"
@@ -221,6 +224,12 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
   const [picked, setPicked] = useState<string | null>(null)
   // True while the reader is on a post they reached from the analytics, so they can go back.
   const [fromAnalytics, setFromAnalytics] = useState(false)
+  // Which way the posts are being looked over: the board, the calendar or what has been sent.
+  const [way, setWay] = useState<Way>("board")
+  // True while the reader is on a post they reached from Sent, so they can go back to it.
+  const [fromSent, setFromSent] = useState(false)
+  // What the next new post starts from: a post used again, or a day chosen on the calendar.
+  const [seed, setSeed] = useState<Seed | undefined>()
 
   // Changing what fills the page: what is there fades out first, then what comes next fades in.
   const [leaving, setLeaving] = useState(false)
@@ -236,22 +245,29 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
   const go = (next: View) =>
     change(() => {
       setFromAnalytics(false)
+      setFromSent(false)
       setView(next)
     })
-  const show = (id: string, viaAnalytics = false) =>
+  const show = (id: string, viaAnalytics = false, from?: Seed) =>
     change(() => {
       setSession((count) => count + 1)
+      setSeed(id === "new" ? from : undefined)
       setOpen(id)
       setFromAnalytics(viaAnalytics)
+      setFromSent(view === "board" && way === "sent" && id !== "new")
       setView("write")
     })
+  /** Start a new draft from a post that has gone out. Pictures are not carried over. */
+  const again = (from: Seed) => show("new", false, from)
   /** A post chosen from the analytics: the post as written here if there is one, else what the analytics hold. */
   const pick = (result: Result) => {
     const written = postFor(result, posts)
     if (written && written.status === STATUS_PUBLISHED) return show(written.id, true)
+    const sent = view === "board" && way === "sent"
     change(() => {
       setPicked(result.id)
-      setFromAnalytics(true)
+      setFromAnalytics(!sent)
+      setFromSent(sent)
       setView("result")
     })
   }
@@ -417,7 +433,10 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
   )
 
   // Which place is lit: a post being written or read belongs to none of them, except one reached from the analytics.
-  const lit: View | null = view === "write" ? (fromAnalytics ? "analytics" : null) : view === "result" ? "analytics" : view
+  const cameFrom: View | null = fromSent ? "board" : fromAnalytics ? "analytics" : null
+  const lit: View | null = view === "write" ? cameFrom : view === "result" ? (cameFrom ?? "analytics") : view
+  const backLabel = cameFrom === "board" ? "Back to Sent" : "Back to analytics"
+  const ways = <Ways way={way} onWay={setWay} />
 
   return (
     <div className="daybreak content">
@@ -477,12 +496,15 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
             results={results}
             now={now}
             onOpen={(url) => void openUrl(url)}
-            onBack={fromAnalytics ? () => go("analytics") : undefined}
+            onBack={cameFrom ? () => go(cameFrom) : undefined}
+            backLabel={backLabel}
+            onAgain={again}
           />
         ) : (
           <Composer
             key={session}
             post={openPost}
+            seed={seed}
             channels={channels}
             statusKind={statusKind}
             now={now}
@@ -492,6 +514,7 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
                 setSession((count) => count + 1)
                 setOpen("new")
                 setFromAnalytics(false)
+                setFromSent(false)
                 setView(HOME)
               })
             }
@@ -522,19 +545,28 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
           )}
           {view === "story" && <StoryBuilder posts={posts} now={now} quiet={quiet} onOpen={(post) => show(post.id)} onSave={saveStory} onNotice={setNotice} />}
           {view === "videos" && <Videos videos={shownVideos} steps={videoSteps} quiet={videosQuiet} onAdd={addVideo} onStep={(video) => void stepVideo(video)} onOpen={(video) => void openVideo(video)} />}
-          {view === "board" && <Board board={board} now={now} quiet={quiet} onOpen={(post) => show(post.id)} onNew={() => show("new")} onMove={moveTo} />}
+          {view === "board" && way === "board" && <Board board={board} now={now} quiet={quiet} ways={ways} onOpen={(post) => show(post.id)} onNew={() => show("new")} onMove={moveTo} />}
+          {view === "board" && way === "calendar" && (
+            <Calendar
+              board={board}
+              now={now}
+              quiet={quiet}
+              ways={ways}
+              onOpen={(post) => show(post.id)}
+              onNew={(day) => show("new", false, { copy: "", channels: [], firstComment: "", publishAt: `${day}T09:00` })}
+            />
+          )}
+          {view === "board" && way === "sent" && (
+            <Sent published={board.published} results={results} now={now} quiet={quiet} ways={ways} onOpen={(post) => show(post.id)} onPick={pick} onLive={(url) => void openUrl(url)} onAgain={again} />
+          )}
           {view === "scratch" && (
             <ScratchPad ideas={scratch} quiet={quiet} onAdd={addIdea} onOpen={(post) => show(post.id)} onDraft={(post) => void startDrafting(post)} onStep={(post) => void step(post)} />
           )}
           {view === "analytics" && (
-            <>
-              <Dashboard results={results} now={now} partial={resultRows.hasMore} quiet={figuresQuiet} onPick={pick} />
-              {/* Every post written here that has gone out, under the figures. */}
-              <PublishedList posts={board.published} results={results} now={now} quiet={quiet} onOpen={(post) => show(post.id, true)} />
-            </>
+            <Dashboard results={results} posts={posts} now={now} partial={resultRows.hasMore} quiet={figuresQuiet} onPick={pick} onAgain={again} />
           )}
           {view === "result" && pickedResult && (
-            <Published key={pickedResult.id} result={pickedResult} results={results} now={now} onOpen={(url) => void openUrl(url)} onBack={() => go("analytics")} />
+            <Published key={pickedResult.id} result={pickedResult} results={results} now={now} onOpen={(url) => void openUrl(url)} onBack={() => go(cameFrom ?? "analytics")} backLabel={backLabel} onAgain={again} />
           )}
         </div>
       )}

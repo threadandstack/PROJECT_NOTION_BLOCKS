@@ -1,13 +1,16 @@
 import type { ReactNode } from "react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { MonthPoint } from "./analytics"
-import { byChannel, byMonth, dayText, monthKey, niceScale, topPosts, totals, withCommas } from "./analytics"
+import { byChannel, dayText, niceScale, totals, withCommas } from "./analytics"
 import { ENGAGEMENT_MARKS, IMPRESSION_MARKS } from "./config"
 import type { MetricName } from "./icons"
 import { MetricIcon, NetworkIcons } from "./icons"
+import type { Measure, PeriodKey } from "./periods"
+import { campaignsOf, channelsOf, linker, moved, movedRate, narrow, PERIODS, periodOf, pointsFor, ranked, RANKS, rankValue, spansOf, within } from "./periods"
 import { Rolling } from "./motion"
-import type { Result } from "./posts"
+import type { Post, Result } from "./posts"
 import { compact } from "./posts"
+import type { Row } from "./rows"
 
 /**
  * The analytics view: the same figures as the Social Analytics Dashboard in
@@ -54,6 +57,7 @@ function MonthChart({
   marks = [],
   detail,
   column,
+  each,
 }: {
   title: string
   note: string
@@ -69,6 +73,8 @@ function MonthChart({
   detail?: (month: MonthPoint) => ReactNode
   /** The table's heading for the value. */
   column: string
+  /** What one point is: a day, a week or a month. */
+  each: string
 }) {
   const [frame, width] = useWidth()
   const [hover, setHover] = useState<number | null>(null)
@@ -81,7 +87,8 @@ function MonthChart({
   const band = months.length ? plotWidth / months.length : 0
   const x = (index: number) => PAD.left + band * (index + 0.5)
   const y = (entry: number) => PAD.top + plotHeight * (1 - entry / scale.max)
-  const every = band < 34 ? 2 : 1
+  // Leave out labels until the ones that remain have room.
+  const every = band > 0 ? Math.max(1, Math.ceil(42 / band)) : 1
   const peak = values.reduce<number | null>((best, entry, index) => (entry !== undefined && entry > 0 && (best === null || entry > (values[best] ?? 0)) ? index : best), null)
 
   // A line breaks where a month has no value, instead of dropping to zero.
@@ -210,7 +217,7 @@ function MonthChart({
         </caption>
         <thead>
           <tr>
-            <th scope="col">Month</th>
+            <th scope="col">{each}</th>
             <th scope="col">{column}</th>
           </tr>
         </thead>
@@ -229,16 +236,21 @@ function MonthChart({
 
 const percent = (value: number) => `${value.toFixed(1)}%`
 
-type Measure = "impressions" | "engagement" | "posts"
-
 /** How many of the best posts show before "Show all". */
 const TOP_SHOWN = 5
 
+/** Below these, a change is given as a plain difference: a percentage of a handful misleads. */
+const FLOOR = { impressions: 100, posts: 10 }
+
+/** What a post can be started again from. */
+export type Seed = { copy: string; channels: string[]; firstComment: string; /** A day and time, as a date-and-time field holds it. */ publishAt?: string }
+
 /**
  * A figure that is also the switch for the chart beneath it: press the
- * number to see its year, month by month.
+ * number to see it across the period. Under it, how it moved against the
+ * period before, in words.
  */
-function Figure({ icon, label, value, on, onPick }: { icon: MetricName; label: string; value: string; on: boolean; onPick: () => void }) {
+function Figure({ icon, label, value, change, on, onPick }: { icon: MetricName; label: string; value: string; change: string; on: boolean; onPick: () => void }) {
   return (
     <button type="button" className={on ? "tile is-on" : "tile"} aria-pressed={on} onClick={onPick}>
       <span className="tile-label">
@@ -248,18 +260,23 @@ function Figure({ icon, label, value, on, onPick }: { icon: MetricName; label: s
       <span className="tile-value">
         <Rolling text={value} />
       </span>
+      {change && <span className="tile-change">{change}</span>}
     </button>
   )
 }
 
 export function Dashboard({
   results,
+  posts,
   now,
   partial,
   quiet,
   onPick,
+  onAgain,
 }: {
   results: readonly Result[]
+  /** The posts written here: they tie a result to its campaign, its picture and its channels. */
+  posts: readonly Post<Row>[]
   now: Date
   /** True when Notion has more rows than the page was given. */
   partial: boolean
@@ -267,67 +284,134 @@ export function Dashboard({
   quiet: string | null
   /** A post was chosen from the list: show it with its own results. */
   onPick: (result: Result) => void
+  /** Start a new draft from a post that has gone out. */
+  onAgain: (seed: Seed) => void
 }) {
-  const monthKeyNow = `${now.getFullYear()}-${now.getMonth()}`
-  const months = useMemo(() => byMonth(results, now), [results, monthKeyNow])
-  // One period for the whole view: the twelve months the chart draws.
-  const year = useMemo(() => {
-    const keys = new Set(months.map((month) => month.key))
-    return results.filter((result) => result.publishedAt && keys.has(monthKey(result.publishedAt)))
-  }, [results, months])
-  const all = useMemo(() => totals(year), [year])
-  const channels = useMemo(() => byChannel(year), [year])
-  const best = useMemo(() => topPosts(results, now), [results, monthKeyNow])
-  const mostPosts = Math.max(1, ...channels.map((channel) => channel.posts))
+  const [periodKey, setPeriodKey] = useState<PeriodKey>("12m")
+  const [channel, setChannel] = useState("")
+  const [campaign, setCampaign] = useState("")
   const [measure, setMeasure] = useState<Measure>("impressions")
   const [everyPost, setEveryPost] = useState(false)
+  const period = periodOf(periodKey)
+  const dayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`
+
+  const channelNames = useMemo(() => channelsOf(results), [results])
+  const campaignNames = useMemo(() => campaignsOf(results, posts), [results, posts])
+  const find = useMemo(() => linker(posts), [posts])
+  // A channel or campaign that has since gone is not held on to.
+  const onChannel = channelNames.includes(channel) ? channel : ""
+  const onCampaign = campaignNames.includes(campaign) ? campaign : ""
+  const narrowed = useMemo(() => narrow(results, posts, onChannel, onCampaign), [results, posts, onChannel, onCampaign])
+
+  // One period for the whole view: the spans the chart draws, and the same number of them before.
+  const spans = useMemo(() => spansOf(periodKey, now), [periodKey, dayKey])
+  const points = useMemo(() => pointsFor(narrowed, spans), [narrowed, spans])
+  const inPeriod = useMemo(() => within(narrowed, spans), [narrowed, spans])
+  const earlier = useMemo(() => within(narrowed, spansOf(periodKey, now, 1)), [narrowed, periodKey, dayKey])
+  const all = useMemo(() => totals(inPeriod), [inPeriod])
+  const was = useMemo(() => totals(earlier), [earlier])
+  const channels = useMemo(() => byChannel(inPeriod), [inPeriod])
+  const best = useMemo(() => ranked(inPeriod, measure), [inPeriod, measure])
+  const mostPosts = Math.max(1, ...channels.map((share) => share.posts))
   const shown = everyPost ? best : best.slice(0, TOP_SHOWN)
+  const compared = was.posts > 0
+  const rank = RANKS[measure]
+  const figureOf = (result: Result) =>
+    measure === "impressions" ? withCommas(result.impressions) : measure === "engagement" ? percent(result.engagement) : withCommas(rankValue(result, measure))
 
   return (
     <div className="dash">
       <header className="dash-head">
         <h1 className="dash-title">Analytics</h1>
-        {results.length > 0 && <span className="dash-period">Last 12 months</span>}
+        {results.length > 0 && (
+          <div className="ways" role="group" aria-label="The period the figures cover">
+            {PERIODS.map((option) => (
+              <button key={option.key} type="button" className={option.key === periodKey ? "way is-on" : "way"} aria-pressed={option.key === periodKey} onClick={() => setPeriodKey(option.key)}>
+                {option.label}
+              </button>
+            ))}
+          </div>
+        )}
       </header>
 
       {results.length === 0 ? (
         <p className="dash-quiet">{quiet ?? "No results yet. They appear here once published posts have figures."}</p>
       ) : (
         <>
+          <div className="dash-said">
+            <span className="dash-period">
+              {period.said}
+              {compared && `, against ${period.before}`}
+            </span>
+            {(channelNames.length > 1 || campaignNames.length > 0) && (
+              <span className="dash-narrow">
+                {channelNames.length > 1 && (
+                  <select className="narrow" aria-label="Channel" value={onChannel} onChange={(event) => setChannel(event.target.value)}>
+                    <option value="">All channels</option>
+                    {channelNames.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {campaignNames.length > 0 && (
+                  <select className="narrow" aria-label="Campaign" value={onCampaign} onChange={(event) => setCampaign(event.target.value)}>
+                    <option value="">All campaigns</option>
+                    {campaignNames.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </span>
+            )}
+          </div>
+
           <section className="tiles" role="group" aria-label="Choose the figure the chart shows">
-            <Figure icon="impressions" label="Impressions" value={withCommas(all.impressions)} on={measure === "impressions"} onPick={() => setMeasure("impressions")} />
+            <Figure
+              icon="impressions"
+              label="Impressions"
+              value={withCommas(all.impressions)}
+              change={moved(all.impressions, was.impressions, FLOOR.impressions)}
+              on={measure === "impressions"}
+              onPick={() => setMeasure("impressions")}
+            />
             <Figure
               icon="engagement"
               label="Engagement"
               value={all.engagement === undefined ? "–" : percent(all.engagement)}
+              change={movedRate(all.engagement, was.engagement)}
               on={measure === "engagement"}
               onPick={() => setMeasure("engagement")}
             />
-            <Figure icon="posts" label="Posts" value={withCommas(all.posts)} on={measure === "posts"} onPick={() => setMeasure("posts")} />
+            <Figure icon="posts" label="Posts" value={withCommas(all.posts)} change={moved(all.posts, was.posts, FLOOR.posts)} on={measure === "posts"} onPick={() => setMeasure("posts")} />
           </section>
 
-          <section className="panel" key={measure}>
+          <section className="panel" key={`${measure}-${periodKey}`}>
             {measure === "impressions" && (
               <MonthChart
-                title="Impressions by month"
-                note="Last 12 months"
-                months={months}
-                kind="line"
-                value={(month) => month.impressions}
+                title={`Impressions by ${period.each.toLowerCase()}`}
+                note={period.said}
+                months={points}
+                kind={periodKey === "30d" ? "column" : "line"}
+                value={(point) => point.impressions}
                 format={withCommas}
                 axis={compact}
-                marks={IMPRESSION_MARKS}
+                marks={periodKey === "12m" && !onChannel && !onCampaign ? IMPRESSION_MARKS : []}
                 column="Impressions"
-                detail={(month) =>
-                  month.channels.filter((channel) => channel.impressions > 0).length > 1 ? (
+                each={period.each}
+                detail={(point) =>
+                  point.channels.filter((share) => share.impressions > 0).length > 1 ? (
                     <span className="chart-card-rows">
-                      {month.channels
-                        .filter((channel) => channel.impressions > 0)
+                      {point.channels
+                        .filter((share) => share.impressions > 0)
                         .slice(0, 4)
-                        .map((channel) => (
-                          <span key={channel.name} className="chart-card-row">
-                            <span>{channel.name}</span>
-                            <span>{withCommas(channel.impressions)}</span>
+                        .map((share) => (
+                          <span key={share.name} className="chart-card-row">
+                            <span>{share.name}</span>
+                            <span>{withCommas(share.impressions)}</span>
                           </span>
                         ))}
                     </span>
@@ -337,95 +421,109 @@ export function Dashboard({
             )}
             {measure === "engagement" && (
               <MonthChart
-                title="Engagement rate by month"
-                note="Last 12 months"
-                months={months}
+                title={`Engagement rate by ${period.each.toLowerCase()}`}
+                note={period.said}
+                months={points}
                 kind="line"
-                value={(month) => month.engagement}
+                value={(point) => point.engagement}
                 format={percent}
                 axis={(value) => `${value}%`}
-                marks={ENGAGEMENT_MARKS}
+                marks={periodKey === "12m" ? ENGAGEMENT_MARKS : []}
                 column="Average engagement rate"
-                detail={(month) => <span className="chart-card-sub">{month.posts === 1 ? "1 post" : `${month.posts} posts`}</span>}
+                each={period.each}
+                detail={(point) => <span className="chart-card-sub">{point.posts === 1 ? "1 post" : `${point.posts} posts`}</span>}
               />
             )}
             {measure === "posts" && (
               <MonthChart
-                title="Posts per month"
-                note="Last 12 months"
-                months={months}
+                title={`Posts by ${period.each.toLowerCase()}`}
+                note={period.said}
+                months={points}
                 kind="column"
-                value={(month) => month.posts}
+                value={(point) => point.posts}
                 format={(value) => (value === 1 ? "1 post" : `${withCommas(value)} posts`)}
                 axis={String}
                 column="Posts"
+                each={period.each}
               />
             )}
           </section>
 
-          <section className="dash-row is-lists">
-            <div className="panel">
-              <h2 className="chart-title">
-                <MetricIcon name="impressions" />
-                Most seen
-              </h2>
-              {best.length === 0 ? (
-                <p className="dash-quiet">No posts with impressions yet.</p>
-              ) : (
-                <>
-                  <table className="posts-table">
-                    <thead>
-                      <tr>
-                        <th scope="col"><span className="sr-only">Post</span></th>
-                        <th scope="col" className="is-number">Seen</th>
-                        <th scope="col" className="is-number">Engaged</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {shown.map((post) => (
-                        <tr key={post.id} className="is-pick" onClick={() => onPick(post)}>
-                          <th scope="row">
-                            <button type="button" className="top-link">
-                              <NetworkIcons channels={[post.channel || post.service]} gutter />
-                              <span className="top-title">{post.title}</span>
-                            </button>
-                            <span className="top-note">{dayText(post.publishedAt)}</span>
-                          </th>
-                          <td className="is-number">{withCommas(post.impressions)}</td>
-                          <td className="is-number is-soft">{post.hasEngagement ? percent(post.engagement) : "–"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {best.length > TOP_SHOWN && (
-                    <button type="button" className="dash-more" aria-expanded={everyPost} onClick={() => setEveryPost(!everyPost)}>
-                      {everyPost ? "Show fewer" : `Show all ${best.length}`}
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-            <div className="panel">
+          <section className="best" aria-labelledby="best-title">
+            <h2 className="chart-title" id="best-title">
+              <MetricIcon name={measure === "posts" ? "reactions" : measure} />
+              {rank.title}
+            </h2>
+            {best.length === 0 ? (
+              <p className="dash-quiet">Nothing to rank in this period yet.</p>
+            ) : (
+              <>
+                <ol className="best-list">
+                  {shown.map((result, place) => {
+                    const post = find(result)
+                    const words = (post?.copy || result.postText || result.title).trim()
+                    return (
+                      <li key={result.id} className="best-card">
+                        <button type="button" className="best-open" onClick={() => onPick(result)} aria-label={`Number ${place + 1}: ${words.slice(0, 80)}`}>
+                          <span className="best-top">
+                            <span className="best-place">{place + 1}</span>
+                            <span className="best-figure">
+                              {figureOf(result)} <span className="best-unit">{rank.unit}</span>
+                            </span>
+                          </span>
+                          <span className="best-body">
+                            <span className="best-words">{words}</span>
+                            {post?.media && <img className="best-thumb" src={post.media} alt="" loading="lazy" />}
+                          </span>
+                          <span className="best-meta">
+                            <NetworkIcons channels={[result.channel || result.service]} />
+                            {dayText(result.publishedAt)}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="again"
+                          onClick={() => onAgain({ copy: words, channels: post?.channels ?? [result.channel], firstComment: post?.firstComment ?? "" })}
+                          aria-label={`Use again: ${words.slice(0, 60)}`}
+                        >
+                          <MetricIcon name="reposts" size={14} />
+                          Use again
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ol>
+                {best.length > TOP_SHOWN && (
+                  <button type="button" className="dash-more" aria-expanded={everyPost} onClick={() => setEveryPost(!everyPost)}>
+                    {everyPost ? "Show fewer" : `Show all ${best.length}`}
+                  </button>
+                )}
+              </>
+            )}
+          </section>
+
+          {channels.length > 1 && (
+            <section className="panel">
               <h2 className="chart-title">
                 <MetricIcon name="posts" />
                 Posts by channel
               </h2>
               <ul className="bars">
-                {channels.map((channel) => (
-                  <li key={channel.name} className="bar-row">
+                {channels.map((share) => (
+                  <li key={share.name} className="bar-row">
                     <span className="bar-name">
-                      <NetworkIcons channels={[channel.name]} />
-                      {channel.name.replace(/\([^)]*\)/, "").trim()}
+                      <NetworkIcons channels={[share.name]} />
+                      {share.name.replace(/\([^)]*\)/, "").trim()}
                     </span>
                     <span className="bar-track" aria-hidden="true">
-                      <span className="bar-fill" style={{ width: `${(channel.posts / mostPosts) * 100}%` }} />
+                      <span className="bar-fill" style={{ width: `${(share.posts / mostPosts) * 100}%` }} />
                     </span>
-                    <span className="bar-value">{withCommas(channel.posts)}</span>
+                    <span className="bar-value">{withCommas(share.posts)}</span>
                   </li>
                 ))}
               </ul>
-            </div>
-          </section>
+            </section>
+          )}
 
           {partial && <p className="dash-foot">Notion holds more posts than this page can read at once, so the oldest are left out.</p>}
         </>
