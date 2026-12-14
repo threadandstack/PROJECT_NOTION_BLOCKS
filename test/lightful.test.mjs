@@ -774,3 +774,48 @@ test("a card can be dropped into Drafting and On hold, and the other columns say
   assert.deepEqual(withStatuses(posts, { a: "On Hold" }).map((post) => post.status), ["On Hold", "On Hold"])
   assert.deepEqual(settled(posts, { a: "On Hold", b: "On Hold" }), ["b"])
 })
+
+test("a campaign is renamed on every post in it, and a name another campaign has is refused", async () => {
+  const { renameWrites, membersOf, disbandWrites } = await import("../blocks/lightful/src/story.ts")
+  const posts = [
+    { id: "a", campaign: "Launch", storyOrder: 1 },
+    { id: "b", campaign: "Launch", storyOrder: 2 },
+    { id: "c", campaign: "Other", storyOrder: 1 },
+    { id: "d", campaign: "" },
+  ]
+  assert.deepEqual(renameWrites(posts, "Launch", " Spring launch "), [
+    { id: "a", campaign: "Spring launch", storyOrder: 1 },
+    { id: "b", campaign: "Spring launch", storyOrder: 2 },
+  ])
+  assert.deepEqual(renameWrites(posts, "Launch", "Launch"), [])
+  assert.deepEqual(renameWrites(posts, "Launch", "   "), [])
+  assert.equal(renameWrites(posts, "Launch", "other"), null)
+  assert.equal(renameWrites(posts, "Launch", "Empty one", ["empty One"]), null)
+  // Changing only the case of its own name is allowed.
+  assert.deepEqual(renameWrites(posts, "Launch", "LAUNCH").map((write) => write.campaign), ["LAUNCH", "LAUNCH"])
+  // What to write back to undo it.
+  assert.deepEqual(membersOf(posts, "Launch"), [
+    { id: "a", campaign: "Launch", storyOrder: 1 },
+    { id: "b", campaign: "Launch", storyOrder: 2 },
+  ])
+  // Removing a campaign empties it and deletes nothing.
+  assert.deepEqual(disbandWrites(posts, "Launch"), [
+    { id: "a", campaign: "", storyOrder: undefined },
+    { id: "b", campaign: "", storyOrder: undefined },
+  ])
+  assert.deepEqual(disbandWrites(posts, "Nobody"), [])
+})
+
+test("campaigns keep the order they were arranged in, and a new one goes after by name", async () => {
+  const { inSavedOrder, moveCampaign, renamedIn, freshName } = await import("../blocks/lightful/src/story.ts")
+  const stories = [{ name: "Alpha" }, { name: "Beta" }, { name: "Gamma" }, { name: "Delta" }]
+  assert.deepEqual(inSavedOrder(stories, ["Gamma", "Alpha"]).map((story) => story.name), ["Gamma", "Alpha", "Beta", "Delta"])
+  assert.deepEqual(inSavedOrder(stories, []).map((story) => story.name), ["Alpha", "Beta", "Delta", "Gamma"])
+  assert.deepEqual(moveCampaign(["A", "B", "C"], "C", 0), ["C", "A", "B"])
+  assert.deepEqual(moveCampaign(["A", "B", "C"], "A", 1), ["B", "A", "C"])
+  assert.deepEqual(moveCampaign(["A", "B", "C"], "A", 9), ["B", "C", "A"])
+  assert.deepEqual(moveCampaign(["A", "B"], "Z", 0), ["A", "B"])
+  assert.deepEqual(renamedIn(["A", "B"], "B", "Bee"), ["A", "Bee"])
+  assert.equal(freshName(["Launch"]), "New campaign")
+  assert.equal(freshName(["new campaign", "New campaign 2"]), "New campaign 3")
+})

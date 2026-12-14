@@ -231,3 +231,18 @@ of the networks they imitate.
   "To on hold" under it on hover, on focus, and always on a touch screen.
 - A move shows at once. If Notion refuses it, the card goes back and the notice
   says so.
+
+## Choosing, deleting and moving
+
+- **Everything a person made can be removed where it is seen.** Rows are
+  chosen by drawing a box, Ctrl or Shift click, press and hold, or Delete on a
+  focused row (`Picker.tsx`, the same file in every Daybreak page). Delete is
+  Notion's archive and always offers Undo. Records of what went out are not
+  deletable from the page.
+- **Every drag has a way to do the same without dragging**: a "To on hold"
+  control on a board card, Earlier, Later and Move on a Story builder slot.
+- **Story builder is blocks, not rows.** A campaign is a block with its posts
+  as slots. Its name is edited in place; renaming writes the new name to every
+  post in it, because the page cannot rename a select option. Removing a
+  campaign takes its posts out of it and deletes none. The order of campaigns
+  is kept in this browser (localStorage), since Notion has nowhere to hold it.

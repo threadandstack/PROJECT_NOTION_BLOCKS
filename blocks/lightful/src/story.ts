@@ -85,3 +85,65 @@ export function toggleShown(shown: readonly string[], name: string, most = 2): s
   if (shown.includes(name)) return shown.filter((other) => other !== name)
   return [...shown, name].slice(-most)
 }
+
+// ── Campaigns as blocks ──────────────────────────────────────────────────────
+
+/** Two campaign names are the same if only their case or outer spaces differ. */
+export const sameName = (one: string, other: string) => one.trim().toLowerCase() === other.trim().toLowerCase()
+
+/** Where every post of a campaign sits now: what to write back to undo a rename or a removal. */
+export function membersOf<P extends StoryPost>(posts: readonly P[], name: string): StoryWrite[] {
+  return posts.filter((post) => post.campaign === name).map((post) => ({ id: post.id, campaign: post.campaign, storyOrder: post.storyOrder }))
+}
+
+/**
+ * What to save to rename a campaign: the new name on every post in it, each
+ * keeping its number. Nothing if the name is empty or unchanged, and `null` if
+ * another campaign already has that name, which the page refuses.
+ */
+export function renameWrites<P extends StoryPost>(posts: readonly P[], from: string, to: string, others: readonly string[] = []): StoryWrite[] | null {
+  const wanted = to.trim()
+  if (!wanted || wanted === from) return []
+  const taken = [...others, ...posts.map((post) => post.campaign)].some((name) => name && name !== from && sameName(name, wanted))
+  if (taken) return null
+  return posts.filter((post) => post.campaign === from).map((post) => ({ id: post.id, campaign: wanted, storyOrder: post.storyOrder }))
+}
+
+/** What to save to remove a campaign: every post in it goes back to none. No post is deleted. */
+export function disbandWrites<P extends StoryPost>(posts: readonly P[], name: string): StoryWrite[] {
+  return posts.filter((post) => post.campaign === name).map((post) => ({ id: post.id, campaign: "", storyOrder: undefined }))
+}
+
+/**
+ * The campaigns in the order this person arranged them. A campaign the order
+ * doesn't know yet goes after the ones it does, by name.
+ */
+export function inSavedOrder<S extends { name: string }>(stories: readonly S[], order: readonly string[]): S[] {
+  const place = (name: string) => {
+    const at = order.indexOf(name)
+    return at < 0 ? Infinity : at
+  }
+  return [...stories].sort((one, other) => place(one.name) - place(other.name) || one.name.localeCompare(other.name, undefined, { sensitivity: "base" }))
+}
+
+/** The order after `name` is moved to sit at `index` among `names` (the campaigns as they are on screen). */
+export function moveCampaign(names: readonly string[], name: string, index: number): string[] {
+  if (!names.includes(name)) return [...names]
+  const rest = names.filter((other) => other !== name)
+  const at = Math.max(0, Math.min(rest.length, Math.round(index)))
+  return [...rest.slice(0, at), name, ...rest.slice(at)]
+}
+
+/** A list of campaign names with one renamed. */
+export function renamedIn(names: readonly string[], from: string, to: string): string[] {
+  return names.map((name) => (name === from ? to : name))
+}
+
+/** A name for a new campaign that no campaign has yet. */
+export function freshName(names: readonly string[], base = "New campaign"): string {
+  if (!names.some((name) => sameName(name, base))) return base
+  for (let count = 2; ; count += 1) {
+    const next = `${base} ${count}`
+    if (!names.some((name) => sameName(name, next))) return next
+  }
+}

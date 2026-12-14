@@ -352,7 +352,8 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
   }
 
   // Story Builder: a post's campaign and its number in it, saved on the post's own row.
-  const saveStory = async (post: Post<Row>, write: StoryWrite): Promise<boolean> => {
+  /** True once Notion has taken it, or Notion's reason. `silent` leaves saying so to Story builder. */
+  const saveStory = async (post: Post<Row>, write: StoryWrite, silent = false): Promise<true | string> => {
     const saved = await post.row
       .update({
         properties: {
@@ -362,8 +363,8 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
       })
       .catch((thrown: unknown) => ({ status: "error", error: { message: thrown instanceof Error ? thrown.message : String(thrown) } }) as const)
     if (saved.status === "error") {
-      setNotice(`Couldn't move that post. ${saved.error.message}`)
-      return false
+      if (!silent) setNotice(`Couldn't move that post. ${saved.error.message}`)
+      return saved.error.message
     }
     return true
   }
@@ -519,7 +520,7 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
               onAdd={addIdea}
             />
           )}
-          {view === "story" && <StoryBuilder posts={posts} now={now} quiet={quiet} onOpen={(post) => show(post.id)} onSave={saveStory} />}
+          {view === "story" && <StoryBuilder posts={posts} now={now} quiet={quiet} onOpen={(post) => show(post.id)} onSave={saveStory} onNotice={setNotice} />}
           {view === "videos" && <Videos videos={shownVideos} steps={videoSteps} quiet={videosQuiet} onAdd={addVideo} onStep={(video) => void stepVideo(video)} onOpen={(video) => void openVideo(video)} />}
           {view === "board" && <Board board={board} now={now} quiet={quiet} onOpen={(post) => show(post.id)} onNew={() => show("new")} onMove={moveTo} />}
           {view === "scratch" && (
