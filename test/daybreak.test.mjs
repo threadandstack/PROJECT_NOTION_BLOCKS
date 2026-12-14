@@ -517,7 +517,7 @@ test("the second shade is shown only where the photograph is bright behind Daybr
 
   // A dark photograph is left alone; a white one gets all of it, everywhere.
   assert.deepEqual(palesOf(flat(0.01)), evenPales(0))
-  assert.ok(Object.values(palesOf(flat(1))).every((share) => share > 0.95))
+  assert.ok(Object.entries(palesOf(flat(1))).every(([place, share]) => place === "mid" || share > 0.95))
 
   // A bright sky darkens the top and leaves the tasks, the time and the foot as they are.
   const sky = flat(0.01).map((value, at) => (at < COLS ? 0.9 : value))
@@ -535,9 +535,18 @@ test("the second shade is shown only where the photograph is bright behind Daybr
   assert.equal(palesOf(snow).top, 0)
   assert.equal(palesOf(snow).foot, 0)
 
+  // A bright middle with dark sides, where nothing is written, darkens nothing: no lamp with a dark ring.
+  const lamp = flat(0.02).map((value, at) => ((at % COLS === 2 || at % COLS === 3) && at >= COLS && at < COLS * (ROWS - 1) ? 0.9 : value))
+  const lit = palesOf(lamp)
+  assert.equal(lit.left, 0)
+  assert.equal(lit.right, 0)
+  assert.equal(lit.mid, 0)
+  // And when the sides are darkened, the middle follows part of the way.
+  assert.ok(palesOf(flat(1)).mid > 0.45 && palesOf(flat(1)).mid < 0.55)
+
   // On pure white, the two shades together carry the softer ink to 4.5 to 1 beside the tasks.
   const together = 1 - (1 - 0.1) * (1 - 0.64)
   assert.ok(contrastOn(1, together, 0.84) >= 4.5)
 
-  assert.deepEqual(Object.keys(paleVars(pales)).sort(), ["--pale-all", "--pale-foot", "--pale-left", "--pale-right", "--pale-top"])
+  assert.deepEqual(Object.keys(paleVars(pales)).sort(), ["--pale-all", "--pale-foot", "--pale-left", "--pale-mid", "--pale-right", "--pale-top"])
 })

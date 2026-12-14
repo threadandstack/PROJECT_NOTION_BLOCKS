@@ -159,6 +159,12 @@
   initial-value: 0.4;
 }
 
+@property --pale-mid {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.2;
+}
+
 @property --pale-all {
   syntax: "<number>";
   inherits: true;
@@ -172,6 +178,7 @@
     --pale-right var(--time-ambient) ease,
     --pale-top var(--time-ambient) ease,
     --pale-foot var(--time-ambient) ease,
+    --pale-mid var(--time-ambient) ease,
     --pale-all var(--time-ambient) ease;
 }
 
@@ -191,9 +198,11 @@
       to right,
       rgb(10 14 20 / calc(0.64 * var(--pale-left))),
       rgb(10 14 20 / calc(0.64 * var(--pale-left))) 560px,
-      rgb(10 14 20 / calc(0.32 * var(--pale-left))) calc(560px + 9%),
-      rgb(10 14 20 / 0) calc(560px + 18%),
-      rgb(10 14 20 / calc(0.36 * var(--pale-right))) max(66%, calc(560px + 22%)),
+      rgb(10 14 20 / calc(0.32 * var(--pale-left) + 0.25 * var(--pale-mid))) calc(560px + 9%),
+      /* The middle is never left bare while the sides are dark: see MIDDLE in pales.ts. */
+      rgb(10 14 20 / calc(0.5 * var(--pale-mid))) calc(560px + 18%),
+      rgb(10 14 20 / calc(0.5 * var(--pale-mid))) max(60%, calc(560px + 20%)),
+      rgb(10 14 20 / calc(0.36 * var(--pale-right) + 0.2 * var(--pale-mid))) max(68%, calc(560px + 24%)),
       rgb(10 14 20 / calc(0.6 * var(--pale-right))) max(78%, calc(560px + 26%)),
       rgb(10 14 20 / calc(0.6 * var(--pale-right)))
     ),
