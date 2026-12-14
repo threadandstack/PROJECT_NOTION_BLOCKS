@@ -33,10 +33,13 @@ const PLACES = {
 } as const
 
 /**
- * The middle, where nothing is written, takes a part of what the sides were
- * given, so the shade falls away gently and never leaves a bright hole.
+ * The middle, where nothing is written, takes most of what the sides were
+ * given. A photograph that is pale all over is then dimmed nearly evenly,
+ * a little lighter in the middle, and never shows a bright hole in a dark
+ * ring. Seen on a foggy field in live Notion on 14 December 2026: at half,
+ * the middle still glowed like a lamp.
  */
-const MIDDLE = 0.5
+const MIDDLE = 0.85
 
 const SOFT_INK = 0.84
 

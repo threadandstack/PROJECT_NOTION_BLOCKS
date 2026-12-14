@@ -541,8 +541,8 @@ test("the second shade is shown only where the photograph is bright behind Daybr
   assert.equal(lit.left, 0)
   assert.equal(lit.right, 0)
   assert.equal(lit.mid, 0)
-  // And when the sides are darkened, the middle follows part of the way.
-  assert.ok(palesOf(flat(1)).mid > 0.45 && palesOf(flat(1)).mid < 0.55)
+  // And when the sides are darkened, the middle follows most of the way.
+  assert.ok(palesOf(flat(1)).mid > 0.8 && palesOf(flat(1)).mid < 0.9)
 
   // On pure white, the two shades together carry the softer ink to 4.5 to 1 beside the tasks.
   const together = 1 - (1 - 0.1) * (1 - 0.64)
