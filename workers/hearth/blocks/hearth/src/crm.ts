@@ -296,10 +296,20 @@ export function planBoard<D>(deals: readonly Deal<D>[], closed = false): Column<
 /**
  * The latest things said with someone the page knows. A ledger also collects
  * what was never about a person or a deal (alerts, receipts, digests); those
- * are left out.
+ * are left out. One line for each person, or each deal where no person is
+ * known: a thread of six replies is one conversation, not six.
  */
 export function heardLately<D, P>(book: Book<D, P>, limit: number): Touch[] {
-  return book.touches.filter((touch) => touch.people.some((id) => book.person.has(id)) || touch.deals.some((id) => book.deal.has(id))).slice(0, limit)
+  const seen = new Set<string>()
+  const latest: Touch[] = []
+  for (const touch of book.touches) {
+    const about = touch.people.find((id) => book.person.has(id)) ?? touch.deals.find((id) => book.deal.has(id))
+    if (!about || seen.has(about)) continue
+    seen.add(about)
+    latest.push(touch)
+    if (latest.length === limit) break
+  }
+  return latest
 }
 
 /** Deals as they will be once moves the page has asked for are answered. */

@@ -94,7 +94,7 @@ export function Home({
               <p className="board-empty">{quiet !== null ? SILENT : "Emails and messages logged in Notion show here."}</p>
             ) : (
               <ul className="board-cards">
-                {stale && <li className="board-empty home-stale">Nothing has been logged since {agoText(lately[0].at, now)}.</li>}
+                {stale && <li className="board-empty home-stale">Nothing has been logged for {agoText(lately[0].at, now).replace(/ ago$/, "")}.</li>}
                 {lately.map((touch) => {
                   const person = who(touch)
                   return (

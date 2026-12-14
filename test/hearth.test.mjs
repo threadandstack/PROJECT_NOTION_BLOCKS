@@ -92,6 +92,8 @@ test("People shows who is in play, and anyone when asked or searched for", () =>
 test("Last said leaves out what was never about a person or a deal", () => {
   const noisy = bookOf(book.deals, book.people, [], [{ ...book.touches[0], id: "alert", people: [], deals: [] }, { ...book.touches[0], id: "stranger", people: ["nobody"], deals: [] }, ...book.touches])
   assert.deepEqual(heardLately(noisy, 2).map((one) => one.id), ["t1", "t2"])
+  const thread = bookOf(book.deals, book.people, [], [{ ...book.touches[0], id: "reply" }, ...book.touches])
+  assert.deepEqual(heardLately(thread, 2).map((one) => one.id), ["reply", "t2"], "one line a person")
 })
 
 test("money is short, and Gmail links carry only the address", () => {
