@@ -28,7 +28,6 @@ import {
   toTasks,
 } from "./day"
 import { ChevronIcon, KindIcon, ShiftIcon, SkyIcon, StatusIcon } from "./icons"
-import { Logo } from "./Logo"
 import type { ReaderItem } from "./Reader"
 import { Reader } from "./Reader"
 import { eventFacts } from "./facts"
@@ -45,6 +44,7 @@ import type { Row, WriteResult } from "./rows"
 import { openLink, useRows, useSchemasByKey } from "./rows"
 import { PLACE, useWeather } from "./weather"
 import { wordFor } from "./words"
+import { Wordmark } from "./Wordmark"
 
 const TASKS = "tasks"
 const EVENTS = "events"
@@ -587,7 +587,7 @@ export function App() {
 
       <header className="top">
         <div className="mark" style={{ color: photo.ink }}>
-          <Logo className="mark-logo" />
+          <Wordmark className="mark-logo mark-word" />
         </div>
         <Menus year={now.getFullYear()} onNotice={say} onOpen={openRow} />
         {weather && (

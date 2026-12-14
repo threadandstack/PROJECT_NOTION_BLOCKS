@@ -8,7 +8,6 @@ import type { Deal, Person } from "./crm"
 import { bookOf, dealName, FIRST_STAGE, glanceOf, money, planBoard, settled, STAGES, toCompanies, toDeals, toPeople, toTouches, withStages } from "./crm"
 import { Home } from "./Home"
 import { PlusIcon, ShiftIcon } from "./icons"
-import { Logo } from "./Logo"
 import { prefersStill } from "./motion"
 import { People } from "./People"
 import type { Photo } from "./photos"
@@ -22,6 +21,7 @@ import type { Reading } from "./shade"
 import { lightOf, readPicture } from "./shade"
 import { LOADING_GRACE, quietFor } from "./states"
 import { useSun } from "./sun"
+import { Wordmark } from "./Wordmark"
 
 const NEWEST_FIRST = [{ key: "date", direction: "descending" as const }]
 
@@ -338,7 +338,7 @@ export function App() {
 
       <header className="top">
         <button type="button" className="mark" aria-label="Home" onClick={() => go("home")}>
-          <Logo className="mark-logo" />
+          <Wordmark className="mark-logo mark-word" />
         </button>
 
         <nav className="menus" aria-label="Views">

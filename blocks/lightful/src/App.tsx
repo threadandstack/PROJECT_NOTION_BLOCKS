@@ -11,7 +11,6 @@ import type { Way } from "./Desk"
 import { Calendar, Sent, Ways } from "./Desk"
 import { Home } from "./Home"
 import { PlusIcon, ShiftIcon } from "./icons"
-import { Logo } from "./Logo"
 import { prefersStill } from "./motion"
 import type { Photo } from "./photos"
 import { BAND_NAMES, bandAt, dayOfYear, minutesOf, paleOf, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
@@ -32,6 +31,7 @@ import { nextVideoStep, toVideos, VIDEO_IDEA, VIDEO_STEPS } from "./videoPlan"
 import { Videos } from "./Videos"
 import type { StoryWrite } from "./story"
 import { StoryBuilder } from "./StoryBuilder"
+import { Wordmark } from "./Wordmark"
 
 const NEWEST_FIRST = [{ key: "publishedAt", direction: "descending" as const }]
 
@@ -444,7 +444,7 @@ const at = Math.max(stamp(pool, new Date()), mine?.scope === scope ? mine.at + 6
 
       <header className="top">
         <button type="button" className="mark" aria-label="Home" onClick={() => go(HOME)}>
-          <Logo className="mark-logo" />
+          <Wordmark className="mark-logo mark-word" />
         </button>
 
         <nav className="menus" aria-label="Views">

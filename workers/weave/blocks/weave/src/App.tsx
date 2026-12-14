@@ -3,7 +3,6 @@ import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState }
 import { PIECE_LIMIT } from "./config"
 import { KindIcon, PlusIcon, ShiftIcon } from "./icons"
 import { Library } from "./Library"
-import { Logo } from "./Logo"
 import { paleOfReading } from "./pale"
 import type { Photo } from "./photos"
 import { Picker } from "./Picker"
@@ -16,6 +15,7 @@ import type { Row, SourceProperty } from "./rows"
 import { addRow, openLink, useRows, useSchemasByKey } from "./rows"
 import { useSun } from "./sun"
 import { Writer } from "./Writer"
+import { Wordmark } from "./Wordmark"
 
 /** The clock, to the minute. */
 function useNow(): Date {
@@ -213,7 +213,7 @@ export function App() {
 
       <header className="top">
         <div className="mark">
-          <Logo className="mark-logo" />
+          <Wordmark className="mark-logo mark-word" />
         </div>
 
         <nav className="menus" aria-label="Library">

@@ -1703,3 +1703,17 @@
       );
   }
 }
+
+/*
+ * The page's own wordmark, in place of the studio's logo: an icon and a name
+ * on one line, so it is set lower than the stacked logo was.
+ */
+.mark-logo.mark-word {
+  height: 44px;
+}
+
+@media (max-width: 900px) {
+  .mark-logo.mark-word {
+    height: 36px;
+  }
+}
