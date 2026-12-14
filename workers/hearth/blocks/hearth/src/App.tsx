@@ -360,7 +360,6 @@ export function App() {
           {PLACES.map((place) => (
             <button key={place.view} type="button" className={lit === place.view ? "menu-button is-open" : "menu-button"} aria-current={lit === place.view ? "page" : undefined} onClick={() => go(place.view)}>
               {place.label}
-              {place.view === "pipeline" && glance.waiting > 0 && <span className="menu-count">{glance.waiting}</span>}
             </button>
           ))}
         </nav>
@@ -379,10 +378,12 @@ export function App() {
                   <span className="figure-label">in play</span>
                 </span>
               )}
-              <span className="figure">
-                <span className="figure-value">{glance.waiting}</span>
-                <span className="figure-label">waiting</span>
-              </span>
+              {glance.forecast > 0 && glance.forecast !== glance.worth && (
+                <span className="figure">
+                  <span className="figure-value">{money(glance.forecast)}</span>
+                  <span className="figure-label">likely</span>
+                </span>
+              )}
             </span>
           </button>
         )}

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
-import { bookOf, glanceOf, gmailDraft, gmailThreads, inPlay, money, needsYou, peopleList, planBoard, settled, stageMoves, touchLink, withStages } from "../workers/hearth/blocks/hearth/src/crm.ts"
+import { bookOf, glanceOf, heardLately, gmailDraft, gmailThreads, inPlay, money, needsYou, peopleList, planBoard, settled, stageMoves, touchLink, withStages } from "../workers/hearth/blocks/hearth/src/crm.ts"
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replace(/\r\n/g, "\n")
 const NOW = new Date("2026-12-14T12:00:00Z")
@@ -48,8 +48,9 @@ test("the worker asks for the four databases it shows and never the messages tra
 
 test("the board shows open stages then Booked, and keeps a deal with an unknown stage in sight", () => {
   const open = planBoard(book.deals)
-  assert.deepEqual(open.map((column) => column.label), ["New", "Identified", "Follow-up", "Exploratory", "Diagnostic", "Proposal", "Booked"])
-  assert.deepEqual(open[0].deals.map((one) => one.id), ["odd"])
+  assert.deepEqual(open.map((column) => column.label), ["A stage nobody listed", "New", "Identified", "Follow-up", "Exploratory", "Diagnostic", "Proposal", "Booked"])
+  assert.deepEqual(open[0].deals.map((one) => one.id), ["odd"], "a stage of the database’s own keeps its name")
+  assert.deepEqual(planBoard([{ ...book.deals[0], id: "blank", stage: "" }])[0].deals.map((one) => one.id), ["blank"], "no stage at all sits under New")
   assert.equal(open.at(-1).worth, 9000)
   const over = planBoard(book.deals, true)
   assert.ok(over.some((column) => column.deals.some((one) => one.id === "gone")))
@@ -86,6 +87,11 @@ test("People shows who is in play, and anyone when asked or searched for", () =>
   assert.deepEqual(peopleList(book, "", false).map((line) => line.person.id).sort(), ["ada", "bram", "cleo", "lena"])
   assert.equal(peopleList(book, "", true).length, 6)
   assert.deepEqual(peopleList(book, "hal", false).map((line) => line.person.id), ["hal"])
+})
+
+test("Last said leaves out what was never about a person or a deal", () => {
+  const noisy = bookOf(book.deals, book.people, [], [{ ...book.touches[0], id: "alert", people: [], deals: [] }, { ...book.touches[0], id: "stranger", people: ["nobody"], deals: [] }, ...book.touches])
+  assert.deepEqual(heardLately(noisy, 2).map((one) => one.id), ["t1", "t2"])
 })
 
 test("money is short, and Gmail links carry only the address", () => {

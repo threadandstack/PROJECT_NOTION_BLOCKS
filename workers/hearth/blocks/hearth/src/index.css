@@ -5202,12 +5202,10 @@ h2.chart-title svg {
  * kanban does; on a wide screen they share the room and nothing slides.
  */
 .board.pipeline {
-  grid-template-columns: none;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(208px, 1fr);
+  display: flex;
+  align-items: flex-start;
   gap: 24px;
   overflow-x: auto;
-  margin-right: calc(var(--pad, 0px) * -1);
   padding-bottom: 14px;
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
@@ -5215,7 +5213,18 @@ h2.chart-title svg {
 }
 
 .board.pipeline .board-column {
+  flex: 1 0 208px;
   scroll-snap-align: start;
+}
+
+/* A stage with nothing in it keeps its name and its place to drop a deal, and gives its room to the stages that have some. */
+.board.pipeline .board-column.is-empty {
+  flex: 0 0 132px;
+  min-height: 120px;
+}
+
+.board.pipeline .board-column.is-empty .board-heading {
+  color: var(--ink-faint);
 }
 
 .board.pipeline .board-heading {
@@ -5429,8 +5438,11 @@ h2.chart-title svg {
   border-bottom-color: var(--ink);
 }
 
+/* Notes grow with what is written in them; a box that scrolls inside a page that scrolls hides half of what it holds. */
 textarea.field-input {
-  resize: vertical;
+  min-height: 3lh;
+  resize: none;
+  field-sizing: content;
 }
 
 .field-choice {
@@ -5536,8 +5548,15 @@ textarea.field-input {
 @media (max-width: 900px) {
   /* Seven columns can't share a phone: they sit side by side and slide. */
   .board.pipeline {
-    grid-auto-columns: 74%;
     gap: 18px;
+  }
+
+  .board.pipeline .board-column {
+    flex: 0 0 74%;
+  }
+
+  .board.pipeline .board-column.is-empty {
+    flex: 0 0 40%;
   }
 
   .card-columns {
@@ -5557,4 +5576,10 @@ textarea.field-input {
 /* The main action's mark takes the dark ink its words do. */
 .card-actions .chip.is-main svg {
   color: #17202d;
+}
+
+/* Said once, quietly, above old news. */
+.home-stale {
+  margin: 10px 0 2px;
+  list-style: none;
 }

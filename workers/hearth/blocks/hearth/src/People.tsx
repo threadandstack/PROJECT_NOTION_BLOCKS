@@ -6,6 +6,9 @@ import { Icon, PlusIcon } from "./icons"
 import { pickable } from "./Picker"
 import type { Row } from "./rows"
 
+/** Where things stand with someone, when a person has said: the default a new row is given says nothing. */
+const standing = (lifecycle: string): string => (lifecycle === "New Lead" ? "" : lifecycle)
+
 /**
  * The people. By default only those in play: someone with a deal, something
  * logged, or a lifecycle a person chose. A contacts list fills with names
@@ -105,9 +108,9 @@ export function People({
               </span>
               <button type="button" className="scratch-idea person-name">
                 {personName(person)}
-                {(person.job || company) && <span className="person-where">{[person.job, company].filter(Boolean).join(", ")}</span>}
+                {(standing(person.lifecycle) || person.job || company) && <span className="person-where">{[standing(person.lifecycle), [person.job, company].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</span>}
               </button>
-              <span className="person-last">{last ? agoText(last, now) : person.lifecycle && person.lifecycle !== "New Lead" ? person.lifecycle : ""}</span>
+              {last && <span className="person-last">{agoText(last, now)}</span>}
             </li>
           ))}
         </ul>

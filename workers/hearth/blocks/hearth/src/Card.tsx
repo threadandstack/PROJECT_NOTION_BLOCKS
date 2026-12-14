@@ -145,7 +145,7 @@ export function PersonCard({
     <Frame
       title={person.name}
       onTitle={(next) => set({ title: title(next) })}
-      sub={[person.job, companyOfPerson(book, person)].filter(Boolean).join(", ")}
+      sub={companyOfPerson(book, person)}
       backLabel={backLabel}
       onBack={onBack}
       actions={

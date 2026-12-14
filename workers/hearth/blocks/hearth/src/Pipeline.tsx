@@ -90,7 +90,7 @@ export function Pipeline({
         {columns.map((column, place) => (
           <section
             key={column.stage}
-            className={over === column.stage ? "board-column is-target" : "board-column"}
+            className={["board-column", over === column.stage ? "is-target" : "", column.deals.length === 0 && naming !== column.stage ? "is-empty" : ""].filter(Boolean).join(" ")}
             aria-label={column.label}
             onDragOver={(event) => {
               event.preventDefault()

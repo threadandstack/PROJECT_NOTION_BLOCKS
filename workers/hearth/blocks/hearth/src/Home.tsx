@@ -1,6 +1,6 @@
 import { QUIET_DAYS } from "./config"
 import type { Book, Deal, Person, Touch } from "./crm"
-import { agoText, companyOfDeal, dealName, glanceOf, homeLine, isOutward, money, needsYou, personName, stageLabel } from "./crm"
+import { agoText, companyOfDeal, daysSince, dealName, glanceOf, heardLately, homeLine, isOutward, needsYou, personName, stageLabel } from "./crm"
 import type { IconName } from "./icons"
 import { channelIcon, GoIcon, Icon, PlusIcon } from "./icons"
 import type { Row } from "./rows"
@@ -45,24 +45,21 @@ export function Home({
 }) {
   const glance = glanceOf(book, now, QUIET_DAYS)
   const waiting = needsYou(book, now, QUIET_DAYS)
-  const lately = book.touches.slice(0, 4)
+  const lately = heardLately(book, 4)
+  // A log that has not been written to for a month is said to be so, once, in place of passing old news off as new.
+  const stale = lately.length > 0 && (daysSince(lately[0].at, now) ?? 0) > 30
   const who = (touch: Touch): Person<Row> | undefined => touch.people.flatMap((id) => (book.person.has(id) ? [book.person.get(id)!] : []))[0]
 
   return (
     <div className="view home">
       <header className="home-head">
         <h1 className="view-title">{quiet ?? homeLine(glance)}</h1>
-        {quiet === null && glance.open > 0 && (
-          <p className="home-moved">
-            {[`${glance.open} open`, glance.worth ? `${money(glance.worth)} in play` : "", glance.forecast && glance.forecast !== glance.worth ? `${money(glance.forecast)} likely` : ""].filter(Boolean).join(" · ")}
-          </p>
-        )}
       </header>
 
       <div className="home-columns">
         <div className="home-column">
           <section aria-label="Waiting on you">
-            <Lead icon="look" label="Waiting on you" count={waiting.length} more="the pipeline" onMore={() => onGo("pipeline")} />
+            <Lead icon="look" label="Waiting on you" count={waiting.length > 4 ? waiting.length : undefined} more="the pipeline" onMore={() => onGo("pipeline")} />
             {waiting.length === 0 ? (
               <p className="board-empty">
                 {quiet !== null ? SILENT : glance.open === 0 ? "Deals that go quiet show here." : "Nothing. Every open deal has been touched lately."}
@@ -97,6 +94,7 @@ export function Home({
               <p className="board-empty">{quiet !== null ? SILENT : "Emails and messages logged in Notion show here."}</p>
             ) : (
               <ul className="board-cards">
+                {stale && <li className="board-empty home-stale">Nothing has been logged since {agoText(lately[0].at, now)}.</li>}
                 {lately.map((touch) => {
                   const person = who(touch)
                   return (

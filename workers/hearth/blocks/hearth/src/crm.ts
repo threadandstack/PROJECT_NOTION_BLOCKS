@@ -283,12 +283,23 @@ export type Column<D = unknown> = { stage: string; label: string; deals: Deal<D>
 
 /** The open stages left to right, then Booked. Deals with a stage the page doesn't know sit in the first column. */
 export function planBoard<D>(deals: readonly Deal<D>[], closed = false): Column<D>[] {
-  const shown = STAGES.filter((stage) => (closed ? !stage.open && stage.name !== WON_STAGE : stage.open || stage.name === WON_STAGE))
+  const shown: { name: string; label: string }[] = STAGES.filter((stage) => (closed ? !stage.open && stage.name !== WON_STAGE : stage.open || stage.name === WON_STAGE))
   const known = new Set<string>(STAGES.map((stage) => stage.name))
-  return shown.map((stage) => {
-    const here = deals.filter((deal) => deal.stage === stage.name || (!closed && stage.name === FIRST_STAGE && !known.has(deal.stage)))
+  // A stage the database has that the page wasn't told about keeps its own name and its own column, ahead of the rest.
+  const own = closed ? [] : [...new Set(deals.map((deal) => deal.stage).filter((stage) => stage && !known.has(stage)))].map((name) => ({ name, label: name }))
+  return [...own, ...shown].map((stage) => {
+    const here = deals.filter((deal) => deal.stage === stage.name || (!closed && stage.name === FIRST_STAGE && !deal.stage))
     return { stage: stage.name, label: stage.label, deals: here, worth: here.reduce((sum, deal) => sum + (deal.value ?? 0), 0) }
   })
+}
+
+/**
+ * The latest things said with someone the page knows. A ledger also collects
+ * what was never about a person or a deal (alerts, receipts, digests); those
+ * are left out.
+ */
+export function heardLately<D, P>(book: Book<D, P>, limit: number): Touch[] {
+  return book.touches.filter((touch) => touch.people.some((id) => book.person.has(id)) || touch.deals.some((id) => book.deal.has(id))).slice(0, limit)
 }
 
 /** Deals as they will be once moves the page has asked for are answered. */
