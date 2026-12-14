@@ -1623,3 +1623,83 @@
   background: rgba(245, 237, 227, 0.1);
   box-shadow: inset 0 0 0 1px rgba(245, 237, 227, 0.3);
 }
+
+/* ── Very wide windows ────────────────────────────────────────────────────── */
+
+/*
+ * Past 2560px across (an ultra-wide screen is 5120) the page stops
+ * stretching. The words keep to a stage of that width in the middle, and
+ * the photograph carries on to both edges. Without this the menus sat five
+ * thousand pixels from whatever they belonged to.
+ */
+.daybreak {
+  --stage: 2560px;
+  --wing: max(0px, calc((100vw - var(--stage)) / 2));
+}
+
+@media (min-width: 2561px) {
+  .daybreak {
+    padding-inline: var(--wing);
+  }
+
+  /*
+   * Both shades are drawn across the stage, where the words are (STAGE in
+   * pales.ts is the same figure), with the same stops as above measured from
+   * the stage's sides. Outside it each side's shade eases off towards the
+   * edge without ever clearing, so the stage has no hard side and a bright
+   * corner of the photograph does not glow. The bands along the top and the
+   * foot still run the full width.
+   */
+  .backdrop-shade {
+    background:
+      linear-gradient(
+        to right,
+        rgba(10, 14, 20, 0.34),
+        rgba(10, 14, 20, 0.52) var(--wing),
+        rgba(10, 14, 20, 0.5) calc(var(--wing) + 0.22 * var(--stage)),
+        rgba(10, 14, 20, 0.36) calc(var(--wing) + 0.34 * var(--stage)),
+        rgba(10, 14, 20, 0.14) calc(var(--wing) + 0.45 * var(--stage)),
+        rgba(10, 14, 20, 0) calc(var(--wing) + 0.54 * var(--stage)),
+        rgba(10, 14, 20, 0) calc(var(--wing) + 0.58 * var(--stage)),
+        rgba(10, 14, 20, 0.16) calc(var(--wing) + 0.67 * var(--stage)),
+        rgba(10, 14, 20, 0.38) calc(var(--wing) + 0.8 * var(--stage)),
+        rgba(10, 14, 20, 0.48) calc(100% - var(--wing)),
+        rgba(10, 14, 20, 0.32)
+      ),
+      linear-gradient(
+        to bottom,
+        rgba(10, 14, 20, 0.46),
+        rgba(10, 14, 20, 0.4) 9%,
+        rgba(10, 14, 20, 0.2) 18%,
+        rgba(10, 14, 20, 0.05) 28%,
+        rgba(10, 14, 20, 0.06) 64%,
+        rgba(10, 14, 20, 0.3) 84%,
+        rgba(10, 14, 20, 0.56)
+      );
+  }
+
+  .backdrop-shade::after {
+    background:
+      linear-gradient(
+        to right,
+        rgb(10 14 20 / calc(0.4 * var(--pale-left))),
+        rgb(10 14 20 / calc(0.64 * var(--pale-left))) var(--wing),
+        rgb(10 14 20 / calc(0.64 * var(--pale-left))) calc(var(--wing) + 560px),
+        rgb(10 14 20 / calc(0.32 * var(--pale-left) + 0.25 * var(--pale-mid))) calc(var(--wing) + 560px + 0.09 * var(--stage)),
+        rgb(10 14 20 / calc(0.55 * var(--pale-mid))) calc(var(--wing) + 560px + 0.18 * var(--stage)),
+        rgb(10 14 20 / calc(0.55 * var(--pale-mid))) calc(var(--wing) + 0.6 * var(--stage)),
+        rgb(10 14 20 / calc(0.36 * var(--pale-right) + 0.2 * var(--pale-mid))) calc(var(--wing) + 0.68 * var(--stage)),
+        rgb(10 14 20 / calc(0.6 * var(--pale-right))) calc(var(--wing) + 0.78 * var(--stage)),
+        rgb(10 14 20 / calc(0.6 * var(--pale-right))) calc(100% - var(--wing)),
+        rgb(10 14 20 / calc(0.38 * var(--pale-right)))
+      ),
+      linear-gradient(
+        to bottom,
+        rgb(10 14 20 / calc(0.5 * var(--pale-top))),
+        rgb(10 14 20 / calc(0.42 * var(--pale-top))) 12%,
+        rgb(10 14 20 / 0) 30%,
+        rgb(10 14 20 / 0) 72%,
+        rgb(10 14 20 / calc(0.45 * var(--pale-foot)))
+      );
+  }
+}

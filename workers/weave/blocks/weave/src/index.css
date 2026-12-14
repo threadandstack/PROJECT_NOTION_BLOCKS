@@ -1443,3 +1443,22 @@
     transition-duration: 0.01s !important;
   }
 }
+
+/* ── Very wide windows ────────────────────────────────────────────────────── */
+
+/*
+ * Past 2560px across (an ultra-wide screen is 5120) the page stops
+ * stretching. The words keep to a stage of that width in the middle, and
+ * the photograph carries on to both edges. Without this the menus sat five
+ * thousand pixels from whatever they belonged to.
+ */
+.daybreak {
+  --stage: 2560px;
+  --wing: max(0px, calc((100vw - var(--stage)) / 2));
+}
+
+@media (min-width: 2561px) {
+  .daybreak {
+    padding-inline: var(--wing);
+  }
+}

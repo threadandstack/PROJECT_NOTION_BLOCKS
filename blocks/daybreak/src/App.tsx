@@ -36,7 +36,7 @@ import { fieldWrite, taskFields, type Choice, type Field, type FieldValue } from
 import type { OpenRow } from "./TopMenus"
 import { Menus } from "./TopMenus"
 import type { Photo } from "./photos"
-import { evenPales, palesFor, paleVars } from "./pales"
+import { evenPales, palesFor, paleVars, stageShare } from "./pales"
 import { paleOf, photoFor, poolPhoto, UNSPLASH_HOME } from "./photos"
 import { pickable, Picker } from "./Picker"
 import { type Reading, readPicture } from "./shade"
@@ -153,17 +153,21 @@ function Backdrop({ photo, onSettled }: { photo: Photo; onSettled: (shown: boole
   // The photograph read small, so the page can see how bright it is behind its words (shade.ts).
   const [reading, setReading] = useState<{ id: number; picture: Reading }>()
   const [windowShape, setWindowShape] = useState(() => window.innerWidth / Math.max(1, window.innerHeight))
+  const [stage, setStage] = useState(() => stageShare(window.innerWidth))
 
   useEffect(() => {
-    const measure = () => setWindowShape(window.innerWidth / Math.max(1, window.innerHeight))
+    const measure = () => {
+      setWindowShape(window.innerWidth / Math.max(1, window.innerHeight))
+      setStage(stageShare(window.innerWidth))
+    }
     window.addEventListener("resize", measure)
     return () => window.removeEventListener("resize", measure)
   }, [])
 
   // Until the photograph has been read, or if it can't be, its one dominant colour stands in for it.
   const pales = useMemo(
-    () => (reading?.id === photo.id ? palesFor(reading.picture, windowShape) : evenPales(photo.pale ?? paleOf(photo.tone))),
-    [reading, photo, windowShape]
+    () => (reading?.id === photo.id ? palesFor(reading.picture, windowShape, stage) : evenPales(photo.pale ?? paleOf(photo.tone))),
+    [reading, photo, windowShape, stage]
   )
   const settled = useRef(onSettled)
   settled.current = onSettled

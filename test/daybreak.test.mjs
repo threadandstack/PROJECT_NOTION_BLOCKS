@@ -550,3 +550,25 @@ test("the second shade is shown only where the photograph is bright behind Daybr
 
   assert.deepEqual(Object.keys(paleVars(pales)).sort(), ["--pale-all", "--pale-foot", "--pale-left", "--pale-mid", "--pale-right", "--pale-top"])
 })
+
+test("on a very wide window the words keep to a stage, and the shade and the photograph follow", async () => {
+  const { COLS, ROWS } = await import("../blocks/daybreak/src/shade.ts")
+  const { palesOf, stageShare, STAGE } = await import("../blocks/daybreak/src/pales.ts")
+  const { sized, photoWidth } = await import("../blocks/daybreak/src/photos.ts")
+  const css = await readFile(new URL("index.css", blockDir), "utf8")
+
+  // The stage is one figure, in the styles and in the sum that reads the photograph.
+  assert.match(css, new RegExp(`--stage: ${STAGE}px`))
+  assert.equal(stageShare(1440), 1)
+  assert.equal(stageShare(2560), 1)
+  assert.equal(stageShare(5120), 0.5)
+
+  // Bright at the far left edge only. On an ordinary window that is behind the tasks; at 5120 across nothing is written there.
+  const edge = Array.from({ length: COLS * ROWS }, (_, at) => (at % COLS === 0 && at >= COLS && at < COLS * 3 ? 0.9 : 0.01))
+  assert.ok(palesOf(edge).left > 0.7)
+  assert.equal(palesOf(edge, 0.5).left, 0)
+
+  // The photograph is asked for wider when the window is, and never narrower than before.
+  assert.equal(photoWidth(), 2400)
+  assert.match(sized("https://example.com/p?ixid=x", 5120), /w=5120&q=72/)
+})

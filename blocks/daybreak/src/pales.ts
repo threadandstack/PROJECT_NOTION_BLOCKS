@@ -48,19 +48,32 @@ export type Pales = Record<keyof typeof PLACES | "mid", number>
 /** The same share everywhere: what the page shows until the photograph has been read. */
 export const evenPales = (share: number): Pales => ({ left: share, right: share, top: share, foot: share, all: share, mid: share * MIDDLE })
 
-/** How much of the second shade to show in each place, 0 to 1, for a photograph this bright there. */
-export function palesOf(light: Light): Pales {
+/** The widest the words are laid out, in CSS pixels: the same figure as --stage in index.css. */
+export const STAGE = 2560
+
+/** The share of the window's width the words are laid out in: all of it, until the window is wider than the stage. */
+export const stageShare = (windowWidth: number): number => Math.min(1, STAGE / Math.max(1, windowWidth))
+
+/**
+ * How much of the second shade to show in each place, 0 to 1, for a photograph
+ * this bright there. On a very wide window the words keep to a stage in the
+ * middle, so each place is looked for inside that share of the width.
+ */
+export function palesOf(light: Light, stage = 1): Pales {
+  const across = (x: number) => (1 - stage) / 2 + x * stage
   const pales = evenPales(0)
   for (const place of Object.keys(PLACES) as (keyof typeof PLACES)[]) {
     const { regions, base, full } = PLACES[place]
-    pales[place] = paleFor(Math.max(...regions.map((region) => lightIn(light, region))), { base, full, ink: SOFT_INK })
+    const lights = regions.map((region) => lightIn(light, { ...region, left: across(region.left), right: across(region.right) }))
+    pales[place] = paleFor(Math.max(...lights), { base, full, ink: SOFT_INK })
   }
   pales.mid = ((pales.left + pales.right + pales.top + pales.foot) / 4) * MIDDLE
   return pales
 }
 
 /** The same, straight from a picture's pixels and the window's shape. */
-export const palesFor = (reading: Reading, windowShape: number): Pales => palesOf(lightOf(reading.pixels, reading.width, reading.height, windowShape))
+export const palesFor = (reading: Reading, windowShape: number, stage = 1): Pales =>
+  palesOf(lightOf(reading.pixels, reading.width, reading.height, windowShape), stage)
 
 /** As CSS variables, rounded so a pixel's difference doesn't restyle the page. */
 export const paleVars = (pales: Pales): Record<string, number> =>

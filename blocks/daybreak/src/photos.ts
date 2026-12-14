@@ -134,9 +134,20 @@ export function toneFor(colour: string): string {
   return `hsl(${Math.round(base.h * 360)} ${Math.round(Math.min(base.s, 0.5) * 100)}% ${Math.round(Math.min(base.l, 0.4) * 70)}%)`
 }
 
+/**
+ * How wide to ask for the photograph. 2400 suits most windows. A wider window
+ * (an ultra-wide screen is 5120 across) asks for more, in steps so nearby
+ * widths share one file, or the picture is stretched soft. Daybreak, Lightful
+ * and the writing page use the same sum, so all three load one file.
+ */
+export function photoWidth(): number {
+  if (typeof window === "undefined") return 2400
+  return Math.min(5120, Math.max(2400, Math.ceil(window.innerWidth / 640) * 640))
+}
+
 /** Unsplash's raw image link, asked for at a size that suits a full window. */
-export function sized(raw: string): string {
-  return `${raw}${raw.includes("?") ? "&" : "?"}w=2400&q=72&auto=format&fit=max`
+export function sized(raw: string, width = photoWidth()): string {
+  return `${raw}${raw.includes("?") ? "&" : "?"}w=${width}&q=72&auto=format&fit=max`
 }
 
 type PoolValues = Record<string, string | boolean | null | undefined>
