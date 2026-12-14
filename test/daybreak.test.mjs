@@ -559,9 +559,9 @@ test("on a very wide window the words keep to a stage, and the shade and the pho
 
   // The stage is one figure, in the styles and in the sum that reads the photograph.
   assert.match(css, new RegExp(`--stage: ${STAGE}px`))
-  assert.equal(stageShare(1440), 1)
-  assert.equal(stageShare(2560), 1)
-  assert.equal(stageShare(5120), 0.5)
+  assert.equal(stageShare(1100), 1)
+  assert.equal(stageShare(1320), 1)
+  assert.equal(stageShare(2640), 0.5)
 
   // Bright at the far left edge only. On an ordinary window that is behind the tasks; at 5120 across nothing is written there.
   const edge = Array.from({ length: COLS * ROWS }, (_, at) => (at % COLS === 0 && at >= COLS && at < COLS * 3 ? 0.9 : 0.01))

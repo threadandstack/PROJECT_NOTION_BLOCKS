@@ -416,7 +416,7 @@
 
 .view {
   --hair: rgba(245, 237, 227, 0.2);
-  width: min(1080px, 100%);
+  width: min(1320px, 100%);
   margin: 0 auto;
   padding: 26px 36px 18px;
   text-shadow: var(--shadow);
@@ -1447,17 +1447,18 @@
 /* ── Very wide windows ────────────────────────────────────────────────────── */
 
 /*
- * Past 2560px across (an ultra-wide screen is 5120) the page stops
+ * Past 1320px across the page stops
  * stretching. The words keep to a stage of that width in the middle, and
  * the photograph carries on to both edges. Without this the menus sat five
- * thousand pixels from whatever they belonged to.
+ * thousand pixels from whatever they belonged to. The figure is the same on
+ * all four pages, so the logo, the menus and the content share one margin.
  */
 .daybreak {
-  --stage: 2560px;
+  --stage: 1320px;
   --wing: max(0px, calc((100vw - var(--stage)) / 2));
 }
 
-@media (min-width: 2561px) {
+@media (min-width: 1321px) {
   .daybreak {
     padding-inline: var(--wing);
   }

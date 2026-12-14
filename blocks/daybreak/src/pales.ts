@@ -49,7 +49,7 @@ export type Pales = Record<keyof typeof PLACES | "mid", number>
 export const evenPales = (share: number): Pales => ({ left: share, right: share, top: share, foot: share, all: share, mid: share * MIDDLE })
 
 /** The widest the words are laid out, in CSS pixels: the same figure as --stage in index.css. */
-export const STAGE = 2560
+export const STAGE = 1320
 
 /** The share of the window's width the words are laid out in: all of it, until the window is wider than the stage. */
 export const stageShare = (windowWidth: number): number => Math.min(1, STAGE / Math.max(1, windowWidth))
