@@ -5,7 +5,7 @@ import { openExternalUrl, openPage } from "@notionhq/custom-blocks/navigation"
 import type { NotionPage, NotionPageData, NotionPagePropertyValue, NotionPagePropertyWrites, PageTarget } from "@notionhq/custom-blocks/pages"
 import { createPage } from "@notionhq/custom-blocks/pages"
 import { useQuerySubscription } from "@notionhq/custom-blocks/react"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 
 /**
  * Rows in the shape the page's own logic reads: plain values by declared
@@ -110,8 +110,16 @@ function toRow(page: NotionPage<Extract<PageTarget, { pageId: string }>>, proper
       return both.status === "error" && isIconRefusal((both.error as { code?: string }).code) ? withTimeout(page.updateByKey({ properties: args.properties }), "saving") : both
     },
     open: () => withTimeout(openPage(page, { mode: "center_peek" }), "opening the page"),
-    remove: () => withTimeout(page.archive(), "deleting"),
-    restore: () => withTimeout(page.unarchive(), "putting it back"),
+    remove: async () => {
+      const result = await withTimeout(page.archive(), "deleting")
+      if (result.status === "success") mark(page.target.pageId, "gone")
+      return result
+    },
+    restore: async () => {
+      const result = await withTimeout(page.unarchive(), "putting it back")
+      if (result.status === "success") mark(page.target.pageId, "back")
+      return result
+    },
   }
 }
 
@@ -143,7 +151,29 @@ export async function openLink(url: string): Promise<WriteResult> {
   return result
 }
 
-export function toRows(items: readonly DataSourceQueryItem[]): Row[] {
+/**
+ * What this page itself has deleted or put back. Notion goes on listing an
+ * archived row to the page, and can be slow to say a row has changed, so the
+ * page keeps its own note and every list drops what it has deleted at once.
+ */
+const marks = new Map<string, "gone" | "back">()
+const watchers = new Set<() => void>()
+let marked = 0
+function mark(id: string, as: "gone" | "back") {
+  marks.set(id, as)
+  marked += 1
+  for (const watcher of watchers) watcher()
+}
+const watchMarks = (watcher: () => void) => {
+  watchers.add(watcher)
+  return () => void watchers.delete(watcher)
+}
+
+/** A row that has been deleted, here or in Notion, is not shown. */
+export const isGone = (id: string, archived: boolean): boolean => marks.get(id) === "gone" || (archived && marks.get(id) !== "back")
+
+export function toRows(all: readonly DataSourceQueryItem[]): Row[] {
+  const items = all.filter(({ page, data }) => !isGone(page.target.pageId, data.isArchived || data.inTrash))
   return items.map(({ page, data }) => {
     const icon = data.icon && data.icon.type === "icon" ? (data.icon as { icon: { name: string; color?: string } }).icon : undefined
     return toRow(page, plainValues(data), icon ? { name: String(icon.name), color: typeof icon.color === "string" ? icon.color : undefined } : undefined)
@@ -167,7 +197,8 @@ export function useRows(
     ...(options.sorts ? { sorts: options.sorts } : {}),
   })
   const snapshot = useQuerySubscription(query, { limit: options.limit })
-  const rows = useMemo(() => toRows(snapshot.items), [snapshot.items])
+  const deleted = useSyncExternalStore(watchMarks, () => marked)
+  const rows = useMemo(() => toRows(snapshot.items), [snapshot.items, deleted])
   return {
     rows,
     isLoading: snapshot.status === "loading",
