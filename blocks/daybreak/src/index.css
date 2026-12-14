@@ -1718,3 +1718,21 @@
     height: 36px;
   }
 }
+
+/*
+ * The menus sit on the wordmark's middle line: their row is as tall as the
+ * wordmark and its buttons are centred in it.
+ */
+@media (min-width: 761px) {
+  .menus {
+    align-items: center;
+    min-height: 36px;
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 901px) {
+  .menus {
+    min-height: 44px;
+  }
+}
