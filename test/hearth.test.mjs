@@ -1,13 +1,13 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
-import { bookOf, byUrgency, glanceOf, heardLately, gmailDraft, gmailThreads, inPlay, money, needsYou, peopleList, planBoard, settled, stageMoves, touchLink, withStages } from "../workers/hearth/blocks/hearth/src/crm.ts"
+import { aroundNow, bookOf, byUrgency, comingUp, docsOfDeal, docsOfPerson, dueText, glanceOf, heardLately, gmailDraft, gmailThreads, inPlay, isOver, lastTouch, meetingsOfDeal, meetingsOfPerson, money, needsYou, nextMeeting, peopleList, planBoard, settled, stageMoves, tasksOfDeal, tasksOfPerson, toDocs, touchLink, withStages } from "../workers/hearth/blocks/hearth/src/crm.ts"
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replace(/\r\n/g, "\n")
 const NOW = new Date("2026-12-14T12:00:00Z")
 const ago = (days) => new Date(NOW.getTime() - days * 86400000).toISOString()
 
-const deal = (id, stage, extra = {}) => ({ id, name: id, stage, closeBy: "", contacted: "", notes: "", people: [], companies: [], row: { id }, ...extra })
+const deal = (id, stage, extra = {}) => ({ id, name: id, stage, closeBy: "", contacted: "", notes: "", people: [], companies: [], meetings: [], proposals: [], row: { id }, ...extra })
 const person = (id, lifecycle, extra = {}) => ({ id, name: id, email: "", phone: "", job: "", lifecycle, kinds: [], linkedin: "", bio: "", companies: [], deals: [], row: { id }, ...extra })
 const touch = (id, days, people, deals = []) => ({ id, title: id, at: ago(days), channel: "Email", kind: "Inbound", summary: "", link: "", people, deals })
 
@@ -39,9 +39,13 @@ test("Hearth's stylesheet closes every rule it opens, and nothing of its own is 
   for (const [, size] of own.matchAll(/font-size:\s*(\d+)px/g)) assert.ok(Number(size) >= 13, `${size}px`)
 })
 
-test("the worker asks for the four databases it shows and never the messages tracker", () => {
+test("the worker asks for the databases it shows, writes only to deals, people and tasks, and never asks for the messages tracker", () => {
   const source = read("workers/hearth/src/index.ts")
-  for (const key of ["deals", "contacts", "companies", "activity"]) assert.match(source, new RegExp(`\\b${key}: \\{`))
+  for (const key of ["deals", "contacts", "companies", "activity", "meetings", "tasks", "documents", "proposals"]) assert.match(source, new RegExp(`\\b${key}: \\{`))
+  for (const [, action, resource] of source.matchAll(/action: "page\.(update|insert|archive)", resource: (\[[^\]]*\]|"[^"]*")/g)) {
+    for (const [, key] of resource.matchAll(/data_source:(\w+)/g)) assert.ok(["deals", "contacts", "tasks", "photos"].includes(key), `${action} on ${key}`)
+    assert.ok(action !== "archive" || !resource.includes("tasks"), "a task is never deleted from here")
+  }
   assert.doesNotMatch(source, /kondo|worker\.webhook|NOTION_API_TOKEN/i)
   assert.doesNotMatch(source, /type: "(formula|rollup)"/, "a formula can't be read in the local preview")
 })
@@ -111,9 +115,90 @@ test("money is short, and Gmail links carry only the address", () => {
 })
 
 test("the sample data is invented", () => {
-  for (const file of ["contacts", "deals", "companies", "activity"]) {
+  for (const file of ["contacts", "deals", "companies", "activity", "meetings", "tasks", "documents", "proposals"]) {
     const data = read(`workers/hearth/data/worker_${file}.json`)
     for (const [address] of data.matchAll(/[\w.+-]+@[\w.-]+/g)) assert.match(address, /@example\.com$/)
     for (const [url] of data.matchAll(/https?:\/\/[^"\s]+/g)) assert.match(url, /example|mail\.google\.com\/mail\/u\/0\/#inbox\/example|linkedin\.com\/in\/example-/)
   }
+})
+
+// ── The work around a deal ──
+
+const day = (days) => ago(days).slice(0, 10)
+const meeting = (id, days, people, deals = [], tasks = []) => ({ id, name: id, at: ago(days), status: "", people, deals, tasks, row: { id } })
+const task = (id, progress, extra = {}) => ({ id, name: id, due: "", progress, done: isOver(progress), deals: [], meetings: [], documents: [], row: { id }, ...extra })
+const doc = (id, extra = {}) => ({ id, name: id, kind: "", status: "", link: "", at: "", people: [], deals: [], tasks: [], row: { id }, ...extra })
+
+const busy = bookOf(
+  [...book.deals.filter((one) => one.id !== "quiet" && one.id !== "bare"), deal("quiet", "Exploratory", { value: 2000, people: ["bram"], meetings: ["named"], proposals: ["offer"] }), deal("bare", "Follow-up")],
+  book.people,
+  [],
+  book.touches,
+  {
+    meetings: [meeting("soon", -3, ["bram"], ["quiet"]), meeting("sooner", -1, ["ada"], ["warm"]), meeting("held", 4, ["bram"], ["quiet"], ["from-meeting"]), meeting("named", 20, []), meeting("social", -2, ["hal"]), meeting("stray", -5, ["nobody"])].sort((one, other) => other.at.localeCompare(one.at)),
+    tasks: [
+      task("later", "Not started", { deals: ["quiet"], due: day(-9) }),
+      task("overdue", "In progress", { deals: ["quiet"], due: day(2) }),
+      task("finished", "Done", { deals: ["quiet"], documents: ["made"] }),
+      task("undated", "Not started", { deals: ["quiet"] }),
+      task("from-meeting", "Not started"),
+      task("elsewhere", "Not started", { deals: ["warm"] }),
+    ],
+    docs: [doc("offer", { kind: "Proposal" }), doc("made"), doc("for-bram", { people: ["bram"] }), doc("other-deal", { people: ["bram"], deals: ["warm"] }), doc("unrelated", { people: ["kit"] })],
+  }
+)
+
+test("a deal shows its meetings from either side of the link, and its tasks soonest first with what is done last", () => {
+  const quiet = busy.deal.get("quiet")
+  assert.deepEqual(meetingsOfDeal(busy, quiet).map((one) => one.id).sort(), ["held", "named", "soon"])
+  const tasks = tasksOfDeal(busy, quiet).map((one) => one.id)
+  assert.deepEqual(tasks.slice(0, 2), ["overdue", "later"], "dated tasks first, the soonest at the head")
+  assert.equal(tasks.at(-1), "finished")
+  assert.ok(tasks.includes("from-meeting"), "a task that came out of the deal's meeting is the deal's")
+  assert.ok(tasks.includes("undated") && !tasks.includes("elsewhere"))
+})
+
+test("a deal's documents are its proposals, what its tasks made and what was written for its people", () => {
+  const ids = docsOfDeal(busy, busy.deal.get("quiet")).map((one) => one.id).sort()
+  assert.deepEqual(ids, ["for-bram", "made", "offer"], "a proposal for another deal is not shown, nor a stranger's document")
+  assert.deepEqual(docsOfPerson(busy, busy.person.get("bram")).map((one) => one.id).sort(), ["for-bram", "offer", "other-deal"])
+  const merged = toDocs([{ id: "D", propertiesByKey: { title: "Notes", kind: "Strategy", client: ["P"], created: "2026-12-01" } }], [{ id: "S", propertiesByKey: { title: "Offer", status: "Awaiting Approval", date: "2026-12-10", deal: ["Q-1"] } }])
+  assert.deepEqual(merged.map((one) => [one.name, one.kind]), [["Offer", "Proposal"], ["Notes", "Strategy"]], "newest first, and a proposal is named as one")
+  assert.deepEqual(merged[0].deals, ["q1"])
+})
+
+test("a person's meetings are those held with them, and their tasks are their deals'", () => {
+  const bram = busy.person.get("bram")
+  assert.deepEqual(meetingsOfPerson(busy, bram).map((one) => one.id).sort(), ["held", "soon"])
+  assert.ok(tasksOfPerson(busy, bram).some((one) => one.id === "overdue"))
+  assert.ok(!tasksOfPerson(busy, bram).some((one) => one.id === "elsewhere"))
+  assert.equal(inPlay(busy, busy.person.get("hal")), true, "a meeting puts someone in play")
+})
+
+test("meetings split around now, and Home lists only those with someone or something the page knows", () => {
+  const { ahead, past } = aroundNow(busy.meetings, NOW)
+  assert.deepEqual(ahead.map((one) => one.id), ["sooner", "social", "soon", "stray"], "soonest first")
+  assert.deepEqual(past.map((one) => one.id), ["held", "named"], "newest first")
+  assert.deepEqual(comingUp(busy, NOW, 5).map((one) => one.id), ["sooner", "social", "soon"])
+  assert.equal(nextMeeting(busy, busy.deal.get("quiet"), NOW).id, "soon")
+})
+
+test("a meeting held counts as contact, and a deal with one in the diary is in hand", () => {
+  const quiet = busy.deal.get("quiet")
+  assert.equal(lastTouch(busy, quiet, NOW), ago(4), "the meeting four days ago is later than the email a month ago")
+  assert.equal(lastTouch(busy, quiet), ago(30), "without the time, meetings are left out")
+  const why = Object.fromEntries(needsYou(busy, NOW, 14).map((one) => [one.deal.id, one.why]))
+  assert.ok(!("quiet" in why))
+  assert.equal(why.bare, "Nothing logged yet")
+  const met = bookOf([deal("old", "Proposal", { meetings: ["m"] })], [], [], [], { meetings: [meeting("m", 40, [])] })
+  assert.match(needsYou(met, NOW, 14)[0].why, /^Last contact /, "a meeting long ago does not keep a deal in hand")
+})
+
+test("a task's date is said in a word or two, and only a late one is marked", () => {
+  assert.deepEqual(dueText({ due: day(2), done: false }, NOW), { text: "Due 2 days ago", late: true })
+  assert.deepEqual(dueText({ due: day(0), done: false }, NOW), { text: "Due today", late: false })
+  assert.deepEqual(dueText({ due: day(-1), done: false }, NOW), { text: "Due tomorrow", late: false })
+  assert.deepEqual(dueText({ due: day(2), done: true }, NOW), { text: "", late: false })
+  assert.deepEqual(dueText({ due: "", done: false }, NOW), { text: "", late: false })
+  assert.ok(isOver("Done") && isOver("Cancelled") && isOver("Completed") && !isOver("In progress") && !isOver(""))
 })

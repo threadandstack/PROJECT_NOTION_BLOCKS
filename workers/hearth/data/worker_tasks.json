@@ -1,0 +1,155 @@
+{
+  "type": "worker",
+  "name": "Tasks",
+  "icon": "☑️",
+  "schema": {
+    "title": {
+      "name": "Task Name",
+      "type": "title"
+    },
+    "progress": {
+      "name": "Progress",
+      "type": "status",
+      "options": [
+        {
+          "id": "not-started",
+          "name": "Not started"
+        },
+        {
+          "id": "planning",
+          "name": "Planning"
+        },
+        {
+          "id": "in-progress",
+          "name": "In progress"
+        },
+        {
+          "id": "blocked",
+          "name": "Blocked"
+        },
+        {
+          "id": "done",
+          "name": "Done"
+        },
+        {
+          "id": "cancelled",
+          "name": "Cancelled"
+        }
+      ]
+    },
+    "due": {
+      "name": "Deadline date",
+      "type": "date"
+    },
+    "deal": {
+      "name": "Deal",
+      "type": "relation",
+      "targetFile": "worker_deals.json"
+    },
+    "meetings": {
+      "name": "Meetings",
+      "type": "relation",
+      "targetFile": "worker_meetings.json"
+    },
+    "documents": {
+      "name": "Documents",
+      "type": "relation",
+      "targetFile": "worker_documents.json"
+    }
+  },
+  "rows": [
+    {
+      "id": "crm-task-1",
+      "title": "Send the revised scope",
+      "progress": "In progress",
+      "due": {
+        "start": "2026-12-16"
+      },
+      "deal": [
+        {
+          "id": "crm-deal-1",
+          "table": "block"
+        }
+      ],
+      "meetings": [
+        {
+          "id": "crm-meet-1",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-task-2",
+      "title": "Draft the January timeline",
+      "progress": "Not started",
+      "due": {
+        "start": "2026-12-19"
+      },
+      "deal": [
+        {
+          "id": "crm-deal-1",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-task-3",
+      "title": "Share the case study",
+      "progress": "Done",
+      "due": {
+        "start": "2026-12-10"
+      },
+      "deal": [
+        {
+          "id": "crm-deal-1",
+          "table": "block"
+        }
+      ],
+      "documents": [
+        {
+          "id": "crm-doc-1",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-task-4",
+      "title": "Follow up on the content audit",
+      "progress": "Not started",
+      "due": {
+        "start": "2026-12-11"
+      },
+      "deal": [
+        {
+          "id": "crm-deal-3",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-task-5",
+      "title": "Prepare the onboarding checklist",
+      "progress": "Not started",
+      "due": {
+        "start": "2027-01-08"
+      },
+      "deal": [
+        {
+          "id": "crm-deal-5",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-task-6",
+      "title": "Send calendar examples",
+      "progress": "Not started",
+      "deal": [
+        {
+          "id": "crm-deal-2",
+          "table": "block"
+        }
+      ]
+    }
+  ]
+}

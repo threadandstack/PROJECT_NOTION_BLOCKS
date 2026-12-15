@@ -50,6 +50,9 @@ export type Deal<R = unknown> = {
   notes: string
   people: string[]
   companies: string[]
+  /** The meetings and proposals the deal itself names. Each of those may name the deal too; both are read. */
+  meetings: string[]
+  proposals: string[]
   row: Source<R>
 }
 
@@ -69,6 +72,8 @@ export function toDeals<R>(rows: readonly Source<R>[]): Deal<R>[] {
       notes: text(p.notes),
       people: keys(p.contacts),
       companies: keys(p.companies),
+      meetings: keys(p.meetings),
+      proposals: keys(p.proposals),
       row,
     }
   })
@@ -162,6 +167,55 @@ export function toTouches(rows: readonly Source[]): Touch[] {
 /** True when you sent it, as far as the record says. */
 export const isOutward = (touch: Pick<Touch, "kind">): boolean => touch.kind === "Outbound" || touch.kind === "Sent"
 
+// ── The work around a deal: meetings, tasks, documents ───────────────────────
+
+export type Meeting<R = unknown> = { id: string; name: string; at: string; status: string; people: string[]; deals: string[]; tasks: string[]; row: Source<R> }
+
+export function toMeetings<R>(rows: readonly Source<R>[]): Meeting<R>[] {
+  return rows
+    .map((row) => {
+      const p = row.propertiesByKey
+      return { id: key(row.id), name: text(p.title), at: text(p.date), status: text(p.status), people: keys(p.contact), deals: keys(p.deal), tasks: keys(p.tasks), row }
+    })
+    .sort((one, other) => other.at.localeCompare(one.at))
+}
+
+export const meetingName = (meeting: Pick<Meeting, "name">): string => meeting.name || "Untitled meeting"
+
+/** The names a database gives to work that is over. A status the page doesn't know counts as still open. */
+const OVER = new Set(["done", "completed", "complete", "cancelled", "canceled", "archived"])
+export const isOver = (status: string): boolean => OVER.has(status.trim().toLowerCase())
+
+export type Task<R = unknown> = { id: string; name: string; due: string; progress: string; done: boolean; deals: string[]; meetings: string[]; documents: string[]; row: Source<R> }
+
+export function toTasks<R>(rows: readonly Source<R>[]): Task<R>[] {
+  return rows.map((row) => {
+    const p = row.propertiesByKey
+    return { id: key(row.id), name: text(p.title), due: text(p.due), progress: text(p.progress), done: isOver(text(p.progress)), deals: keys(p.deal), meetings: keys(p.meetings), documents: keys(p.documents), row }
+  })
+}
+
+export const taskName = (task: Pick<Task, "name">): string => task.name || "Untitled task"
+
+/** A document or a proposal: both are things written for someone, and are shown as one list. */
+export type Doc<R = unknown> = { id: string; name: string; kind: string; status: string; link: string; at: string; people: string[]; deals: string[]; tasks: string[]; row: Source<R> }
+
+export function toDocs<R>(documents: readonly Source<R>[], proposals: readonly Source<R>[] = []): Doc<R>[] {
+  const written = documents.map((row) => {
+    const p = row.propertiesByKey
+    return { id: key(row.id), name: text(p.title), kind: text(p.kind), status: text(p.status), link: text(p.url), at: text(p.created), people: keys(p.client), deals: [] as string[], tasks: keys(p.tasks), row }
+  })
+  const offered = proposals.map((row) => {
+    const p = row.propertiesByKey
+    return { id: key(row.id), name: text(p.title), kind: "Proposal", status: text(p.status), link: "", at: text(p.date) || text(p.created), people: keys(p.customer), deals: keys(p.deal), tasks: [] as string[], row }
+  })
+  return [...offered, ...written].sort((one, other) => other.at.localeCompare(one.at))
+}
+
+export const docName = (doc: Pick<Doc, "name">): string => doc.name || "Untitled document"
+
+export type Work<M = unknown, T = unknown, F = unknown> = { meetings: Meeting<M>[]; tasks: Task<T>[]; docs: Doc<F>[] }
+
 // ── The whole picture ────────────────────────────────────────────────────────
 
 export type Book<D = unknown, P = unknown> = {
@@ -169,15 +223,21 @@ export type Book<D = unknown, P = unknown> = {
   people: Person<P>[]
   companies: Map<string, Company>
   touches: Touch[]
+  meetings: Meeting<D>[]
+  tasks: Task<D>[]
+  docs: Doc<D>[]
   person: Map<string, Person<P>>
   deal: Map<string, Deal<D>>
 }
 
-export function bookOf<D, P>(deals: Deal<D>[], people: Person<P>[], companies: Company[], touches: Touch[]): Book<D, P> {
+export function bookOf<D, P>(deals: Deal<D>[], people: Person<P>[], companies: Company[], touches: Touch[], work: Partial<Work<D, D, D>> = {}): Book<D, P> {
   return {
     deals,
     people,
     touches,
+    meetings: work.meetings ?? [],
+    tasks: work.tasks ?? [],
+    docs: work.docs ?? [],
     companies: new Map(companies.map((company) => [company.id, company])),
     person: new Map(people.map((person) => [person.id, person])),
     deal: new Map(deals.map((deal) => [deal.id, deal])),
@@ -218,11 +278,92 @@ export function touchesOfDeal(book: Book, deal: Deal): Touch[] {
   return book.touches.filter((touch) => touch.deals.includes(deal.id) || touch.people.some((id) => people.has(id)))
 }
 
-/** When a deal was last touched: the newest thing logged, or the date it was last contacted, whichever is later. */
-export function lastTouch(book: Book, deal: Deal): string {
-  const logged = touchesOfDeal(book, deal)[0]?.at ?? ""
-  return logged > deal.contacted ? logged : deal.contacted
+/** A deal's meetings, newest first: those that name the deal, and those the deal names. */
+export function meetingsOfDeal<D, P>(book: Book<D, P>, deal: Deal<D>): Meeting<D>[] {
+  return book.meetings.filter((meeting) => meeting.deals.includes(deal.id) || deal.meetings.includes(meeting.id))
 }
+
+/** A person's meetings, newest first. */
+export const meetingsOfPerson = <D, P>(book: Book<D, P>, person: Person<P>): Meeting<D>[] => book.meetings.filter((meeting) => meeting.people.includes(person.id))
+
+/** What is still to do first, the soonest due at the head and the undated after them; then what is done. */
+const byDue = <T extends Pick<Task, "done" | "due">>(tasks: T[]): T[] =>
+  tasks.sort((one, other) => Number(one.done) - Number(other.done) || Number(!one.due) - Number(!other.due) || one.due.localeCompare(other.due))
+
+/** A deal's tasks: those that name the deal, and those that came out of its meetings. */
+export function tasksOfDeal<D, P>(book: Book<D, P>, deal: Deal<D>): Task<D>[] {
+  const meetings = meetingsOfDeal(book, deal)
+  const from = new Set(meetings.flatMap((meeting) => meeting.tasks))
+  const held = new Set(meetings.map((meeting) => meeting.id))
+  return byDue(book.tasks.filter((task) => task.deals.includes(deal.id) || from.has(task.id) || task.meetings.some((id) => held.has(id))))
+}
+
+/** A person has no tasks of their own: theirs are those of their deals and of the meetings held with them. */
+export function tasksOfPerson<D, P>(book: Book<D, P>, person: Person<P>): Task<D>[] {
+  const found = new Map<string, Task<D>>()
+  for (const deal of dealsOf(book, person)) for (const task of tasksOfDeal(book, deal)) found.set(task.id, task)
+  const meetings = meetingsOfPerson(book, person)
+  const from = new Set(meetings.flatMap((meeting) => meeting.tasks))
+  const held = new Set(meetings.map((meeting) => meeting.id))
+  for (const task of book.tasks) if (from.has(task.id) || task.meetings.some((id) => held.has(id))) found.set(task.id, task)
+  return byDue([...found.values()])
+}
+
+/** A deal's documents, newest first: its proposals, what was written for its people, and what its tasks produced. */
+export function docsOfDeal<D, P>(book: Book<D, P>, deal: Deal<D>): Doc<D>[] {
+  const people = new Set(peopleOf(book, deal).map((person) => person.id))
+  const tasks = tasksOfDeal(book, deal)
+  const made = new Set(tasks.flatMap((task) => task.documents))
+  const mine = new Set(tasks.map((task) => task.id))
+  return book.docs.filter(
+    (doc) => doc.deals.includes(deal.id) || deal.proposals.includes(doc.id) || made.has(doc.id) || doc.tasks.some((id) => mine.has(id)) || (doc.deals.length === 0 && doc.people.some((id) => people.has(id)))
+  )
+}
+
+/** A person's documents, newest first: what was written for them, and the proposals on their deals. */
+export function docsOfPerson<D, P>(book: Book<D, P>, person: Person<P>): Doc<D>[] {
+  const deals = dealsOf(book, person)
+  const ids = new Set(deals.map((deal) => deal.id))
+  const named = new Set(deals.flatMap((deal) => deal.proposals))
+  return book.docs.filter((doc) => doc.people.includes(person.id) || doc.deals.some((id) => ids.has(id)) || named.has(doc.id))
+}
+
+/** A meeting's day has not passed. A meeting with no date is neither ahead nor behind, and is listed with the past. */
+export const isAhead = (iso: string, now: Date): boolean => (daysSince(iso, now) ?? 1) <= 0 && (iso.length === 10 || new Date(iso).getTime() >= now.getTime())
+
+/** Meetings split around now: what is ahead soonest first, what has been newest first. */
+export function aroundNow<M extends Pick<Meeting, "at">>(meetings: readonly M[], now: Date): { ahead: M[]; past: M[] } {
+  const ahead = meetings.filter((meeting) => isAhead(meeting.at, now)).sort((one, other) => one.at.localeCompare(other.at))
+  return { ahead, past: meetings.filter((meeting) => !isAhead(meeting.at, now)) }
+}
+
+/** The next meetings with someone the page knows, or about a deal it knows, soonest first. */
+export function comingUp<D, P>(book: Book<D, P>, now: Date, limit: number): Meeting<D>[] {
+  const named = new Set(book.deals.flatMap((deal) => deal.meetings))
+  const known = book.meetings.filter((meeting) => named.has(meeting.id) || meeting.deals.some((id) => book.deal.has(id)) || meeting.people.some((id) => book.person.has(id)))
+  return aroundNow(known, now).ahead.slice(0, limit)
+}
+
+/** Who or what a meeting is about, for a line under its name: the deal first, else the person. */
+export function meetingAbout<D, P>(book: Book<D, P>, meeting: Meeting<D>): { deal?: Deal<D>; person?: Person<P> } {
+  const deal = meeting.deals.flatMap((id) => (book.deal.has(id) ? [book.deal.get(id)!] : []))[0] ?? book.deals.find((one) => one.meetings.includes(meeting.id))
+  const person = meeting.people.flatMap((id) => (book.person.has(id) ? [book.person.get(id)!] : []))[0]
+  return { deal, person }
+}
+
+/**
+ * When a deal was last touched: the newest thing logged, the date it was last
+ * contacted, or the last meeting held about it, whichever is latest. Meetings
+ * count only once `now` is given, since one still to come is not a touch.
+ */
+export function lastTouch(book: Book, deal: Deal, now?: Date): string {
+  const logged = touchesOfDeal(book, deal)[0]?.at ?? ""
+  const met = now ? (aroundNow(meetingsOfDeal(book, deal), now).past.find((meeting) => meeting.at)?.at ?? "") : ""
+  return [logged, deal.contacted, met].sort((one, other) => other.localeCompare(one))[0]
+}
+
+/** The next meeting about a deal, if one is in the diary. */
+export const nextMeeting = <D, P>(book: Book<D, P>, deal: Deal<D>, now: Date): Meeting<D> | undefined => aroundNow(meetingsOfDeal(book, deal), now).ahead[0]
 
 // ── Time and money, in words ─────────────────────────────────────────────────
 
@@ -258,6 +399,33 @@ function inText(days: number): string {
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+/** "today", "tomorrow", "Thu 17 Dec": a day still to come, or one just gone, said so it can be found in a week. */
+export function whenText(iso: string, now: Date): string {
+  const days = daysSince(iso, now)
+  if (days === undefined) return ""
+  if (days === 0) return "Today"
+  if (days === -1) return "Tomorrow"
+  if (days === 1) return "Yesterday"
+  const when = new Date(iso.length === 10 ? `${iso}T00:00` : iso)
+  const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][when.getDay()]
+  return days < 0 && days > -7 ? `${day} ${dayText(iso, now)}` : dayText(iso, now)
+}
+
+/** "14:30" for a date that carries a time; nothing for a whole day. */
+export function timeText(iso: string): string {
+  if (iso.length <= 10) return ""
+  const when = new Date(iso)
+  return Number.isNaN(when.getTime()) ? "" : `${String(when.getHours()).padStart(2, "0")}:${String(when.getMinutes()).padStart(2, "0")}`
+}
+
+/** A task's date in a word or two, and whether it has passed. */
+export function dueText(task: Pick<Task, "due" | "done">, now: Date): { text: string; late: boolean } {
+  const days = daysSince(task.due, now)
+  if (days === undefined || task.done) return { text: "", late: false }
+  const day = whenText(task.due, now)
+  return { text: days > 0 ? `Due ${agoText(task.due, now)}` : `Due ${days >= -1 ? day.toLowerCase() : day}`, late: days > 0 }
+}
 
 /** "14 Dec", with the year when it isn't this one. */
 export function dayText(iso: string, now: Date): string {
@@ -317,13 +485,13 @@ export function heardLately<D, P>(book: Book<D, P>, limit: number): Touch[] {
  * you first, the longest-waiting at the head, then the rest with the most
  * recently touched last.
  */
-export function byUrgency<D, P>(book: Book<D, P>, deals: readonly Deal<D>[], waiting: readonly Waiting<D>[]): Deal<D>[] {
+export function byUrgency<D, P>(book: Book<D, P>, deals: readonly Deal<D>[], waiting: readonly Waiting<D>[], now?: Date): Deal<D>[] {
   const place = new Map(waiting.map((one, at) => [one.deal.id, at]))
   return [...deals].sort((one, other) => {
     const a = place.get(one.id)
     const b = place.get(other.id)
     if (a !== undefined || b !== undefined) return (a ?? Number.MAX_SAFE_INTEGER) - (b ?? Number.MAX_SAFE_INTEGER)
-    return lastTouch(book, one).localeCompare(lastTouch(book, other))
+    return lastTouch(book, one, now).localeCompare(lastTouch(book, other, now))
   })
 }
 
@@ -352,17 +520,20 @@ export type Waiting<D = unknown> = { deal: Deal<D>; days: number | undefined; wh
 /**
  * The open deals that need you, the longest-waiting first: nobody has been in
  * touch for `quietDays`, nothing has ever been logged, or the date to close by
- * has passed.
+ * has passed. A meeting held counts as being in touch, and a deal with a
+ * meeting in the diary is in hand however quiet it has been.
  */
 export function needsYou<D, P>(book: Book<D, P>, now: Date, quietDays: number): Waiting<D>[] {
   const waiting: Waiting<D>[] = []
   for (const deal of book.deals) {
     if (!isOpenStage(deal.stage)) continue
-    const days = daysSince(lastTouch(book, deal), now)
+    const last = lastTouch(book, deal, now)
+    const days = daysSince(last, now)
     const late = daysSince(deal.closeBy, now)
     if (late !== undefined && late > 0) waiting.push({ deal, days, why: `Due ${agoText(deal.closeBy, now)}` })
+    else if (nextMeeting(book, deal, now)) continue
     else if (days === undefined) waiting.push({ deal, days, why: "Nothing logged yet" })
-    else if (days >= quietDays) waiting.push({ deal, days, why: `Last contact ${agoText(lastTouch(book, deal), now)}` })
+    else if (days >= quietDays) waiting.push({ deal, days, why: `Last contact ${agoText(last, now)}` })
   }
   return waiting.sort((one, other) => (other.days ?? Number.MAX_SAFE_INTEGER) - (one.days ?? Number.MAX_SAFE_INTEGER))
 }
@@ -399,6 +570,7 @@ const IDLE = new Set(["", "New Lead", "Unqualified"])
 export function inPlay<D, P>(book: Book<D, P>, person: Person<P>): boolean {
   if (!IDLE.has(person.lifecycle)) return true
   if (dealsOf(book, person).length > 0) return true
+  if (book.meetings.some((meeting) => meeting.people.includes(person.id))) return true
   return book.touches.some((touch) => touch.people.includes(person.id))
 }
 
@@ -409,6 +581,8 @@ export function peopleList<D, P>(book: Book<D, P>, query: string, everyone: bool
   const wanted = query.trim().toLowerCase()
   const latest = new Map<string, string>()
   for (const touch of book.touches) for (const id of touch.people) if (!latest.has(id)) latest.set(id, touch.at)
+  // A meeting already held is contact too; one still to come is not.
+  for (const meeting of book.meetings) for (const id of meeting.people) if (meeting.at && !isAhead(meeting.at, new Date()) && meeting.at > (latest.get(id) ?? "")) latest.set(id, meeting.at)
   return book.people
     .filter((person) => everyone || wanted.length > 0 || inPlay(book, person))
     .map((person) => ({ person, company: companyOfPerson(book, person), last: latest.get(person.id) ?? "", open: dealsOf(book, person).some((deal) => isOpenStage(deal.stage)) }))

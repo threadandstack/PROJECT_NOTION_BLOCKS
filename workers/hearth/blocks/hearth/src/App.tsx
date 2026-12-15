@@ -3,9 +3,9 @@ import type { CSSProperties } from "react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { shadeOf } from "./backdrop"
 import { DealCard, PersonCard } from "./Card"
-import { COMPANY_LIMIT, DEAL_LIMIT, PERSON_LIMIT, QUIET_DAYS, TOUCH_LIMIT } from "./config"
-import type { Deal, Person } from "./crm"
-import { bookOf, dealName, FIRST_STAGE, glanceOf, money, planBoard, settled, STAGES, toCompanies, toDeals, toPeople, toTouches, withStages } from "./crm"
+import { COMPANY_LIMIT, DEAL_LIMIT, DOC_LIMIT, MEETING_LIMIT, PERSON_LIMIT, QUIET_DAYS, TASK_LIMIT, TOUCH_LIMIT } from "./config"
+import type { Deal, Person, Task } from "./crm"
+import { bookOf, dealName, FIRST_STAGE, glanceOf, isOver, money, planBoard, settled, STAGES, taskName, toCompanies, toDeals, toDocs, toMeetings, toPeople, toTasks, toTouches, withStages } from "./crm"
 import { Home } from "./Home"
 import { PlusIcon, ShiftIcon } from "./icons"
 import { prefersStill } from "./motion"
@@ -185,8 +185,14 @@ export function App() {
   const personRows = useRows("contacts", { limit: PERSON_LIMIT })
   const companyRows = useRows("companies", { limit: COMPANY_LIMIT })
   const touchRows = useRows("activity", { sorts: NEWEST_FIRST, limit: TOUCH_LIMIT })
+  // The work around a deal. Any of these left unbound, or refused, reads as empty: the rest of the page is unharmed.
+  const meetingRows = useRows("meetings", { sorts: NEWEST_FIRST, limit: MEETING_LIMIT })
+  const taskRows = useRows("tasks", { limit: TASK_LIMIT })
+  const documentRows = useRows("documents", { limit: DOC_LIMIT })
+  const proposalRows = useRows("proposals", { limit: DOC_LIMIT })
   const dealSchemas = useSchemasByKey("deals")
   const personSchemas = useSchemasByKey("contacts")
+  const taskSchemas = useSchemasByKey("tasks")
 
   const deals = useMemo(() => toDeals(dealRows.rows), [dealRows.rows])
   // A card moved on the board shows in its new column at once; `moved` holds the move until Notion answers.
@@ -199,7 +205,11 @@ export function App() {
   const people = useMemo(() => toPeople(personRows.rows), [personRows.rows])
   const companies = useMemo(() => toCompanies(companyRows.rows), [companyRows.rows])
   const touches = useMemo(() => toTouches(touchRows.rows), [touchRows.rows])
-  const book = useMemo(() => bookOf(withStages(deals, moved), people, companies, touches), [deals, moved, people, companies, touches])
+  const work = useMemo(
+    () => ({ meetings: toMeetings(meetingRows.rows), tasks: toTasks(taskRows.rows), docs: toDocs(documentRows.rows, proposalRows.rows) }),
+    [meetingRows.rows, taskRows.rows, documentRows.rows, proposalRows.rows]
+  )
+  const book = useMemo(() => bookOf(withStages(deals, moved), people, companies, touches, work), [deals, moved, people, companies, touches, work])
 
   // A stage or a lifecycle is usually a status column; where it is a select, it is written as one.
   const writeAs =
@@ -216,6 +226,11 @@ export function App() {
     return [...known, ...names.filter((name) => !STAGES.some((stage) => stage.name === name)).map((name) => ({ name, label: name }))]
   }, [dealSchemas.stage])
   const lifecycles = useMemo(() => optionsOf(personSchemas.lifecycle), [personSchemas.lifecycle])
+  // What a tick writes: the database's own word for done, and for not yet.
+  const progressWrite = writeAs(taskSchemas.progress)
+  const progressNames = optionsOf(taskSchemas.progress)
+  const doneName = progressNames.find((name) => name.toLowerCase() === "done") ?? progressNames.find(isOver) ?? "Done"
+  const openName = progressNames.find((name) => !isOver(name)) ?? "Not started"
 
   const [view, setView] = useState<View>("home")
   // The person or deal that is open, and the views walked through to reach it.
@@ -311,6 +326,17 @@ export function App() {
       return false
     }
     return true
+  }
+  /** Tick a task, or take the tick off. One Notion refuses is said so, and the page puts it back as it was. */
+  const tickTask = async (task: Task<Row>, done: boolean): Promise<boolean> => {
+    const saved = await task.row.update({ properties: { progress: progressWrite(done ? doneName : openName) } }).catch(failure)
+    if (saved.status === "error") setNotice(`“${taskName(task)}” wasn't changed. ${saved.error.message}`)
+    return saved.status !== "error"
+  }
+  const addTask = async (name: string, deal: Deal<Row>): Promise<boolean> => {
+    const made = await addRow("tasks", { title: { type: "title", title: [{ plainText: name }] }, deal: { type: "relation" as const, relation: [{ id: deal.row.id }] } }).catch(failure)
+    if (made.status === "error") setNotice(`Couldn't add the task. ${made.error.message}`)
+    return made.status !== "error"
   }
   const addPerson = async (name: string): Promise<boolean> => {
     const made = await addRow("contacts", { title: { type: "title", title: [{ plainText: name }] } }).catch(failure)
@@ -419,6 +445,7 @@ export function App() {
             onBack={back}
             onDeal={(deal) => show("deal", deal.id)}
             onNewDeal={(person) => void addDeal(`${person.name || "New"} deal`, FIRST_STAGE, person)}
+            onTick={tickTask}
             onLink={(url) => void openUrl(url)}
             onNotion={(row) => void openRow(row)}
           />
@@ -434,6 +461,8 @@ export function App() {
             onBack={back}
             onStage={(deal, stage) => moveTo([deal], stage)}
             onPerson={(person) => show("person", person.id)}
+            onTick={tickTask}
+            onAddTask={addTask}
             onLink={(url) => void openUrl(url)}
             onNotion={(row) => void openRow(row)}
           />

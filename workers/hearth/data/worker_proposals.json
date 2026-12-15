@@ -1,0 +1,89 @@
+{
+  "type": "worker",
+  "name": "Proposals",
+  "icon": "✍️",
+  "schema": {
+    "title": {
+      "name": "SoW",
+      "type": "title"
+    },
+    "status": {
+      "name": "Approval Status",
+      "type": "status",
+      "options": [
+        {
+          "id": "not-started",
+          "name": "Not started"
+        },
+        {
+          "id": "in-build",
+          "name": "In Build"
+        },
+        {
+          "id": "awaiting-approval",
+          "name": "Awaiting Approval"
+        },
+        {
+          "id": "approval-received",
+          "name": "Approval Received"
+        }
+      ]
+    },
+    "date": {
+      "name": "Project Date",
+      "type": "date"
+    },
+    "deal": {
+      "name": "Project",
+      "type": "relation",
+      "targetFile": "worker_deals.json"
+    },
+    "customer": {
+      "name": "Customer",
+      "type": "relation",
+      "targetFile": "worker_contacts.json"
+    }
+  },
+  "rows": [
+    {
+      "id": "crm-prop-1",
+      "title": "Studio workspace rebuild: proposal",
+      "status": "Awaiting Approval",
+      "date": {
+        "start": "2026-12-10"
+      },
+      "deal": [
+        {
+          "id": "crm-deal-1",
+          "table": "block"
+        }
+      ],
+      "customer": [
+        {
+          "id": "crm-person-1",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-prop-2",
+      "title": "Clinic operations hub: statement of work",
+      "status": "Approval Received",
+      "date": {
+        "start": "2026-10-02"
+      },
+      "deal": [
+        {
+          "id": "crm-deal-5",
+          "table": "block"
+        }
+      ],
+      "customer": [
+        {
+          "id": "crm-person-4",
+          "table": "block"
+        }
+      ]
+    }
+  ]
+}

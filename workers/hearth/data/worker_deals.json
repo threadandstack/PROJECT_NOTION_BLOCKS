@@ -82,6 +82,16 @@
       "name": "Associated Company",
       "type": "relation",
       "targetFile": "worker_companies.json"
+    },
+    "meetings": {
+      "name": "Meeting",
+      "type": "relation",
+      "targetFile": "worker_meetings.json"
+    },
+    "proposals": {
+      "name": "Proposal",
+      "type": "relation",
+      "targetFile": "worker_proposals.json"
     }
   },
   "rows": [

@@ -5377,12 +5377,20 @@ h2.chart-title svg {
   background: #fff;
 }
 
+/* The work on the wide side, the facts on the narrow one. */
 .card-columns {
   display: grid;
-  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
-  gap: 56px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  gap: 64px;
   align-items: start;
-  margin-top: 30px;
+  margin-top: 34px;
+}
+
+.card-main,
+.card-aside {
+  display: grid;
+  gap: 36px;
+  min-width: 0;
 }
 
 .card-facts {
@@ -5633,4 +5641,270 @@ textarea.field-input {
   .menus {
     min-height: 44px;
   }
+}
+
+/* ── The work around a deal: its stage, its tasks, meetings and documents ── */
+
+/* Where the deal stands, as a road: press a stage to move the deal there. */
+.path {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  text-shadow: none;
+}
+
+.path-steps {
+  display: flex;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.path-steps::-webkit-scrollbar {
+  display: none;
+}
+
+.path-steps li {
+  flex: 1 0 auto;
+}
+
+.path-step {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(17, 23, 33, 0.5);
+  backdrop-filter: var(--blur-chip);
+  -webkit-backdrop-filter: var(--blur-chip);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--time-quick) var(--ease-out),
+    color var(--time-quick) var(--ease-out);
+}
+
+.path-steps li:first-child .path-step {
+  border-radius: 19px 4px 4px 19px;
+}
+
+.path-steps li:last-child .path-step {
+  border-radius: 4px 19px 19px 4px;
+}
+
+.path-step.is-past {
+  background: rgba(245, 237, 227, 0.24);
+  color: var(--ink);
+}
+
+.path-step.is-here {
+  background: var(--ink);
+  color: #17202d;
+  cursor: default;
+}
+
+.path-step:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .path-step:not(.is-here):hover {
+    background: rgba(245, 237, 227, 0.34);
+    color: var(--ink);
+  }
+}
+
+.path-ends {
+  flex: none;
+  min-height: 38px;
+  cursor: pointer;
+}
+
+/* A deal that has ended says so where the road would have gone on. */
+.path-ends.is-here {
+  border-color: transparent;
+  background-color: var(--ink);
+  color: #17202d;
+}
+
+/* A task: a circle to tick, the task, and when it is due. */
+.said-row.task-row {
+  align-items: center;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.task-tick {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1.5px solid rgba(245, 237, 227, 0.62);
+  border-radius: 50%;
+  background: none;
+  color: transparent;
+  cursor: pointer;
+  transition:
+    background var(--time-quick) var(--ease-out),
+    border-color var(--time-quick) var(--ease-out),
+    color var(--time-quick) var(--ease-out);
+}
+
+/* The circle is small; what answers a press is not. */
+.task-tick::before {
+  position: absolute;
+  inset: -11px;
+  content: "";
+}
+
+.task-tick.is-done {
+  border-color: transparent;
+  background: rgba(245, 237, 227, 0.26);
+  color: var(--ink);
+}
+
+.task-tick:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .task-tick:not(.is-done):hover {
+    border-color: var(--ink);
+    color: rgba(245, 237, 227, 0.7);
+  }
+}
+
+.task-name {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+  text-align: left;
+  text-shadow: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.task-name:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .task-name:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+}
+
+.task-row.is-done .task-name {
+  font-weight: 500;
+  color: var(--ink-faint);
+  text-decoration: line-through;
+}
+
+/* Overdue is the one thing here that asks for you today. */
+.said-when.is-late {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+}
+
+/* A meeting still to come reads brighter than one that has been. */
+.said li.is-ahead .said-when {
+  color: var(--ink);
+}
+
+.task-add {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 0 0 4px;
+  color: var(--ink-faint);
+}
+
+.task-add-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  text-shadow: inherit;
+  outline: none;
+  transition: border-color var(--time-quick) var(--ease-out);
+}
+
+.task-add-input::placeholder {
+  color: rgba(245, 237, 227, 0.6);
+}
+
+.task-add-input:focus {
+  border-bottom-color: var(--hair);
+}
+
+.card-none {
+  margin: 0;
+}
+
+/* On a pipeline card: the next meeting, and how much is still to do. */
+.pipeline-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+@media (max-width: 900px) {
+  .card-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+
+  .path {
+    flex-wrap: wrap;
+  }
+
+  .path-steps {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .path-step,
+  .task-tick,
+  .task-add-input {
+    transition: none;
+  }
+}
+
+/* The line under the field shows where you are typing; a box round it as well would shout. */
+.daybreak .task-add-input:focus-visible {
+  outline: none;
 }

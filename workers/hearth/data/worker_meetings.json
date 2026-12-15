@@ -1,0 +1,198 @@
+{
+  "type": "worker",
+  "name": "Meetings",
+  "icon": "🗓️",
+  "schema": {
+    "title": {
+      "name": "Page",
+      "type": "title"
+    },
+    "date": {
+      "name": "Date",
+      "type": "date"
+    },
+    "status": {
+      "name": "Status",
+      "type": "status",
+      "options": [
+        {
+          "id": "not-started",
+          "name": "Not Started"
+        },
+        {
+          "id": "next",
+          "name": "Next"
+        },
+        {
+          "id": "in-progress",
+          "name": "In Progress"
+        },
+        {
+          "id": "completed",
+          "name": "Completed"
+        }
+      ]
+    },
+    "contact": {
+      "name": "Related Contact",
+      "type": "relation",
+      "targetFile": "worker_contacts.json"
+    },
+    "deal": {
+      "name": "Deal",
+      "type": "relation",
+      "targetFile": "worker_deals.json"
+    },
+    "tasks": {
+      "name": "Tasks",
+      "type": "relation",
+      "targetFile": "worker_tasks.json"
+    }
+  },
+  "rows": [
+    {
+      "id": "crm-meet-1",
+      "title": "Scope walkthrough",
+      "date": {
+        "start": "2026-12-09T14:00:00.000Z"
+      },
+      "status": "Completed",
+      "contact": [
+        {
+          "id": "crm-person-1",
+          "table": "block"
+        }
+      ],
+      "deal": [
+        {
+          "id": "crm-deal-1",
+          "table": "block"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "crm-task-1",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-meet-2",
+      "title": "Kick-off planning",
+      "date": {
+        "start": "2026-12-18T10:30:00.000Z"
+      },
+      "status": "Not Started",
+      "contact": [
+        {
+          "id": "crm-person-1",
+          "table": "block"
+        },
+        {
+          "id": "crm-person-5",
+          "table": "block"
+        }
+      ],
+      "deal": [
+        {
+          "id": "crm-deal-1",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-meet-3",
+      "title": "Discovery call",
+      "date": {
+        "start": "2026-11-20T15:00:00.000Z"
+      },
+      "status": "Completed",
+      "contact": [
+        {
+          "id": "crm-person-2",
+          "table": "block"
+        }
+      ],
+      "deal": [
+        {
+          "id": "crm-deal-2",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-meet-4",
+      "title": "Diagnostic review",
+      "date": {
+        "start": "2026-12-17T09:00:00.000Z"
+      },
+      "status": "Not Started",
+      "contact": [
+        {
+          "id": "crm-person-3",
+          "table": "block"
+        }
+      ],
+      "deal": [
+        {
+          "id": "crm-deal-3",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-meet-5",
+      "title": "Quarterly check-in",
+      "date": {
+        "start": "2026-12-02"
+      },
+      "status": "Completed",
+      "contact": [
+        {
+          "id": "crm-person-4",
+          "table": "block"
+        }
+      ],
+      "deal": [
+        {
+          "id": "crm-deal-5",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-meet-6",
+      "title": "Coffee and catch-up",
+      "date": {
+        "start": "2026-12-22T11:00:00.000Z"
+      },
+      "status": "Not Started",
+      "contact": [
+        {
+          "id": "crm-person-7",
+          "table": "block"
+        }
+      ]
+    },
+    {
+      "id": "crm-meet-7",
+      "title": "First conversation",
+      "date": {
+        "start": "2026-10-28T13:00:00.000Z"
+      },
+      "status": "Completed",
+      "contact": [
+        {
+          "id": "crm-person-1",
+          "table": "block"
+        }
+      ],
+      "deal": [
+        {
+          "id": "crm-deal-1",
+          "table": "block"
+        }
+      ]
+    }
+  ]
+}

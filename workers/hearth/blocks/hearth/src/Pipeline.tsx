@@ -1,7 +1,7 @@
 import { useState } from "react"
 import type { Book, Column, Deal } from "./crm"
 import { QUIET_DAYS } from "./config"
-import { agoText, byUrgency, companyOfDeal, dealName, lastTouch, money, needsYou, stageMoves } from "./crm"
+import { agoText, byUrgency, companyOfDeal, dealName, lastTouch, money, needsYou, nextMeeting, stageMoves, tasksOfDeal, whenText } from "./crm"
 import { Icon, PlusIcon } from "./icons"
 import { pickable } from "./Picker"
 import type { Row } from "./rows"
@@ -158,12 +158,15 @@ export function Pipeline({
               <p className="board-empty">{quiet === null ? "" : place === 0 ? quiet : SILENT}</p>
             ) : (
               <ul className="board-cards">
-                {byUrgency(book, column.deals, waiting).map((deal) => {
+                {byUrgency(book, column.deals, waiting, now).map((deal) => {
                   const company = companyOfDeal(book, deal)
                   const why = whyOf.get(deal.id) ?? ""
                   const due = why.startsWith("Due ")
                   // One muted line: why it waits, said shortly, or when it was last touched.
-                  const touched = due ? why : why === "Nothing logged yet" ? "Nothing logged" : agoText(lastTouch(book, deal), now)
+                  const touched = due ? why : why === "Nothing logged yet" ? "Nothing logged" : agoText(lastTouch(book, deal, now), now)
+                  // A meeting in the diary says more than when the deal was last touched, and takes that line's place.
+                  const next = closed ? undefined : nextMeeting(book, deal, now)
+                  const todo = closed ? 0 : tasksOfDeal(book, deal).filter((task) => !task.done).length
                   return (
                     <li
                       key={deal.id}
@@ -185,10 +188,21 @@ export function Pipeline({
                         {company && <span className="board-card-words">{company}</span>}
                         <span className="board-card-meta">
                           {money(deal.value) && <span className="board-card-note pipeline-value">{money(deal.value)}</span>}
-                          {touched && (
-                            <span className="board-card-note">
-                              {due && <span className="pipeline-due" aria-hidden="true" />}
-                              {touched}
+                          {next && !due ? (
+                            <span className="board-card-note pipeline-mark" title="The next meeting">
+                              <Icon name="calendar" size={13} /> {whenText(next.at, now)}
+                            </span>
+                          ) : (
+                            touched && (
+                              <span className="board-card-note">
+                                {due && <span className="pipeline-due" aria-hidden="true" />}
+                                {touched}
+                              </span>
+                            )
+                          )}
+                          {todo > 0 && (
+                            <span className="board-card-note pipeline-mark" title={todo === 1 ? "One task to do" : `${todo} tasks to do`}>
+                              <Icon name="tasks" size={13} /> {todo}
                             </span>
                           )}
                         </span>

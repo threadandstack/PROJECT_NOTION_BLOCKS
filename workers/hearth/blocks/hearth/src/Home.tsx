@@ -1,6 +1,6 @@
 import { QUIET_DAYS } from "./config"
 import type { Book, Deal, Person, Touch } from "./crm"
-import { agoText, companyOfDeal, daysSince, dealName, glanceOf, heardLately, homeLine, isOutward, needsYou, personName, stageLabel } from "./crm"
+import { agoText, comingUp, companyOfDeal, daysSince, dealName, glanceOf, heardLately, homeLine, isOutward, meetingAbout, meetingName, needsYou, personName, stageLabel, timeText, whenText } from "./crm"
 import type { IconName } from "./icons"
 import { channelIcon, GoIcon, Icon, PlusIcon } from "./icons"
 import type { Row } from "./rows"
@@ -46,6 +46,7 @@ export function Home({
   const glance = glanceOf(book, now, QUIET_DAYS)
   const waiting = needsYou(book, now, QUIET_DAYS)
   const lately = heardLately(book, 4)
+  const coming = comingUp(book, now, 3)
   // A log that has not been written to for a month is said to be so, once, in place of passing old news off as new.
   const stale = lately.length > 0 && (daysSince(lately[0].at, now) ?? 0) > 30
   const who = (touch: Touch): Person<Row> | undefined => touch.people.flatMap((id) => (book.person.has(id) ? [book.person.get(id)!] : []))[0]
@@ -88,6 +89,30 @@ export function Home({
         </div>
 
         <div className="home-column">
+          {coming.length > 0 && (
+            <section aria-label="Coming up">
+              <h2 className="board-heading home-lead">
+                <Icon name="calendar" />
+                Coming up
+              </h2>
+              <ul className="board-cards">
+                {coming.map((meeting) => {
+                  const { deal, person } = meetingAbout(book, meeting)
+                  return (
+                    <li key={meeting.id}>
+                      <button type="button" className="board-card home-card" disabled={!deal && !person} onClick={() => (deal ? onDeal(deal) : person && onPerson(person))}>
+                        <span className="home-result-name">
+                          <Icon name="calendar" size={14} />
+                          <span className="board-card-title">{meetingName(meeting)}</span>
+                        </span>
+                        <span className="board-card-note">{[deal ? dealName(deal) : person ? personName(person) : "", [whenText(meeting.at, now), timeText(meeting.at)].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )}
           <section aria-label="Last said">
             <Lead icon="mail" label="Last said" more="people" onMore={() => onGo("people")} />
             {lately.length === 0 ? (
