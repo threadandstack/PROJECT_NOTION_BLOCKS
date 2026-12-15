@@ -137,7 +137,7 @@ export function toneFor(colour: string): string {
 /**
  * How wide to ask for the photograph. 2400 suits most windows. A wider window
  * (an ultra-wide screen is 5120 across) asks for more, in steps so nearby
- * widths share one file, or the picture is stretched soft. Daybreak, Lightful
+ * widths share one file, or the picture is stretched soft. Daybreak, Lightsmith
  * and the writing page use the same sum, so all three load one file.
  */
 export function photoWidth(): number {

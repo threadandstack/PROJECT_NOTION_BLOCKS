@@ -14,7 +14,7 @@ const SUN_URL =
   `https://api.open-meteo.com/v1/forecast?latitude=${PLACE.latitude}&longitude=${PLACE.longitude}` +
   `&daily=sunrise,sunset&timezone=${encodeURIComponent(PLACE.timezone)}&forecast_days=1`
 
-const CACHE_KEY = "lightful:sun"
+const CACHE_KEY = "lightsmith:sun"
 
 function cached(): Sun | undefined {
   try {

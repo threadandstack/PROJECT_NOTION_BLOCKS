@@ -2,8 +2,8 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { readdir, readFile } from "node:fs/promises"
 import test from "node:test"
-import { against, bufferIdsOf, byChannel, byMonth, median, monthKey, postFor, resultsFor, usualFor, niceScale, topPosts, totals, withCommas } from "../blocks/lightful/src/analytics.ts"
-import { bandAt, PHOTOS, photoFor } from "../blocks/lightful/src/photos.ts"
+import { against, bufferIdsOf, byChannel, byMonth, median, monthKey, postFor, resultsFor, usualFor, niceScale, topPosts, totals, withCommas } from "../blocks/lightsmith/src/analytics.ts"
+import { bandAt, PHOTOS, photoFor } from "../blocks/lightsmith/src/photos.ts"
 import {
   blockers,
   compact,
@@ -26,9 +26,9 @@ import {
   toPosts,
   toResults,
   whenText,
-} from "../blocks/lightful/src/posts.ts"
+} from "../blocks/lightsmith/src/posts.ts"
 
-const blockDir = new URL("../blocks/lightful/src/", import.meta.url)
+const blockDir = new URL("../blocks/lightsmith/src/", import.meta.url)
 const row = (id, values) => ({ id, propertiesByKey: { status: "Drafting", channels: [], ...values } })
 const NOW = "2026-12-11T12:00:00.000Z"
 const [QUEUE, SCHEDULE, , PUBLISH_NOW] = PUBLISH_ACTIONS
@@ -395,7 +395,7 @@ test("the board keeps ideas, drafts and posts on hold apart, and lists every pub
 })
 
 test("a picture is drawn to fit and never enlarged, and small ones go as they are", async () => {
-  const { fitWithin, goesAsIs, SEND_LIMIT, toBase64 } = await import("../blocks/lightful/src/media.ts")
+  const { fitWithin, goesAsIs, SEND_LIMIT, toBase64 } = await import("../blocks/lightsmith/src/media.ts")
   assert.deepEqual(fitWithin(4000, 3000, 2048), { width: 2048, height: 1536 })
   assert.deepEqual(fitWithin(600, 1200, 800), { width: 400, height: 800 })
   assert.deepEqual(fitWithin(640, 480, 2048), { width: 640, height: 480 })
@@ -406,7 +406,7 @@ test("a picture is drawn to fit and never enlarged, and small ones go as they ar
 })
 
 test("a figure counting up keeps its shape and ends on the real value", async () => {
-  const { rollText } = await import("../blocks/lightful/src/roll.ts")
+  const { rollText } = await import("../blocks/lightsmith/src/roll.ts")
   assert.equal(rollText("89,469", 0.5), "44,735")
   assert.equal(rollText("89,469", 0), "0")
   assert.equal(rollText("3.8%", 0.5), "1.9%")
@@ -419,12 +419,12 @@ test("a figure counting up keeps its shape and ends on the real value", async ()
 
 test("every Daybreak page keeps the same rule for choosing a photograph", () => {
   const one = readFileSync(new URL("../blocks/daybreak/src/pool.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n")
-  const other = readFileSync(new URL("../blocks/lightful/src/pool.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n")
+  const other = readFileSync(new URL("../blocks/lightsmith/src/pool.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n")
   assert.equal(one, other)
 })
 
 test("the photograph chosen last today wins; otherwise the day picks", async () => {
-  const { settle } = await import("../blocks/lightful/src/pool.ts")
+  const { settle } = await import("../blocks/lightsmith/src/pool.ts")
   const now = new Date(2026, 11, 11, 15, 0)
   const at = (hour, day = 11) => new Date(2026, 11, day, hour, 0).toISOString()
   const pool = (...chosen) => chosen.map((value, place) => ({ photo: { id: place + 1 }, chosen: value }))
@@ -438,7 +438,7 @@ test("the photograph chosen last today wins; otherwise the day picks", async () 
 })
 
 test("both pages turn a pool row into the same photograph", async () => {
-  const cms = await import("../blocks/lightful/src/photos.ts")
+  const cms = await import("../blocks/lightsmith/src/photos.ts")
   const daybreak = await import("../blocks/daybreak/src/photos.ts")
   const values = { image: "https://images.unsplash.com/photo-1", author: "Ada", title: "A hill", colour: "#446688", profile: "https://unsplash.com/@ada" }
   const one = cms.poolPhoto("row-1", values)
@@ -449,7 +449,7 @@ test("both pages turn a pool row into the same photograph", async () => {
 })
 
 test("both pages change photograph at the same minute", async () => {
-  const cms = await import("../blocks/lightful/src/photos.ts")
+  const cms = await import("../blocks/lightsmith/src/photos.ts")
   const daybreak = await import("../blocks/daybreak/src/day.ts")
   const sun = cms.readSun({ daily: { sunrise: ["2026-12-11T07:58"], sunset: ["2026-12-11T15:51"] } })
   assert.deepEqual(sun, { sunrise: 478, sunset: 951 })
@@ -462,7 +462,7 @@ test("both pages change photograph at the same minute", async () => {
 })
 
 test("a press on the scratchpad walks idea, drafting, on hold, and never sends", async () => {
-  const { nextStep, SCRATCH_STEPS, ringOf, circleFor, DRAFT_STATUSES } = await import("../blocks/lightful/src/posts.ts")
+  const { nextStep, SCRATCH_STEPS, ringOf, circleFor, DRAFT_STATUSES } = await import("../blocks/lightsmith/src/posts.ts")
   assert.deepEqual(SCRATCH_STEPS.map((step) => step.status).sort(), [...DRAFT_STATUSES].sort())
   assert.equal(nextStep("Idea").status, "Drafting")
   assert.equal(nextStep("Drafting").status, "On Hold")
@@ -479,7 +479,7 @@ test("a press on the scratchpad walks idea, drafting, on hold, and never sends",
 })
 
 test("photo choices keep the order they were pressed in, though Notion keeps a date only to the minute", async () => {
-  const { settle, stamp } = await import("../blocks/lightful/src/pool.ts")
+  const { settle, stamp } = await import("../blocks/lightsmith/src/pool.ts")
   const now = new Date(2026, 11, 11, 20, 10, 45)
   const minute = new Date(2026, 11, 11, 20, 10).getTime()
   const entries = [{ photo: { id: 1 } }, { photo: { id: 2 } }, { photo: { id: 3 } }]
@@ -499,7 +499,7 @@ test("photo choices keep the order they were pressed in, though Notion keeps a d
 })
 
 test("no page relies on a form: Notion's sandbox blocks form submission", async () => {
-  for (const block of ["lightful", "daybreak"]) {
+  for (const block of ["lightsmith", "daybreak"]) {
     const dir = new URL(`../blocks/${block}/src/`, import.meta.url)
     for (const file of await readdir(dir)) {
       if (!file.endsWith(".tsx")) continue
@@ -513,7 +513,7 @@ test("no page relies on a form: Notion's sandbox blocks form submission", async 
 // ── Home, growth and videos ──────────────────────────────────────────────────
 
 test("the home line names what is in motion, most pressing first, and says so when nothing is", async () => {
-  const { homeLine } = await import("../blocks/lightful/src/glance.ts")
+  const { homeLine } = await import("../blocks/lightsmith/src/glance.ts")
   const board = (counts) => Object.fromEntries(["ideas", "drafts", "held", "queued", "failed", "published"].map((key) => [key, Array.from({ length: counts[key] ?? 0 }, (_, id) => ({ id }))]))
   assert.equal(homeLine(board({ queued: 2, drafts: 3 })), "Two posts going out, three in draft.")
   assert.equal(homeLine(board({ failed: 1, queued: 1 })), "One post needs a look, one going out.")
@@ -523,7 +523,7 @@ test("the home line names what is in motion, most pressing first, and says so wh
 })
 
 test("a figure is compared with the period before in plain words, and only when there was one", async () => {
-  const { changeText } = await import("../blocks/lightful/src/glance.ts")
+  const { changeText } = await import("../blocks/lightsmith/src/glance.ts")
   assert.equal(changeText(124, 100), "up 24%")
   assert.equal(changeText(92, 100), "down 8%")
   assert.equal(changeText(101, 100), "level")
@@ -531,8 +531,8 @@ test("a figure is compared with the period before in plain words, and only when 
 })
 
 test("the weeks start on Monday, end with this week, and count only posts that went out", async () => {
-  const { byWeek, compare, comparedLine } = await import("../blocks/lightful/src/glance.ts")
-  const { toResults } = await import("../blocks/lightful/src/posts.ts")
+  const { byWeek, compare, comparedLine } = await import("../blocks/lightsmith/src/glance.ts")
+  const { toResults } = await import("../blocks/lightsmith/src/posts.ts")
   const row = (id, publishedAt, impressions, status = "sent") => ({ id, propertiesByKey: { title: id, status, publishedAt, impressions, engagement: 2 } })
   // Sunday 13 December 2026: the week in progress began on Monday the 7th.
   const now = new Date(2026, 11, 13, 12)
@@ -550,7 +550,7 @@ test("the weeks start on Monday, end with this week, and count only posts that w
 })
 
 test("a post's growth is one point a day that never falls, and needs two days to be a line", async () => {
-  const { growthOf, growthNote, toSnapshots, shortDay } = await import("../blocks/lightful/src/snapshots.ts")
+  const { growthOf, growthNote, toSnapshots, shortDay } = await import("../blocks/lightsmith/src/snapshots.ts")
   const snap = (capturedAt, impressions, reactions) => ({ id: capturedAt + impressions, propertiesByKey: { capturedAt, impressions, reactions } })
   const growth = growthOf(toSnapshots([snap("2026-12-03", 300), snap("2026-12-01", 100), snap("2026-12-02", 240), snap("2026-12-02", 250), snap("2026-12-04", 290), snap("", 5)]))
   assert.equal(growth.measure, "impressions")
@@ -572,7 +572,7 @@ test("a post's growth is one point a day that never falls, and needs two days to
 })
 
 test("videos are sorted into ideas, in the making and done, and a circle walks only steps the database has", async () => {
-  const { toVideos, planVideos, nextVideoStep, bySeries, VIDEO_STEPS } = await import("../blocks/lightful/src/videoPlan.ts")
+  const { toVideos, planVideos, nextVideoStep, bySeries, VIDEO_STEPS } = await import("../blocks/lightsmith/src/videoPlan.ts")
   const row = (id, status, extra = {}) => ({ id, propertiesByKey: { title: id, status, ...extra } })
   const plan = planVideos(
     toVideos([
@@ -597,7 +597,7 @@ test("videos are sorted into ideas, in the making and done, and a circle walks o
   assert.equal(VIDEO_STEPS.length, 6)
 })
 
-test("Lightful only reads snapshots, and may add and archive a video", () => {
+test("Lightsmith only reads snapshots, and may add and archive a video", () => {
   const source = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8")
   const section = source.slice(source.indexOf('worker.customBlock("content"'))
   assert.match(section, /"page\.read", resource: "data_source:snapshots"/)
@@ -609,7 +609,7 @@ test("Lightful only reads snapshots, and may add and archive a video", () => {
 // ── Story builder ────────────────────────────────────────────────────────────
 
 test("campaigns are read in their numbered order, and an unplaced post falls in by date", async () => {
-  const { storiesOf, looseOf } = await import("../blocks/lightful/src/story.ts")
+  const { storiesOf, looseOf } = await import("../blocks/lightsmith/src/story.ts")
   const post = (id, campaign, storyOrder, publishAt) => ({ id, campaign, storyOrder, publishAt })
   const posts = [post("b", "Launch", 2), post("late", "Launch", undefined, "2026-12-20"), post("a", "Launch", 1), post("early", "Launch", undefined, "2026-12-15"), post("z", "autumn", 1), post("free", "")]
   const stories = storiesOf(posts, ["New one", "Launch"])
@@ -620,7 +620,7 @@ test("campaigns are read in their numbered order, and an unplaced post falls in 
 })
 
 test("dropping a post saves only what changed, within a campaign and across to another", async () => {
-  const { arrange, takeOut, withWrites, storiesOf } = await import("../blocks/lightful/src/story.ts")
+  const { arrange, takeOut, withWrites, storiesOf } = await import("../blocks/lightsmith/src/story.ts")
   const post = (id, campaign, storyOrder) => ({ id, campaign, storyOrder })
   const posts = [post("a", "Launch", 1), post("b", "Launch", 2), post("c", "Launch", 3), post("x", "Other", 1), post("free", "")]
   // Where it already is: nothing to save.
@@ -650,7 +650,7 @@ test("dropping a post saves only what changed, within a campaign and across to a
 })
 
 test("at most two campaigns are on screen, and a third replaces the one up longest", async () => {
-  const { toggleShown } = await import("../blocks/lightful/src/story.ts")
+  const { toggleShown } = await import("../blocks/lightsmith/src/story.ts")
   assert.deepEqual(toggleShown([], "A"), ["A"])
   assert.deepEqual(toggleShown(["A"], "B"), ["A", "B"])
   assert.deepEqual(toggleShown(["A", "B"], "C"), ["B", "C"])
@@ -658,8 +658,8 @@ test("at most two campaigns are on screen, and a third replaces the one up longe
 })
 
 test("the second shade follows the photograph: none over a dark band, enough over a bright one, and only there", async () => {
-  const { shadeOf, FAINT_INK, SECOND_SHADE, FIRST_SHADE } = await import("../blocks/lightful/src/backdrop.ts")
-  const { COLS, ROWS, contrastOn } = await import("../blocks/lightful/src/shade.ts")
+  const { shadeOf, FAINT_INK, SECOND_SHADE, FIRST_SHADE } = await import("../blocks/lightsmith/src/backdrop.ts")
+  const { COLS, ROWS, contrastOn } = await import("../blocks/lightsmith/src/shade.ts")
   const flat = (value) => Array.from({ length: COLS * ROWS }, () => value)
   const together = (base, share) => 1 - (1 - base) * (1 - SECOND_SHADE * share)
 
@@ -692,8 +692,8 @@ test("the second shade follows the photograph: none over a dark band, enough ove
 })
 
 test("the first shade in the stylesheet is the one backdrop.ts counts on", async () => {
-  const { FIRST_SHADE } = await import("../blocks/lightful/src/backdrop.ts")
-  const css = readFileSync(new URL("../blocks/lightful/src/index.css", import.meta.url), "utf8").replace(/\r\n/g, "\n")
+  const { FIRST_SHADE } = await import("../blocks/lightsmith/src/backdrop.ts")
+  const css = readFileSync(new URL("../blocks/lightsmith/src/index.css", import.meta.url), "utf8").replace(/\r\n/g, "\n")
   const rule = /\.content \.backdrop-shade \{\n([^}]+)\}/.exec(css)[1]
   const stops = [...rule.matchAll(/rgba\(10, 14, 20, ([\d.]+)\)(?: (\d+)%)?/g)].map((match) => [Number(match[1]), match[2]])
   const flat = stops.at(-1)[0]
@@ -714,7 +714,7 @@ test("the first shade in the stylesheet is the one backdrop.ts counts on", async
 })
 
 test("a view says nothing for the first second of fetching, then one line; a failed read says what to do", async () => {
-  const { quietFor, SILENT, LOADING_GRACE } = await import("../blocks/lightful/src/states.ts")
+  const { quietFor, SILENT, LOADING_GRACE } = await import("../blocks/lightsmith/src/states.ts")
   const words = { fetching: "Fetching…", failed: "Can't be read." }
   assert.equal(LOADING_GRACE, 1000)
   assert.equal(quietFor({ loading: true, late: false, failed: false, have: false }, words), SILENT)
@@ -729,7 +729,7 @@ test("a view says nothing for the first second of fetching, then one line; a fai
 })
 
 test("Home shows the videos furthest along, or says how many ideas are waiting", async () => {
-  const { homeVideos, toVideos, videoNote } = await import("../blocks/lightful/src/videoPlan.ts")
+  const { homeVideos, toVideos, videoNote } = await import("../blocks/lightsmith/src/videoPlan.ts")
   const row = (id, title, status, extra = {}) => ({ id, propertiesByKey: { title, status, ...extra } })
   const ideasOnly = toVideos([row("a", "New Video", "Idea Log"), row("b", "New Video", "Idea Log")])
   assert.deepEqual(homeVideos(ideasOnly), { shown: [], making: 0, ideas: 2, line: "2 video ideas waiting. None is planned yet." })
@@ -754,7 +754,7 @@ test("Home shows the videos furthest along, or says how many ideas are waiting",
 })
 
 test("a card can be dropped into Drafting and On hold, and the other columns say why not", async () => {
-  const { boardDrop, boardMoves, isLoose, settled, withStatuses } = await import("../blocks/lightful/src/posts.ts")
+  const { boardDrop, boardMoves, isLoose, settled, withStatuses } = await import("../blocks/lightsmith/src/posts.ts")
   assert.deepEqual(boardDrop("drafts"), { status: "Drafting" })
   assert.deepEqual(boardDrop("held"), { status: "On Hold" })
   for (const column of ["queued", "published", "failed"]) assert.ok("refuse" in boardDrop(column), column)
@@ -776,7 +776,7 @@ test("a card can be dropped into Drafting and On hold, and the other columns say
 })
 
 test("a campaign is renamed on every post in it, and a name another campaign has is refused", async () => {
-  const { renameWrites, membersOf, disbandWrites } = await import("../blocks/lightful/src/story.ts")
+  const { renameWrites, membersOf, disbandWrites } = await import("../blocks/lightsmith/src/story.ts")
   const posts = [
     { id: "a", campaign: "Launch", storyOrder: 1 },
     { id: "b", campaign: "Launch", storyOrder: 2 },
@@ -807,7 +807,7 @@ test("a campaign is renamed on every post in it, and a name another campaign has
 })
 
 test("campaigns keep the order they were arranged in, and a new one goes after by name", async () => {
-  const { inSavedOrder, moveCampaign, renamedIn, freshName } = await import("../blocks/lightful/src/story.ts")
+  const { inSavedOrder, moveCampaign, renamedIn, freshName } = await import("../blocks/lightsmith/src/story.ts")
   const stories = [{ name: "Alpha" }, { name: "Beta" }, { name: "Gamma" }, { name: "Delta" }]
   assert.deepEqual(inSavedOrder(stories, ["Gamma", "Alpha"]).map((story) => story.name), ["Gamma", "Alpha", "Beta", "Delta"])
   assert.deepEqual(inSavedOrder(stories, []).map((story) => story.name), ["Alpha", "Beta", "Delta", "Gamma"])
@@ -822,7 +822,7 @@ test("campaigns keep the order they were arranged in, and a new one goes after b
 
 // ── Periods, what has gone out, and the calendar ────────────────────────────
 
-import { byDay, campaignsOf, channelsOf, monthGrid, moved, movedRate, narrow, planByDay, pointsFor, ranked, sentList, spansOf, within } from "../blocks/lightful/src/periods.ts"
+import { byDay, campaignsOf, channelsOf, monthGrid, moved, movedRate, narrow, planByDay, pointsFor, ranked, sentList, spansOf, within } from "../blocks/lightsmith/src/periods.ts"
 
 const sentResult = (id, publishedAt, more = {}) => ({
   id,

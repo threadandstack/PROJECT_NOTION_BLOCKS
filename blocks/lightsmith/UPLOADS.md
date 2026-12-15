@@ -1,13 +1,13 @@
 # Picture upload: how it works today, and what to unhook
 
-Read this before touching picture upload in Lightful, and especially when the
+Read this before touching picture upload in Lightsmith, and especially when the
 custom blocks SDK gains a way to upload files.
 
 ## Why it is built the way it is
 
 As of `@notionhq/custom-blocks` 0.10.2 (checked 11 December 2026) a custom page
 cannot upload a file. It can only attach a file Notion already hosts. So
-Lightful sends each picture to a webhook on this repo's worker, and the worker
+Lightsmith sends each picture to a webhook on this repo's worker, and the worker
 uploads it to Notion and adds it to the post.
 
 Notion has told the owner that upload from custom blocks is being worked on.
@@ -21,9 +21,9 @@ to look for, not a description of a real API.
 | --- | --- | --- |
 | The `postMedia` webhook | `src/index.ts`, under "Pictures for posts" | Yes |
 | Reading and checking what the page sent | `src/media-upload.ts`, `test/media-upload.test.mjs` | Yes |
-| The webhook's address | `MEDIA_WEBHOOK` in `blocks/lightful/src/config.ts` | Yes |
+| The webhook's address | `MEDIA_WEBHOOK` in `blocks/lightsmith/src/config.ts` | Yes |
 | The grant for the webhook's origin | `MEDIA_WEBHOOK_ORIGIN` in the `content` block's `grants`, `src/index.ts` | Yes |
-| Sending the picture | `sendPicture` in `blocks/lightful/src/media.ts` | Yes |
+| Sending the picture | `sendPicture` in `blocks/lightsmith/src/media.ts` | Yes |
 | Shrinking to 540 KB | `prepare`, `fitWithin`, `SEND_LIMIT`, `SIDES`, `QUALITIES` in `media.ts` | Mostly: see below |
 | Waiting for the picture to appear | `Composer.tsx`, where it watches `mediaCount` for up to 45 seconds | Yes |
 | The "Add a picture" control, drop and paste | `Composer.tsx` | No: keep it |
@@ -63,7 +63,7 @@ Outside the repository:
    otherwise delete it and send the original, so quality and video come back.
 4. Delete, in one change: the `postMedia` webhook, `src/media-upload.ts`, its
    test, `sendPicture`, `MEDIA_WEBHOOK`, and the `MEDIA_WEBHOOK_ORIGIN` grant.
-   `test/lightful.test.mjs` has a guard that `media.ts` makes exactly one
+   `test/lightsmith.test.mjs` has a guard that `media.ts` makes exactly one
    request, to the webhook: update it to say the page makes none.
 5. Ask the owner before removing anything outside the repo: unsetting
    `NOTION_API_TOKEN` and `MEDIA_WEBHOOK_ORIGIN`, and removing the worker's

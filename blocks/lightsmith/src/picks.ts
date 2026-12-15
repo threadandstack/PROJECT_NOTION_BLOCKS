@@ -5,7 +5,7 @@ import type { Row } from "./rows"
 import type { Video } from "./videoPlan"
 
 /**
- * Which of Lightful's rows can be chosen and deleted (Picker.tsx), and what
+ * Which of Lightsmith's rows can be chosen and deleted (Picker.tsx), and what
  * each is called. Spread the result onto the row's outermost element.
  *
  * A post already handed to the scheduler, and one that has gone out, can't be

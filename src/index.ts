@@ -521,7 +521,7 @@ worker.customBlock("daybreak", {
   },
 })
 
-// ─── Lightful ───────────────────────────────────────────────────────────
+// ─── Lightsmith ───────────────────────────────────────────────────────────
 //
 // A custom page of its own for writing social posts and sending them. It
 // borrows Daybreak's look (the photograph and the glass) and nothing else:
@@ -531,16 +531,16 @@ worker.customBlock("daybreak", {
 // added keeps working.
 //
 // It publishes nothing itself. A post is sent by setting its Status to one of
-// the publish options (see PUBLISH_ACTIONS in blocks/lightful/src/posts.ts),
+// the publish options (see PUBLISH_ACTIONS in blocks/lightsmith/src/posts.ts),
 // which a separate publishing worker watches for. Results are only read.
 //
 // Property keys are the page's own; bind each to the column named here.
 worker.customBlock("content", {
-  name: "Lightful",
+  name: "Lightsmith",
   description: "Write social posts, see how each network will show them, send them, and see how they did.",
   icon: { type: "emoji", emoji: "✍️" },
-  slashCommand: "lightful",
-  path: "./blocks/lightful",
+  slashCommand: "lightsmith",
+  path: "./blocks/lightsmith",
   command: "npx vite build",
   output: "dist",
   version: 1,
@@ -565,7 +565,7 @@ worker.customBlock("content", {
     { action: "network.fetch", resource: "https://www.linkedin.com" },
     { action: "network.fetch", resource: "https://bsky.app" },
     { action: "network.fetch", resource: "https://x.com" },
-    // Sunrise and sunset, so the photograph changes when Daybreak's does. Must match SUN_URL in blocks/lightful/src/sun.ts.
+    // Sunrise and sunset, so the photograph changes when Daybreak's does. Must match SUN_URL in blocks/lightsmith/src/sun.ts.
     { action: "network.fetch", resource: "https://api.open-meteo.com" },
     // The photograph behind the page: the same pool as Daybreak, and the same choice of it.
     { action: "page.read", resource: "data_source:photos" },
@@ -801,7 +801,7 @@ worker.database("daybreakEvents", {
 
 // ─── Pictures for posts ─────────────────────────────────────────────────────
 //
-// A custom page can't upload a file. The Lightful page sends a picture
+// A custom page can't upload a file. The Lightsmith page sends a picture
 // here instead, as JSON, and this puts it into Notion and adds it to the
 // post's media. It only ever adds: nothing already on the post is removed.
 //
@@ -815,7 +815,7 @@ const decodeBase64 = (data: string) => new Uint8Array(Buffer.from(data, "base64"
 
 worker.webhook("postMedia", {
   title: "Post media",
-  description: "Takes a picture sent by the Lightful page and adds it to a post's media.",
+  description: "Takes a picture sent by the Lightsmith page and adds it to a post's media.",
   // Answers at once, so the page learns whether the picture was taken. No Notion calls here.
   verify: (request) => {
     if (request.method !== "POST") return { status: 200, body: "ok", deliver: false }

@@ -155,7 +155,7 @@ falls a little short of 4.5 to 1.
 
 - Past 2560px across, the page stops stretching. The words keep to a stage of
   that width in the middle and the photograph carries on to both edges. The
-  same rule, `--stage` and `--wing`, is in Lightful and the writing page.
+  same rule, `--stage` and `--wing`, is in Lightsmith and the writing page.
 - Daybreak's two shades are drawn from the stage's sides, not the window's,
   and ease off across the wings without clearing. `STAGE` in `pales.ts` is
   the same figure, so the photograph is read behind where the words are.

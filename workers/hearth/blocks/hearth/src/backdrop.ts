@@ -2,7 +2,7 @@ import type { Light } from "./shade.ts"
 import { lightIn, paleFor, ROWS } from "./shade.ts"
 
 /**
- * How Lightful darkens its photograph.
+ * How Lightsmith darkens its photograph.
  *
  * The first shade (index.css) is on every photograph: about 43% through the
  * middle of the page, a little more at the top and the foot. The second shade

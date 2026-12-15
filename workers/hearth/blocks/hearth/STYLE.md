@@ -2,7 +2,7 @@
 
 The relationships page of the Daybreak family: a pipeline of deals and the
 people behind them. It shares Daybreak's look (the photograph, the glass, the
-type) and Lightful's shell, and lives in a worker of its own.
+type) and Lightsmith's shell, and lives in a worker of its own.
 
 ## What it is for
 

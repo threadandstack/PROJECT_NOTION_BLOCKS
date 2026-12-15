@@ -73,12 +73,12 @@ test("the webhook addresses are blank in the repository", () => {
 
 // ── Shared with the other Daybreak pages ─────────────────────────────────────
 
-test("the photograph is chosen by the same rule as on Lightful: pool.ts is the same file", () => {
-  assert.equal(read("../workers/weave/blocks/weave/src/pool.ts"), read("../blocks/lightful/src/pool.ts"))
+test("the photograph is chosen by the same rule as on Lightsmith: pool.ts is the same file", () => {
+  assert.equal(read("../workers/weave/blocks/weave/src/pool.ts"), read("../blocks/lightsmith/src/pool.ts"))
 })
 
-test("the parts of the day are cut where Lightful cuts them: photos.ts is the same file", () => {
-  assert.equal(read("../workers/weave/blocks/weave/src/photos.ts"), read("../blocks/lightful/src/photos.ts"))
+test("the parts of the day are cut where Lightsmith cuts them: photos.ts is the same file", () => {
+  assert.equal(read("../workers/weave/blocks/weave/src/photos.ts"), read("../blocks/lightsmith/src/photos.ts"))
 })
 
 test("Weave has no form: Notion's sandbox blocks form submission", () => {

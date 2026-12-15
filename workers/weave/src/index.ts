@@ -4,7 +4,7 @@ import { allowedIds, DRAFT_PROPERTY, fits, fromRichText, isAllowed, parseRequest
 // The worker runs on Node, but the project doesn't otherwise need Node's types.
 declare const process: { env: Record<string, string | undefined> }
 
-// A worker of its own, apart from the one that holds Daybreak, Lightful and
+// A worker of its own, apart from the one that holds Daybreak, Lightsmith and
 // the small blocks, so its reach is plain to see: one page, two webhooks, and
 // a connection shared with the three databases it writes in and nothing else.
 const worker = new Worker()
@@ -15,7 +15,7 @@ export default worker
 // A custom page of its own for long-form writing: blog posts, build notes and
 // event write-ups, each a row in its own database. It borrows Daybreak's look
 // (the photograph and the glass) and nothing else: no code is shared with
-// Daybreak or Lightful.
+// Daybreak or Lightsmith.
 //
 // The writing itself is Markdown kept in a text column on each row, declared
 // below as `draft`, because a custom page cannot read or write a page's body.

@@ -5,7 +5,7 @@ write-ups, each a row in its own database. It opens on everything being
 written, and a piece opens into a calm page to write it on.
 
 It is its own thing. It borrows Daybreak's look (the photograph and the
-glass) but shares no code with Daybreak or Lightful, and none of the pages
+glass) but shares no code with Daybreak or Lightsmith, and none of the pages
 knows about the others.
 
 ## What it needs
@@ -102,7 +102,7 @@ field that grows with what is in it. There is no form anywhere on the page.
 | `src/App.tsx` | The page: the logo, the menu along the top, the photograph. |
 | `src/body.ts` | Asks the worker to carry writing to or from a page's body. |
 | `src/config.ts` | The webhook addresses, how many rows are asked for, reading speed. |
-| `src/pool.ts`, `src/photos.ts`, `src/sun.ts` | The photograph. The first two are the same files as Lightful's, and a test holds them so. |
+| `src/pool.ts`, `src/photos.ts`, `src/sun.ts` | The photograph. The first two are the same files as Lightsmith's, and a test holds them so. |
 | `src/Logo.tsx` | The logo at the top left. Swap it for your own. |
 | `src/rows.ts` | Every call to Notion. |
 | `STYLE.md` | The glass, pills, icons and motion borrowed from Daybreak. |

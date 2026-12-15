@@ -1,6 +1,6 @@
 import { Worker } from "@notionhq/workers"
 
-// A worker of its own, apart from the ones that hold Daybreak, Lightful and
+// A worker of its own, apart from the ones that hold Daybreak, Lightsmith and
 // Weave, so its reach is plain to see: one page, and the databases a person
 // binds to it. It has no webhooks, no connection of its own and no secrets.
 const worker = new Worker()

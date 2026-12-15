@@ -28,7 +28,7 @@ const book = bookOf(
 
 test("Hearth shares its selection and shade files with the other pages", () => {
   for (const file of ["pick.ts", "Picker.tsx", "pick.css", "shade.ts"]) {
-    assert.equal(read(`workers/hearth/blocks/hearth/src/${file}`), read(`blocks/lightful/src/${file}`), file)
+    assert.equal(read(`workers/hearth/blocks/hearth/src/${file}`), read(`blocks/lightsmith/src/${file}`), file)
   }
 })
 

@@ -18,7 +18,7 @@ const picture = (width, height, colour, block) => {
 }
 
 test("every Daybreak page judges the photograph by the same rule: shade.ts is the same file", () => {
-  assert.equal(read("../blocks/lightful/src/shade.ts"), read("../blocks/daybreak/src/shade.ts"))
+  assert.equal(read("../blocks/lightsmith/src/shade.ts"), read("../blocks/daybreak/src/shade.ts"))
   assert.equal(read("../workers/weave/blocks/weave/src/shade.ts"), read("../blocks/daybreak/src/shade.ts"))
 })
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { test } from "node:test"
 
-const PAGES = ["blocks/daybreak/src", "blocks/lightful/src", "workers/weave/blocks/weave/src"]
+const PAGES = ["blocks/daybreak/src", "blocks/lightsmith/src", "workers/weave/blocks/weave/src"]
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replace(/\r\n/g, "\n")
 
 test("every page has the same selection files", () => {

@@ -31,15 +31,18 @@ type Drop = { campaign: string; index: number }
 type MenuItem = { label: string; onPick: () => void; disabled?: boolean }
 type OpenMenu = { x: number; y: number; label: string; items: MenuItem[] }
 
-const ORDER_KEY = "lightful.story.order"
-const FOLDED_KEY = "lightful.story.folded"
+/** The page's first name. What was saved under it is still read, so the rename loses nothing. */
+const OLD_KEYS = "lightful."
+const ORDER_KEY = "lightsmith.story.order"
+const FOLDED_KEY = "lightsmith.story.folded"
 /** The loose posts' block, in the folded list. No campaign can have this name: names are trimmed. */
 const LOOSE = " loose"
 
 /** Storage may be closed to the page; then the order lasts until the page is reloaded. */
 function readNames(key: string): string[] {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "[]")
+    const kept = localStorage.getItem(key) ?? localStorage.getItem(key.replace("lightsmith.", OLD_KEYS))
+    const saved: unknown = JSON.parse(kept ?? "[]")
     return Array.isArray(saved) ? saved.filter((name): name is string => typeof name === "string") : []
   } catch {
     return []

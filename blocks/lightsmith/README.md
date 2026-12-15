@@ -1,4 +1,4 @@
-# Lightful
+# Lightsmith
 
 A custom page for writing social posts, seeing how each network will show
 them, sending them, and seeing how they did.

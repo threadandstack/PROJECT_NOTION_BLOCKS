@@ -54,7 +54,7 @@ photograph's dominant colour instead, as Daybreak does.
 - Do not put a blanket floor back to be safe. A dark photograph should be
   left lighter; that is what the measuring is for.
 - `shade.ts` is shared with Daybreak and Weave and must stay identical in all
-  three. What is Lightful's own is in `backdrop.ts`.
+  three. What is Lightsmith's own is in `backdrop.ts`.
 
 Ember on a white photograph under that shade is about 3.4 to 1: enough for
 an icon, an edge or a large figure, not for small text. A small note in
