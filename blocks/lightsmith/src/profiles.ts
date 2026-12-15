@@ -33,7 +33,8 @@ const PROFILES: Record<string, Profile> = {
   "linkedin:threadandstack": { name: "Thread & Stack", logo: true, company: true },
   "x:brendan_on_x": { name: "Brendan_on_X", handle: "Brendan_on_X", avatar: x },
   "bluesky:threadandstack": { name: "Brendan", avatar: bluesky },
-  "google:threadandstack": { name: "Thread & Stack", logo: true, company: true },
+  // No picture kept for this one yet, so its initials are drawn.
+  "threads:earnedexp": { name: "earnedexp" },
 }
 
 export function profileFor(network: Network, handle: string): Profile | undefined {
