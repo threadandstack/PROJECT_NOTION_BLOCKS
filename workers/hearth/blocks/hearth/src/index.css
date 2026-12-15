@@ -5908,3 +5908,10 @@ textarea.field-input {
 .daybreak .task-add-input:focus-visible {
   outline: none;
 }
+
+/* The list a dropdown opens is drawn by the browser, not the page: say its colours outright, or it comes up pale on white. */
+.narrow option,
+.narrow optgroup {
+  background-color: #1b2330;
+  color: #f5ede3;
+}
